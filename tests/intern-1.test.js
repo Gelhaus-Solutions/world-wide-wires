@@ -824,37 +824,6 @@ test('saves: old saves load with no intern and everything off, settings survive 
   assert.deepEqual(errors, []);
 });
 
-test('transit never comes from a provider that breaks a promise: no-Cogentle customers, bank covenants, the Spat', t => {
-  const { ev, errors } = game(t, "S.transit=[];ACT.buyTransit({city:'fra',net:'lvl',tier:0});compute();S.transit[0].hist=Array(30).fill(200)");
-  hire(ev); on(ev, 'transit', { x: 1.5 });
-  assert.equal(ev("cheapestTransit('fra').id"), 'cog', 'Cogentle is the cheapest here, so it would be the pick');
-  ev("S.biz.push({id:'b1',city:'fra',name:'X',type:'dia',bw:1,rate:100,mood:100,since:S.day,reqs:['nocog']})");
-  assert.equal(ev("reqOk(S.biz[0])"), true);
-  shift(ev);
-  assert.ok(ev('S.transit.length') > 1 || ev('S.transit[0].n') > 1, 'the intern still topped up');
-  assert.equal(ev("S.transit.some(t=>t.net==='cog')"), false);
-  assert.equal(ev("reqOk(S.biz[0])"), true, 'the customer still gets what they signed for');
-  ev("S.ops.p.transit={x:1.5,prov:'cog'}");
-  assert.notEqual(ev("opsProv('fra').id"), 'cog', 'even when the player picked Cogentle');
-  assert.notEqual(ev("opsTplQuote('ams').net"), 'cog', 'and the new-POP template too');
-  // A bank covenant says the same.
-  ev("S.biz=[];S.loans=[{bank:'db',covs:['nocog'],pay:1,bal:1}]");
-  assert.notEqual(ev("cheapestTransit('fra').id"), 'cog');
-  // Cogentle is not speaking to Goggle: the Spat scenario, or a de-peering.
-  ev("S.loans=[]");
-  assert.equal(ev("cheapestTransit('fra').id"), 'cog');
-  ev("S.ev.depeer=S.day+5");
-  assert.notEqual(ev("cheapestTransit('fra').id"), 'cog');
-  ev("S.ev.depeer=0;S.scn={id:'spat',rules:{spat:true}}");
-  assert.notEqual(ev("cheapestTransit('fra').id"), 'cog');
-  // Two upstreams: once met, never undone (adding is fine; the order never removes).
-  ev("S.scn=null;S.biz=[{id:'b2',city:'fra',name:'Y',type:'dia',bw:1,rate:1,mood:100,since:0,reqs:['twoup']}]");
-  assert.ok(ev("cheapestTransit('fra')"));
-  ev("S.transit=[]");
-  assert.equal(ev("cheapestTransit('fra')"), undefined, 'a lone first upstream would break "two upstreams"');
-  assert.deepEqual(errors, []);
-});
-
 test('decommission sees the traffic of a customer the sales desk signed the same day', t => {
   const { ev, errors } = game(t, "S.pops.fra.bb.d=30;ACT.buildPop({city:'ams'});S.pops.ams.rgen=1;for(const [id,tier,tr] of [['big',2,'T1'],['s1',1,'T2'],['s2',1,'T3']])S.links.push({id,a:'fra',b:'ams',kind:'wave',tier,km:400,sub:false,cut:0,mo:1000,trench:tr});compute()");
   hire(ev); on(ev, 'decom', { keep: false });

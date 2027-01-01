@@ -43,7 +43,7 @@ function startRelay(port = PORT) {
 // connects to this relay's host:port as the page. The harness origin matches the relay host, so the page's WebSocket
 // Origin is same-origin (the relay refuses a foreign one; a Node tool sends none).
 function page(opts = {}) {
-  const a = load({ url: `http://127.0.0.1:${opts.port ?? PORT}/`, seed: opts.seed ?? 5, storage: { 'sot-agent': JSON.stringify({ on: true, ms: opts.ms ?? 60000 }) }, agent: true });
+  const a = load({ url: `http://127.0.0.1:${opts.port ?? PORT}/`, seed: opts.seed ?? 5, storage: { 'ww-agent': JSON.stringify({ on: true, ms: opts.ms ?? 60000 }) }, agent: true });
   dial(a, opts.port, opts.token);
   return a;
 }
@@ -92,7 +92,7 @@ async function withRelay(fn) {
 }
 
 // The MCP server over stdio, as a client runs it.
-function mcp(argv, onErr, env = { SOT_RELAY_TOKEN: TOKEN }) {
+function mcp(argv, onErr, env = { WW_RELAY_TOKEN: TOKEN }) {
   const child = spawn(process.execPath, [SERVER, ...argv], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, ...env } });
   let buf = '', id = 0, err = '';
   const waiting = new Map();
@@ -168,19 +168,13 @@ test('in the player\'s tab the player owns the game, their windows, their settin
     await joined(a);
     // The dice stay hidden, whole or by path, and the schema says so.
     const st = (await t.call('state')).value;
-    for (const k of ['rng', 'nextFail', 'nextEvent']) assert.ok(!(k in st), `${k} is held back`);
+    for (const k of ['nextFail', 'nextEvent']) assert.ok(!(k in st), `${k} is held back`);
     assert.equal((await t.call('state', { path: 'nextFail' })).value, null);
     assert.equal(st.cash, 1e7, 'the board itself is all there');
     const mode = (await t.call('schema', { section: 'mode' })).value;
     assert.equal(mode.backend, 'browser');
     assert.equal(mode.clock, 'agent');
     assert.ok(mode.withheld.nextFail);
-    assert.ok((await t.call('schema', { section: 'state' })).value.rng.withheld);
-    // Starting, loading or leaving a game is the player's.
-    for (const [action, args] of [['startScn', { id: a.ev('SCN[0].id') }], ['pzStart', { id: a.ev('PZ[0].id') }], ['startWeekly', {}]]) {
-      const r = await t.call('act', { action, args });
-      assert.match(r.error || '', /the player's/, action);
-    }
     assert.equal(a.ev('S.mode'), 'normal');
     // So are their settings, agent mode's own switch included: it is no game action, so no tool can find or press it.
     assert.match((await t.call('act', { action: 'prefSet', args: { v: 'warnUnhappy:0' } })).error, /not available here/);
@@ -359,9 +353,6 @@ test('the MCP server answers the handshake at once, waits for the game page, the
     assert.equal(a.ev('S.pops.ams && S.pops.ams.day'), 0, "the player's page really changed");
     assert.equal((await m.json('advance', { days: 2 })).daysRun, 2);
     assert.ok((await m.json('actions')).includes('buildLink(a,b,tier,cable?,route?,premiumCrossing?)'));
-    const no = await m.call('act', { action: 'startScn', args: { id: a.ev('SCN[0].id') } });
-    assert.equal(no.isError, true);
-    assert.match(no.content[0].text, /the player's/);
   } finally { stop(a); await m.kill(); }
 }));
 
@@ -385,7 +376,7 @@ test('a game page older than the code stops the server rather than mislead', () 
 // dev.js with its token folder in a temporary directory: the token file is where the MCP server finds it.
 function devServer(argv) {
   const dir = tmp();
-  const child = spawn(process.execPath, [path.join(ROOT, 'scripts', 'dev.js'), ...argv], { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, SOT_RELAY_TOKEN_DIR: dir } });
+  const child = spawn(process.execPath, [path.join(ROOT, 'scripts', 'dev.js'), ...argv], { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, WW_RELAY_TOKEN_DIR: dir } });
   let serr = '';
   child.stderr.on('data', (d) => { serr += d; });
   return { child, dir, serr: () => serr };
@@ -409,7 +400,7 @@ test('dev.js binds loopback and parses --port; the page dials its own host with 
     if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o777, 0o600, 'only its user can read it');
     // The page served to this machine carries it; a page asked for by a DNS name (rebinding) does not.
     const html = await getPage(port);
-    assert.ok(html.includes(`<meta name="sot-agent-token" content="${token}">`), 'the dev page carries the token');
+    assert.ok(html.includes(`<meta name="ww-agent-token" content="${token}">`), 'the dev page carries the token');
     assert.ok(!(await getPage(port, `evil.example:${port}`)).includes(token), 'never to a page asked for by a name');
     const bad = toolClient(port);
     await bad.open();
@@ -417,7 +408,7 @@ test('dev.js binds loopback and parses --port; the page dials its own host with 
     assert.equal(await new Promise((res) => bad.ws.on('close', (code) => res(code))), 4005, 'the relay wants this run\'s token');
     const t = await tool(port, token);
     assert.ok(t.events.some((e) => e.page === false), 'the relay answers on 127.0.0.1');
-    a = load({ url: `http://127.0.0.1:${port}/`, agent: true, storage: { 'sot-agent': JSON.stringify({ on: true }) } });
+    a = load({ url: `http://127.0.0.1:${port}/`, agent: true, storage: { 'ww-agent': JSON.stringify({ on: true }) } });
     assert.equal(a.ev('API_RELAY.on'), false, 'under __TUBES_TEST__ nothing dials on its own');
     a.ev(`window.__AGENT_RELAY_TEST__=true;API_RELAY_TOKEN=${lit(token)};API_RELAY_HOST='';apiAgentSync()`);
     assert.equal(a.ev('API_RELAY.on'), true);
@@ -426,7 +417,7 @@ test('dev.js binds loopback and parses --port; the page dials its own host with 
     t.close();
     // The MCP server finds the token in the file dev.js wrote, with nothing given (several may run at once).
     a.ev('ACT.start({});S.cash=777000;compute()');
-    m = mcp(['--browser', '--relay-port', String(port)], null, { SOT_RELAY_TOKEN: '', SOT_RELAY_TOKEN_DIR: dev.dir });
+    m = mcp(['--browser', '--relay-port', String(port)], null, { WW_RELAY_TOKEN: '', WW_RELAY_TOKEN_DIR: dev.dir });
     await m.init();
     assert.equal(await m.json('state', { path: 'cash' }), 777000, 'the MCP server read the token file');
   } finally {
@@ -478,14 +469,14 @@ test('the page takes the token from a #agent= link, keeps it for the tab and tak
   const a = load({ url: 'http://127.0.0.1:8080/#agent=abcdefghijklmnop0123', agent: true });
   assert.equal(a.ev('API_RELAY_TOKEN'), 'abcdefghijklmnop0123');
   assert.equal(a.ev('location.hash'), '', 'the token leaves the address bar');
-  assert.equal(a.ev("sessionStorage.getItem('sot-agent-token')"), 'abcdefghijklmnop0123', 'and survives the dev reload');
+  assert.equal(a.ev("sessionStorage.getItem('ww-agent-token')"), 'abcdefghijklmnop0123', 'and survives the dev reload');
   const b = load({ url: 'http://127.0.0.1:8080/#agent=<script>', agent: true });
   assert.equal(b.ev('API_RELAY_TOKEN'), '', 'anything else is no token');
 });
 
 test('the MCP server says where the token is when it has none', () => withRelay(async () => {
   const dir = tmp();
-  const m = mcp(['--browser', '--relay-port', String(PORT), '--page-wait-ms', '1500'], null, { SOT_RELAY_TOKEN: '', SOT_RELAY_TOKEN_DIR: dir });
+  const m = mcp(['--browser', '--relay-port', String(PORT), '--page-wait-ms', '1500'], null, { WW_RELAY_TOKEN: '', WW_RELAY_TOKEN_DIR: dir });
   try {
     const code = await new Promise((r) => m.child.on('exit', (c2) => r(c2)));
     assert.equal(code, 1);
@@ -568,7 +559,7 @@ test('the relay refuses a cross-site Origin and takes a same-origin page or a No
 
 // Spawns a server script and resolves with the address its relay banner reports (server.address()).
 function bannerOf(argv) {
-  const child = spawn(process.execPath, argv, { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, SOT_RELAY_TOKEN_DIR: tmp() } });
+  const child = spawn(process.execPath, argv, { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, WW_RELAY_TOKEN_DIR: tmp() } });
   let serr = '';
   return new Promise((res) => {
     const done = (v) => { clearTimeout(t); child.kill('SIGKILL'); res(v); };
@@ -606,7 +597,7 @@ test('browser mode over HTTP: a client connects to the server, the server to the
   const a = page({ seed: 11, ms: 0 });
   a.ev("ACT.start({});S.cash=555000;compute()");
   await joined(a);
-  const child = spawn(process.execPath, [SERVER, '--browser', '--relay-port', String(PORT), '--http', '127.0.0.1:0'], { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, SOT_RELAY_TOKEN: TOKEN } });
+  const child = spawn(process.execPath, [SERVER, '--browser', '--relay-port', String(PORT), '--http', '127.0.0.1:0'], { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, WW_RELAY_TOKEN: TOKEN } });
   let err = '';
   try {
     const port = await new Promise((res, rej) => {

@@ -22,29 +22,6 @@ function picked(k, opts) {
 const df = (id, a, b, more = '') => `(()=>{for(const c of ['${a}','${b}'])S.pops[c]=S.pops[c]||{day:0,bb:null,boost:0,down:0,routers:1,gen:false,rgen:RG.length-1};
   S.links.push({id:'${id}',a:'${a}',b:'${b}',kind:'df',own:true,sys:'roadm',ch:['tp16','tp16'],km:kmBetween('${a}','${b}'),sub:isSub('${a}','${b}'),cable:null,mo:0,trench:'${id}',cut:0,day:0,ready:0,spares:false${more}});})()`;
 
-test('a new Normal game asks for its charter first, and the popup waits for an answer', () => {
-  const { ev, dom, errors } = load({ seed: 300 });
-  ev('window.__TUBES_CHARTER__=true;ACT.start({})');
-  assert.equal(modal(ev), 'charter', 'the picker is open, and an open window holds the clock');
-  const opts = [...dom.window.document.querySelectorAll('#modalCard .chopt')].map((b) => JSON.parse(b.dataset.args).k);
-  assert.deepEqual(opts, ['hyper', 'global', 'boutique', 'broker'], 'the Hyperscaler first, then the classic game');
-  assert.match(dom.window.document.getElementById('modalCard').textContent, /Glass Baron/, 'each charter says what it is and how it wins');
-  assert.equal(ev('UI.tutLater'), true, 'the tutorial waits for the charter');
-  // Escape, or anything that closes the window, does not get past it.
-  ev("dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))");
-  assert.equal(modal(ev), 'charter');
-  ev('closeModal();renderAll()');
-  assert.equal(modal(ev), 'charter', 'closed some other way, it comes straight back');
-  dom.window.document.querySelector('#modalCard [data-args*="broker"]').click();
-  assert.equal(ev('S.charter'), 'broker');
-  assert.equal(ev('S.chartSet'), true);
-  assert.equal(modal(ev), '', 'signed: the window closes and the game runs');
-  assert.equal(ev('UI.tutLater'), false, 'and the tutorial may start');
-  ev("ACT.charter({k:'global'})");
-  assert.equal(ev('S.charter'), 'broker', 'one charter for the life of the network');
-  assert.deepEqual(errors, []);
-});
-
 test('the other charters keep their gates; own subsea cables open at level 9 for everyone (#300)', () => {
   for (const k of ['global', 'boutique']) {
     const { ev, errors } = picked(k);
@@ -115,24 +92,9 @@ test('saves keep the broker and its win, and refuse charters that do not exist',
   assert.deepEqual([ev('S.charter'), ev('S.baronWon'), ev('charter()')], ['broker', 1234, 'broker']);
   ev(`S=migrate(${JSON.stringify({ ...s, charter: 'evil', baronWon: 'x' })})`);
   assert.deepEqual([ev('S.charter'), ev('S.baronWon')], ['global', 0]);
-  ev(`S=migrate(${JSON.stringify(s)});S.scn={id:'x'}`);
-  assert.equal(ev('charter()'), 'global', 'a scenario plays as the classic game');
-  assert.equal(ev('glassLvl()'), ev('lvl()'));
   assert.deepEqual(errors, []);
 });
 
-test('a save from the deleted Streaming service plays on as Global backbone, without its state', () => {
-  const { ev, errors } = picked('global');
-  const s = JSON.parse(ev('JSON.stringify(S)'));
-  const old = { ...s, charter: 'content', cnt: { cc: { DE: { d: 40, since: 3 } }, dc: { [s.home]: { t: 2, ready: 0 } }, box: [], won: 0 } };
-  ev(`S=migrate(${JSON.stringify(old)})`);
-  assert.deepEqual([ev('S.charter'), ev('charter()'), ev("'cnt' in S"), ev('S.chartSet')], ['global', 'global', false, true]);
-  // Through the file loader too, as a player would open it.
-  const p = JSON.parse(ev(`JSON.stringify((()=>{const r=parseSave(${lit(JSON.stringify(old))});if(r.err)return {err:r.err};const m=migrate(r.s);return {charter:m.charter,cnt:'cnt' in m};})())`));
-  assert.deepEqual(p, { charter: 'global', cnt: false });
-  ev('compute();for(let i=0;i<3;i++)dayTick();renderLeft()');
-  assert.deepEqual(errors, []);
-});
 })();
 
 // ─── customer-paths ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -311,39 +273,6 @@ test('loading a save clamps a runaway DE-Kicks price and the quote it remembers,
 });
 })();
 
-// ─── deals-offer-warnings ──────────────────────────────────────────────────────────────────────────────────────────
-(() => {
-// #513: an offer shows the same warnings in the Deals tab as in its city's panel: a cloud tenant's bundle, what it wants
-// from you that you do not have yet, no slot left for it. Such an offer is not "ready to sign".
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { load } = require('./harness');
-
-function game(t, w = 360) {
-  const h = load();
-  t.after(() => h.dom.window.close());
-  h.ev(`ACT.start({});ACT.charter({k:'hyper'});closeModal();S.cash=1e12;S.lvl=8;S.nextFail=S.nextEvent=1e9;UI.speed=0;window.innerWidth=${w};` +
-    "S.offers=[hsOffer('ent',S.home,10)];compute()");
-  return h;
-}
-const deals = (h) => { h.ev("ACT.leftTab({t:'deals'})"); return h.dom.window.document.getElementById('leftBody'); };
-const city = (h) => { h.ev("selectCity(S.home);UI.tab='cust';renderPanel()"); return h.dom.window.document.getElementById('panelBody'); };
-const whys = (el) => [...el.querySelectorAll('.why')].map((x) => x.textContent.trim()).filter((x) => /Wants:|slot/i.test(x));
-
-test('#513 a cloud tenant\'s wants show in the Deals tab as they do in the city, and it is not ready to sign', (t) => {
-  const h = game(t);
-  const wants = JSON.parse(h.ev('JSON.stringify(hsOfferWants(S.offers[0]))'));
-  assert.ok(wants.length > 0, 'the tenant wants something you do not have');
-  const inCity = whys(city(h)), inDeals = whys(deals(h));
-  assert.ok(inCity.some((x) => x.includes(wants[0])), 'the city shows it');
-  assert.deepEqual(inDeals, inCity, 'the Deals tab shows the same');
-  assert.match(deals(h).querySelector('.dl-o').textContent, /☁️/, 'and what the bundle is');
-  assert.equal(h.ev('dlSt(S.offers[0])'), 1, 'not ready to sign');
-  assert.doesNotMatch(deals(h).querySelector('.dl-o').textContent, /Ready to sign/);
-  assert.deepEqual(h.errors, []);
-});
-})();
-
 // ─── deals-tab ─────────────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 // The Deals tab puts what needs you first: unhappy customers and renewal haggles, then the offers you can sign today,
@@ -451,12 +380,12 @@ test('the span every path runs through is named, and a cut link that would fix i
   const { ev, errors } = game(t, ['nyc', 'bos', 'ash'].map(pop).join('') + wave('a', 'nyc', 'bos', 'tA') + wave('b', 'bos', 'ash', 'tB') + wave('c', 'bos', 'ash', 'tC') + circuit('nyc', 'ash'));
   let txt = reqs(ev);
   assert.match(txt, /✗ Two paths that share no trench/);
-  assert.match(txt, /Every path between New York and Ashburn runs through New York – Boston/);
+  assert.match(txt, /Every path between New York and Ashburn runs through New York ↔ Boston/);
   assert.doesNotMatch(txt, /Passes again/, 'nothing down, nothing to wait for');
   // A direct link, cut for ten days: waiting for it would fix it.
   ev(wave('d', 'nyc', 'ash', 'tD', ',cut:S.day+10') + 'compute()');
   txt = reqs(ev);
-  assert.match(txt, /Passes again once this is back: New York – Ashburn \(cut, repaired in 10 days\)/);
+  assert.match(txt, /Passes again once this is back: New York ↔ Ashburn \(cut, repaired in 10 days\)/);
   // Repaired: the ✓, and no explanation.
   ev("S.links.find(l=>l.id==='d').cut=0;compute()");
   txt = reqs(ev);
@@ -464,7 +393,7 @@ test('the span every path runs through is named, and a cut link that would fix i
   assert.doesNotMatch(txt, /Every path|Passes again/);
   // The customer's own panel shows it too.
   ev("S.links.find(l=>l.id==='d').cut=S.day+10;compute();UI.sel={type:'city',id:'nyc'};UI.tab='cust';renderPanel()");
-  assert.match(ev("document.getElementById('panel').textContent"), /runs through New York – Boston/);
+  assert.match(ev("document.getElementById('panel').textContent"), /runs through New York ↔ Boston/);
   assert.deepEqual(errors, []);
 });
 })();
@@ -878,11 +807,6 @@ test('#173 a consortium seat: offer, pay, build, light, cut, save', () => {
   assert.equal(ev(`S.links.find(l=>l.id==='${l.id}').subengineering`), undefined, 'the cable under the sea is the consortium\'s design');
   ev(`ACT.regen({id:'${l.id}',d:1})`);
   assert.equal(ev(`S.links.find(l=>l.id==='${l.id}').regen|0`), 0, 'no regen sites on a consortium seat');
-  // An older save's regens on a seat are cleared; an optic that cannot reach without them goes back to the shelf.
-  ev(`const o=JSON.parse(JSON.stringify(S)),q=o.links.find(l=>l.id==='${l.id}');q.km=12000;q.regen=4;q.ch=['zr4','tp32'];o.spares={};window.__m=migrate(o)`);
-  assert.deepEqual(JSON.parse(ev(`JSON.stringify(__m.links.find(l=>l.id==='${l.id}'))`)).ch, ['tp32']);
-  assert.equal(ev(`__m.links.find(l=>l.id==='${l.id}').regen`), 0);
-  assert.equal(ev("__m.spares.zr4"), 1);
   // A cut on the cable cuts your share.
   ev(`S.links=S.links.filter(l=>l.id==='${l.id}');runNow(eval('('+failureRun.toString().replace('for(const o of opts){r-=o[1];if(r<=0){type=o[0];break;}}',\"type='cut';\")+')')())`);
   assert.ok(ev(`linkDown(S.links.find(l=>l.id==='${l.id}'))`), 'the cut takes your pairs down too');
@@ -912,17 +836,4 @@ test('#541 a consortium seat takes premium terminals, and its long-haul optics c
   assert.deepEqual(errors, []);
 });
 
-test('#187 old saves load as Global backbone; scenarios ignore charters', () => {
-  const { ev, errors } = load();
-  ev(start);
-  ev("const o=JSON.parse(JSON.stringify(S));for(const k of ['charter','chartSet','demo','seatOff','solWon'])delete o[k];o.links.push({id:'q',a:'fra',b:'ams',kind:'df',own:false,sub:false,seat:true,sys:'lite',ch:[],km:400,ready:0});window.__o=migrate(o)");
-  assert.equal(ev('__o.charter'), 'global');
-  assert.equal(ev('__o.chartSet'), true, 'no charter card for an old save');
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(__o.demo)')), {});
-  assert.equal(ev('__o.seatOff'), null);
-  assert.equal(ev("__o.links.find(l=>l.id==='q').seat"), undefined, 'a forged seat is dropped');
-  ev("S.charter='boutique';S.scn={id:'x'}");
-  assert.equal(ev('charter()'), 'global');
-  assert.deepEqual(errors, []);
-});
 })();

@@ -103,7 +103,7 @@ test('the latency floors over the buildable hops, the same numbers as a plain se
   const diff = ev(`(()=>{const n=CITIES.length,W=new Float64Array(n*n).fill(Infinity),cab=new Map();
       for(const c of CABLE_PAIRS){const k=Math.min(CIDX[c.a],CIDX[c.b])*n+Math.max(CIDX[c.a],CIDX[c.b]),w=c.km*Math.min(0.9,CAB[c.cid].lat||1);if(!(cab.get(k)<=w))cab.set(k,w);}
       for(let u=0;u<n;u++)for(let i=u+1;i<n;i++){const U=CITIES[u],V=CITIES[i],cw=cab.get(u*n+i);
-        let w=overland(U,V)&&!noTalk(U.id,V.id)?landKm(U.id,V.id)*1.1:Infinity;if(cw<w&&!geoNoTalk(U.id,V.id))w=cw;W[u*n+i]=W[i*n+u]=w;}
+        let w=overland(U,V)&&!noTalk(U.id,V.id)?landKm(U.id,V.id)*1.1:Infinity;if(cw<w)w=cw;W[u*n+i]=W[i*n+u]=w;}
       const plain=a=>{const D=new Float64Array(n).fill(Infinity),done=new Uint8Array(n);D[CIDX[a]]=0;
         for(;;){let u=-1,ud=Infinity;for(let i=0;i<n;i++)if(!done[i]&&D[i]<ud){u=i;ud=D[i];}if(u<0)break;done[u]=1;
           for(let i=0;i<n;i++){if(done[i])continue;const w=W[u*n+i];if(w<Infinity){const d=ud+w/200+0.05;if(d<D[i])D[i]=d;}}}

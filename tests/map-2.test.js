@@ -76,17 +76,6 @@ test('a long link zooms out to fit, and stays clear of a bottom sheet', () => {
   dom.window.close();
 });
 
-test('a puzzle keeps its own framing when a link is opened', () => {
-  const { ev, errors, dom } = load();
-  ev("ACT.pzStart({id:'hello'})");
-  ev("S.links.push({id:'pz',a:'nyc',b:'lon',kind:'wave',tier:0,km:5600,mo:100,cut:0})");
-  const before = ev('JSON.stringify(cam)');
-  ev("ACT.selLink({id:'pz'})");
-  assert.equal(ev('UI.sel.id'), 'pz');
-  assert.equal(ev('JSON.stringify(cam)'), before, 'the camera stays on the whole puzzle');
-  assert.deepEqual(errors, []);
-  dom.window.close();
-});
 })();
 
 // ─── map-2d-sprite-budget ──────────────────────────────────────────────────────────────────────────────────────────

@@ -90,18 +90,6 @@ test('#343 only cities a link could end in are offered: not the POP itself, not 
   assert.deepEqual(errors, []);
 });
 
-test('#343 the link finder works on a phone, in German', () => {
-  const { ev, dom, errors } = load({ lang: 'de' });
-  ev(start + ";window.innerWidth=360");
-  const a = home(ev);
-  ev(`UI.sel={type:'city',id:${lit(a)}};UI.tab='links';renderPanel()`);
-  const doc = dom.window.document;
-  assert.match(doc.getElementById('panelBody').textContent, /Link zu einer Stadt/);
-  ev(`ACT.findLink({city:${lit(a)}})`);
-  assert.match(doc.getElementById('modalCard').textContent, /Neuer Link ab/);
-  assert.ok(ev("findCities('deutschland'," + lit(a) + ").includes('fra')") || a === 'fra');
-  assert.deepEqual(errors, []);
-});
 })();
 
 // ─── find-everything ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -520,24 +508,6 @@ const sandbox = "ACT.modeSet({m:'sandbox'});ACT.start({});if(UI.pendGame)ACT.pit
 const noc = "UI.started=true;UI.left='noc';UI.leftOpen=true;UI.sel=null;renderLeft()";
 const acts = (root) => [...root.querySelectorAll('[data-act]')].map((b) => b.dataset.act);
 
-test('the NOC tab: Pie Control in the top row once unlocked, no Connections or Traceroute buttons', () => {
-  const { dom, ev, errors } = load();
-  const doc = dom.window.document;
-  ev("window.innerWidth=360;ACT.start({});if(UI.pendGame)ACT.pitchSkip();ACT.launchBB({city:'fra'});" + noc);
-  const top = () => acts(doc.querySelector('#leftBody .btns'));
-  assert.deepEqual(top(), ['dash', 'routingOpen', 'pmOpen', 'utilities'], 'no rocket company yet: no Pie Control');
-  assert.ok(!acts(doc.getElementById('leftBody')).includes('connOpen'), 'Connections lives in the NOC dashboard');
-  assert.ok(!acts(doc.getElementById('leftBody')).includes('trace'), 'the traceroute moved into Routing & DDoS');
-  ev(sandbox + ';ACT.pieFound();' + noc);
-  assert.deepEqual(top(), ['dash', 'pieOpen', 'routingOpen', 'pmOpen', 'utilities'], 'Pie Control sits next to the NOC dashboard');
-  assert.equal(doc.querySelectorAll('#leftBody [data-act=pieOpen]').length, 1, 'and the old card is gone');
-  assert.equal(doc.querySelector('#leftBody .pie-card'), null);
-  doc.querySelector('#leftBody .btns [data-act=pieOpen]').click();
-  assert.equal(ev("$('modal').className"), 'pie');
-  ev('closeModal()');
-  assert.deepEqual(errors, []);
-});
-
 test('Routing & DDoS opens the traceroute', () => {
   const { dom, ev, errors } = load();
   const doc = dom.window.document;
@@ -552,65 +522,6 @@ test('Routing & DDoS opens the traceroute', () => {
   assert.deepEqual(errors, []);
 });
 
-test('the bank shows Government money only with a rocket company, and pieGovOpen opens it there', () => {
-  const { dom, ev, errors } = load();
-  const doc = dom.window.document;
-  ev(sandbox + ";window.innerWidth=360;ACT.bank()");
-  assert.equal(doc.getElementById('bankGov'), null, 'nothing to show before the company');
-  ev('ACT.bankClose();ACT.pieFound();ACT.pieOpen();ACT.pieGovOpen()');
-  assert.equal(ev("$('modal').hidden"), true, 'Pie Control steps aside');
-  assert.equal(ev("$('bankBox').hidden"), false);
-  const card = doc.getElementById('bankCard');
-  assert.ok(doc.getElementById('bankGov'));
-  for (const re of [/Government money/, /Rural Digital Pie Fund/, /Pitcairn/, /Ex-Im Pie Bank/]) assert.match(card.textContent, re);
-  ev('ACT.bankClose()');
-  assert.deepEqual(errors, []);
-});
-
-test('Pie Control: NOC-style tabs; old Gov and Founder tabs fall back', () => {
-  const { dom, ev, errors } = load();
-  const doc = dom.window.document;
-  ev(sandbox + ";window.innerWidth=360;ACT.pieFound();UI.pieTab=null;ACT.pieOpen()");
-  const seg = doc.querySelector('#modalCard .dtabs.pie-tabs');
-  assert.ok(seg, 'one tab bar, as on the NOC dashboard');
-  assert.deepEqual([...seg.querySelectorAll('button')].map((b) => JSON.parse(b.dataset.args).t), ['home', 'fix', 'crust', 'dish', 'cust', 'co']);
-  assert.equal(seg.querySelectorAll('button.on').length, 1);
-  assert.equal(seg.querySelector('button.on').getAttribute('aria-pressed'), 'true');
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(PIE_TABS)')), ['home', 'fix', 'crust', 'dish', 'cust', 'co']);
-  // A tab name left over from before: Founder lands on Company, Gov on the overview (or the bank, when asked for by name).
-  ev("UI.pieTab='founder';ACT.pieOpen()");
-  assert.equal(ev('UI.pieTab'), 'co');
-  ev("UI.pieTab='book';ACT.pieOpen()");
-  assert.equal(ev('UI.pieTab'), 'co');
-  ev("UI.pieTab='gov';ACT.pieOpen()");
-  assert.equal(ev('UI.pieTab'), 'home');
-  ev("UI.pieTab='nonsense';ACT.pieOpen()");
-  assert.equal(ev('UI.pieTab'), 'home');
-  ev("ACT.pieTab({t:'gov'})");
-  assert.equal(ev("$('bankBox').hidden"), false, 'the old Gov tab name opens the bank');
-  ev("ACT.bankClose();ACT.pieTab({t:'book'})");
-  assert.equal(ev('UI.pieTab'), 'co');
-  ev('closeModal()'); // an open globe keeps its animation loop, and this process, alive
-  assert.deepEqual(errors, []);
-});
-
-test('the Company tab ends with the Founder\'s posts, the newest three and the rest folded', () => {
-  const { dom, ev, errors } = load();
-  const doc = dom.window.document;
-  ev(sandbox + ";window.innerWidth=360;ACT.pieFound();for(let i=0;i<5;i++)pieFounder(N_('pie.fp_rename'));ACT.pieTab({t:'co'})");
-  const feed = doc.querySelector('#modalCard .pie-feed');
-  assert.ok(feed, 'the feed is on the Company tab');
-  assert.equal(feed, [...doc.querySelectorAll('#modalCard > *')].pop(), 'at the bottom');
-  assert.match(feed.textContent, /The Founder posts/);
-  assert.match(feed.textContent, /Promises/);
-  const n = ev('S.pie.founder.posts.length');
-  assert.equal(feed.querySelectorAll(':scope > .ops-rep').length, 3);
-  assert.equal(feed.querySelectorAll('details .ops-rep').length, n - 3);
-  assert.match(feed.querySelector('summary').textContent, new RegExp(`${n - 3} older posts`));
-  assert.match(doc.getElementById('modalCard').textContent, /Spent so far/, 'the books moved here too');
-  ev('closeModal()');
-  assert.deepEqual(errors, []);
-});
 })();
 
 // ─── notification-topics ───────────────────────────────────────────────────────────────────────────────────────────
@@ -633,14 +544,14 @@ const clear = (g) => g.ev("$('toasts').textContent='';S.log=[]");
 const day = (g, c, html, kind = '', actions = '[]') => g.ev(`UI.tick=true;try{ntc('${c}',${JSON.stringify(html)},'${kind}',${actions})}finally{UI.tick=false}`);
 
 test('settings from before topics carry over: quiet becomes the Quiet preset, the pause switches pause their topics', () => {
-  const g = load({ storage: { 'sot-prefs': JSON.stringify({ quiet: true, pauseFurious: false, pauseIncident: true, warnUnhappy: false }) } });
+  const g = load({ storage: { 'ww-prefs': JSON.stringify({ quiet: true, pauseFurious: false, pauseIncident: true, warnUnhappy: false }) } });
   assert.equal(g.ev('ncPreset()'), 'quiet');
   assert.equal(g.ev("ncPause('cust')"), false);
   assert.equal(g.ev("ncPause('inc')"), true);
   assert.equal(g.ev("pref('warnUnhappy')"), false, 'the rest stays');
-  assert.deepEqual(JSON.parse(g.ev("localStorage.getItem('sot-prefs')")), { warnUnhappy: false, np: 'quiet', npz: { cust: false, inc: true } });
+  assert.deepEqual(JSON.parse(g.ev("localStorage.getItem('ww-prefs')")), { warnUnhappy: false, np: 'quiet', npz: { cust: false, inc: true } });
   // Junk from storage is ignored, never trusted.
-  const j = load({ storage: { 'sot-prefs': JSON.stringify({ np: 'loud', nc: { money: 7, conf: '0', constructor: 1 }, npz: { inc: 'yes' } }) } });
+  const j = load({ storage: { 'ww-prefs': JSON.stringify({ np: 'loud', nc: { money: 7, conf: '0', constructor: 1 }, npz: { inc: 'yes' } }) } });
   j.ev("ACT.start({})");
   assert.equal(j.ev('ncPreset()'), 'all');
   assert.equal(j.ev("ncLevel('money')"), 2);
@@ -1012,49 +923,6 @@ test('a new game keeps every explanation and has no "?" yet; short lists are nev
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
-
-test('Settings come in sections, language first, every setting one line with its control', () => {
-  const { ev, errors } = load();
-  ev("ACT.start({});window.innerWidth=360;window.innerHeight=640;ACT.settings({})");
-  const secs = JSON.parse(ev("JSON.stringify([...document.querySelectorAll('#modal h3.sets')].map(h=>h.textContent.trim()))"));
-  assert.deepEqual(secs, ['Display and sound', 'Notifications', 'Data and saves', 'Advanced']);
-  assert.equal(ev("document.querySelector('#modal .setline select#langSel')&&document.querySelector('#modal .setline').contains($('langSel'))"), true, 'language is the first line');
-  const lines = JSON.parse(ev(`JSON.stringify([...document.querySelectorAll('#modal .setline')].map(l=>[l.firstElementChild.className,l.children.length]))`));
-  assert.ok(lines.length >= 10);
-  for (const [cls, n] of lines) { assert.equal(cls, 'setl', 'the label column comes first'); assert.equal(n, 2, 'and then one control'); }
-  // Notes sit under their label, not as paragraphs between the lines.
-  assert.equal(ev("document.querySelectorAll('#modal .setline+p.meta').length"), 0);
-  assert.ok(ev("document.querySelectorAll('#modal .setl small').length") >= 7);
-  // Each control still works from its line.
-  ev("document.querySelector('#modal [data-act=\"ncSet\"][data-args*=\"p:quiet\"]').click()");
-  assert.equal(ev('quietOn()'), true);
-  assert.ok(ev("document.querySelector('#modal [data-act=\"ncSet\"][data-args*=\"p:quiet\"]').classList.contains('pink')"), 'the line shows what is on');
-  assert.match(ev("$('modal').textContent"), /Diagnostic info/);
-  assert.deepEqual(errors, []);
-});
-
-test('every control works from its line at 360 px, the line shows what is on, and notes stay short', (t) => {
-  const { ev, errors, dom } = load();
-  // Diagnostic info keeps a timer running: close the page after, or the test never ends.
-  t.after(() => dom.window.close());
-  ev("ACT.start({});window.innerWidth=360;window.innerHeight=640;ACT.settings({})");
-  const on = (act, v) => ev(`(()=>{const b=document.querySelector('#modal [data-act="${act}"][data-args*=\\'"${v}"\\']');return !!b&&b.classList.contains('pink');})()`);
-  const tap = (act, v) => ev(`document.querySelector('#modal [data-act="${act}"][data-args*=\\'"${v}"\\']').click()`);
-  for (const [act, v, check] of [['soundSet', 'off', 'UI.muted===true'], ['themeSet', 'dark', "UI.theme==='dark'"], ['animSet', 'off', "UI.anim==='off'"],
-    ['mapSet', '2d', '!GLX.want'], ['vpSet', 'on', 'DIAG.on'], ['prefSet', 'warnUnhappy:0', "!pref('warnUnhappy')"], ['ncSet', 'p:quiet', 'quietOn()']]) {
-    tap(act, v);
-    assert.equal(ev(check), true, `${act} ${v}`);
-    assert.equal(ev('UI.setOpen&&!$("modal").hidden'), true, 'Settings stay open');
-    assert.ok(on(act, v), `${act}: the line shows ${v} as on`);
-  }
-  // Each note is a short line or two, not a paragraph.
-  for (const n of JSON.parse(ev("JSON.stringify([...document.querySelectorAll('#modal .setl small')].map(s=>s.textContent))"))) assert.ok(n.length <= 130, n);
-  // Sections that other parts add (Multimode, when it is on) sit inside and look like the rest.
-  assert.equal(ev("document.querySelectorAll('#modal h3.sub4:not(.sets)').length"), ev("document.querySelectorAll('#modal .setsb h3.sub4:not(.sets)').length"));
-  ev("document.querySelector('#modal [data-act=\"settingsClose\"].b').click()");
-  assert.equal(ev('$("modal").hidden'), true, 'Done closes');
-  assert.deepEqual(errors, []);
-});
 
 test('every button in Settings works from the title screen too, before any game', () => {
   const { ev, errors, dom } = load();

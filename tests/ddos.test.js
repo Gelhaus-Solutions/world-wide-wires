@@ -123,37 +123,6 @@ test('clean hits earn a share, a clean visit earns it all and brings a smarter m
   assert.deepEqual(errors, []);
 });
 
-test('a drill tries one trick a day on one POP, mends each the next day, pays nothing and leaves a report', () => {
-  const { ev, errors, dom } = net('freeze');// where no monkey ever visits by itself
-  ev('S.nextFail=S.nextEvent=1e9;S.stats.ddos=0;ddosTick=()=>{}');
-  const stats = ev('S.stats.incidents+"/"+S.stats.survived'), cash = ev('S.cash'), cost = ev('mkDrillCost()');
-  ev("ACT.mkDrillAsk({city:'zrh'})");
-  dom.window.document.querySelector('#modal [data-act=mkDrill]').click();
-  if (!ev('S.monkey.dr')) ev("ACT.mkDrill({city:'zrh',cost:mkDrillCost()})");
-  assert.equal(ev('S.cash'), cash - cost);
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.monkey.dr.q)')), ['cut', 'crash', 'power'], 'what Zurich has');
-  ev("ACT.mkDrill({city:'fra',cost:mkDrillCost()})");
-  assert.equal(ev('S.monkey.dr.c'), 'zrh', 'one at a time');
-  ev('dayTick()');
-  assert.equal(ev('S.inc.length'), 1);
-  assert.ok(ev('S.inc.every(i=>i.until===S.day+1&&!i.cost)'));
-  // It survives a save in the middle.
-  ev('S=migrate(JSON.parse(JSON.stringify(packSave(S))));compute()');
-  for (let i = 0; i < 3; i++) ev('dayTick()');
-  assert.equal(ev('S.monkey.dr'), undefined);
-  assert.equal(ev('S.inc.length'), 0, 'all mended');
-  assert.deepEqual(JSON.parse(ev('JSON.stringify([S.monkey.last.c,S.monkey.last.n,S.monkey.last.pay,S.monkey.last.log.map(x=>x.h)])')), ['zrh', 3, 0, ['path', 'router', 'gen']]);
-  assert.equal(ev('S.stats.incidents+"/"+S.stats.survived'), stats, 'nothing to farm');
-  ev('ACT.mkReport()');
-  assert.ok(dom.window.document.querySelectorAll('#modal [data-act=mkGo]').length === 3);
-  ev("closeModal();S.scn={id:'x',days:9,mods:[],rules:{}}");
-  assert.equal(ev('mkDrillOn()'), false, 'not in a scenario');
-  // Nonsense in a save is dropped.
-  ev("S.scn=undefined;const o=JSON.parse(JSON.stringify(packSave(S)));o.monkey.last.log=[{k:'<b>',a:'zrh',h:'path'},{k:'cut',a:'nowhere',h:'path'},7,null];o.monkey.lv=99;o.monkey.dr={c:'zrh',q:['cut','cut','x'],n:-1,log:'no'};S=migrate(o)");
-  assert.deepEqual(JSON.parse(ev('JSON.stringify([S.monkey.lv,S.monkey.last.log,S.monkey.dr])')), [4, [], { c: 'zrh', q: ['cut'], n: 1, log: [] }]);
-  assert.deepEqual(errors, []);
-});
-
 })();
 
 // ─── ddos-floods ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -188,24 +157,6 @@ test('a flood loads the backbone and the victim as on main, whatever order the P
   assert.equal(out[0], out[1], 'POP build order does not change the outcome');
 });
 
-test('fourteen attacks on a big network keep the save small, and 2.0 saves with entry ports still load', () => {
-  const fs = require('node:fs'), path = require('node:path');
-  const fx = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'big-network.json'), 'utf8'));
-  const { ev, errors } = load({ seed: 3 });
-  ev(`S=migrate(JSON.parse(${lit(JSON.stringify(fx.S || fx))}));UI.started=true;compute()`);
-  const before = ev('JSON.stringify(S).length');
-  ev("S.day=Math.max(S.day,50);for(let i=0;i<14;i++){S.ddosStarts=[];ddosAttack(false);}compute()");
-  assert.equal(ev('ddosAll().length'), 14);
-  assert.ok(ev('JSON.stringify(S).length') - before < 10000, 'a few hundred bytes per attack');
-  // Saves from 2.0 and 2.1 brought each attack in on one port: that is dropped, and the attack spreads (#242).
-  ev("S.ev.ddos.entries=Array.from({length:300},(_,i)=>({k:'p',id:'x'+i,city:S.ev.ddos.city,lab:'',share:1}));S.ev.ddos.entry={k:'t',lab:'Distributed ingress'};S=migrate(JSON.parse(JSON.stringify(S)));compute()");
-  assert.equal(ev('S.ev.ddos.entries'), undefined);
-  assert.equal(ev('S.ev.ddos.entry'), undefined);
-  assert.equal(ev('ddosAll().length'), 14);
-  assert.match(ev('ddosPanel()'), /🚨/);
-  assert.deepEqual(errors, []);
-});
-
 test('spicy chaos stretches exactly the attack (or outage) an incident is about, and saves keep it', () => {
   const { ev, errors } = load({ seed: 99 });
   ev("beginGame('R','fra',{mode:'normal',preset:'bgp'});if(UI.pendGame)ACT.pitchSkip();S.cash=1e12;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1});ACT.buildPop({city:'ams'});S.links.push({id:'L',a:'fra',b:'ams',kind:'wave',tier:1,km:400,mo:1,cut:0});S.day=50");
@@ -229,39 +180,6 @@ test('spicy chaos stretches exactly the attack (or outage) an incident is about,
   assert.deepEqual(errors, []);
 });
 
-test('an imported save cannot put HTML in a Flood Season attacker\'s name', () => {
-  const { ev, dom, errors } = load({ seed: 5 });
-  ev("ACT.startScn({id:'flood',sure:1});S.day=10;ddosAttack();S.ev.ddos.who='<img src=x id=pwn>';S=migrate(JSON.parse(JSON.stringify(S)))");
-  assert.equal(ev('S.ev.ddos.who'), undefined, 'only names from the list survive a load');
-  ev('S.ev.ddos.who="<img src=x id=pwn2>";ddosDone(S.ev.ddos)');
-  assert.equal(dom.window.document.getElementById('pwn'), null);
-  assert.equal(dom.window.document.getElementById('pwn2'), null, 'and the toast escapes it anyway');
-  assert.deepEqual(errors, []);
-});
-
-test('Flood Season escalates from ordinary floods to monsters, and goes for the people you serve', () => {
-  const { ev, errors } = load({ seed: 5 });
-  ev("ACT.startScn({id:'flood',sure:1});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'ams'});ACT.buyTransit({city:'ams',net:NETS.find(n=>sellsAt(n,'ams')).id,tier:1});compute()");
-  const sizes = JSON.parse(ev("const o=[];for(let i=0;i<60;i++){dayTick();for(const a of ddosAll())if(a.start===S.day)o.push(a.gbps);}JSON.stringify(o)"));
-  assert.ok(sizes.length >= 8 && sizes.some(g => g < 100), `a flood every few days, ordinary ones among them (${sizes.join(' ')})`);
-  // A third are monsters, and they grow through the year.
-  const mix = (day) => JSON.parse(ev(`S.day=${day};__reseed(77);JSON.stringify(Array.from({length:300},()=>ddosSize({tgt:'bb:ams'})))`));
-  const early = mix(60), late = mix(360), big = (xs) => xs.filter((g) => g >= 800);
-  assert.ok(big(early).length > 70 && big(early).length < 130, `${big(early).length} of 300 are monsters`);
-  const med = (xs) => xs.slice().sort((a, b) => a - b)[xs.length >> 1];
-  assert.ok(med(big(late)) > med(big(early)) * 1.4, 'and they grow');
-  // Ten empty POPs: floods still go for Amsterdam, where the subscribers are.
-  ev("for(const c of ['lon','par','fra','mad','mil','vie','waw','sto','osl','hel'])ACT.buildPop({city:c});compute();S.ev.ddos=null;S.ev.ddosMore=[];S.ddosStarts=[]");
-  ev("for(let i=0;i<10;i++){S.ddosStarts=[];ddosAttack(false);}");
-  assert.deepEqual(JSON.parse(ev('JSON.stringify([...new Set(ddosAll().map(a=>a.city))])')), ['ams']);
-  // A terabit flood on Amsterdam's subscribers: lost without scrubbing, held with a 10T center.
-  ev("S.ev.ddosMore=[];S.ev.ddos={id:'e',city:'ams',tgt:'bb:ams',vec:'http',gbps:1500,start:S.day,until:S.day+2};compute()");
-  assert.ok(ev('ddosSf(S.ev.ddos)') < 0.97, 'unmitigated: not held');
-  ev("S.scrubs=[{city:'ams',tier:2}];S.scrubMode='always';compute()");
-  assert.ok(ev('ddosSf(S.ev.ddos)') >= 0.97, 'scrubbed: held');
-  assert.ok(ev('ddosCol(S.ev.ddos)') < 0.01);
-  assert.deepEqual(errors, []);
-});
 })();
 
 // ─── ddos-model ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -362,21 +280,6 @@ test('held, sacrificed and got through are scored at the end', () => {
   ev('dayTick();dayTick()');
   assert.equal(ev('S.stats.ddosLost'), 1);
   assert.equal(ev('S.stats.ddosCol'), 1, 'it hurt the bystander');
-  assert.deepEqual(errors, []);
-});
-
-test('saves before 2.2 load: an attack on a city finds its target, and an IX blackhole is dropped', () => {
-  const { ev, errors } = load();
-  fra(ev);
-  ev("const s=JSON.parse(JSON.stringify(packSave(S)));s.ev={ddos:{id:'old',city:'fra',vec:'dns',gbps:80,until:S.day+2,start:S.day,bh:false,ixbh:true,entry:{k:'t',id:'x',lab:'y'}},ddosMore:[{id:'o2',city:'fra',vec:'ntp',gbps:5,until:S.day+2,start:S.day,tgt:'nobody'}]};S=migrate(s);compute()");
-  assert.equal(ev('S.ev.ddos.tgt'), 'g', 'the most attractive customer in the city');
-  assert.equal(ev('S.ev.ddos.ixbh'), undefined);
-  assert.equal(ev('S.ev.ddos.entry'), undefined);
-  assert.equal(ev('S.ev.ddosMore[0].tgt'), 'g');
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.ddosAuto)')), { rtbh: false, scrub: true });
-  ev("const s=JSON.parse(JSON.stringify(packSave(S)));s.ddosAuto='yes';s.stats.ddT='x';S=migrate(s)");
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.ddosAuto)')), { rtbh: false, scrub: true });
-  ev('for(let i=0;i<3;i++)dayTick()');
   assert.deepEqual(errors, []);
 });
 

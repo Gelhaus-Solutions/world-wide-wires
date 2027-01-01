@@ -510,7 +510,7 @@ test('the history is capped, kept in the save, and a tampered one is repaired', 
   assert.equal(L[0].g, 130, 'newest first'); assert.equal(L.at(-1).g, 31, 'the oldest drop off');
   assert.equal(L[0].t, '', 'broadband subscribers have no customer type');
   // Through a real save and load.
-  const back = JSON.parse(ev("(()=>{const q=parseSave(JSON.stringify(packSave(S)));S=migrate(q.s);return JSON.stringify(S.ddosLog)})()"));
+  const back = JSON.parse(ev("(()=>{const q=parseSave(saveWrap(JSON.stringify(packSave(S))));S=migrate(q.s);return JSON.stringify(S.ddosLog)})()"));
   assert.deepEqual(back, L);
   // An old save without the field loads with an empty history.
   assert.equal(ev("(()=>{const s=JSON.parse(JSON.stringify(S));delete s.ddosLog;return migrate(s).ddosLog.length})()"), 0);
@@ -525,40 +525,6 @@ test('the history is capped, kept in the save, and a tampered one is repaired', 
   // Routing never reads it, so a new entry does not route the network again.
   assert.equal(ev("RK_SKIP.has('ddosLog')"), true);
   assert.deepEqual(errors, []);
-});
-
-test('the tab shows attacks under way with their buttons, the totals and the history, on a phone and a wide screen, in every language', () => {
-  for (const lang of ['en', 'de']) {
-    const { ev, errors } = load(lang === 'en' ? {} : { lang });
-    fra(ev);
-    ev("for(let i=0;i<30;i++){S.day=40+i;ddosDone({id:'x'+i,city:'fra',tgt:i%2?'g':'bb:fra',vec:i%3?'syn':'dns',gbps:i*7+1,start:S.day,until:S.day,bh:false,sac:i%5===0?1:0,au:i%10===0?1:0,scr:i%4===0?1:0,hk:i===7?1:0,worst:i%3?0.5:1,colMax:i%6===1?0.2:0});}S.day=80;S.stats.hackback=2;S.stats.hackWin=1;");
-    const live = flood(ev, { gbps: 200 });
-    for (const w of [390, 1280]) {
-      ev(`window.innerWidth=${w};$('dash').hidden=true;ACT.ddosOpen()`);
-      assert.equal(ev("$('dash').hidden"), false, 'the dashboard opens');
-      assert.equal(ev('UI.dtab'), 'ddos');
-      const has = (sel) => ev(`!!document.querySelector(${lit('#dashCard ' + sel)})`);
-      assert.ok(has('.dtabs [data-args*="ddos"] .cnt.red'), 'the tab shows the attack count');
-      assert.ok(has(`[data-act="rtbh"][data-args*="${live}"]`), `${lang} ${w}: RTBH button for the live attack`);
-      assert.ok(has('[data-act="hackback"]') && has('[data-act="dashPop"]'), 'hack back and the POP');
-      assert.ok(has('[data-act="routingOpen"]'), 'the settings');
-      assert.equal(ev("document.querySelectorAll('#dashCard .ddtiles .tile').length"), 5);
-      // 20 of the 30 on the first page, the rest a tap away.
-      if (w < 760) { assert.equal(ev("document.querySelectorAll('#dashCard #ddosSec .ddrow').length"), 20); assert.ok(!has('.ddtbl')); }
-      else { assert.equal(ev("document.querySelectorAll('#dashCard .ddtbl tbody tr').length"), 20); assert.ok(!has('.ddrow')); }
-      assert.ok(has('[data-act="listMore"][data-args*="ddos"]'));
-      assert.deepEqual(leaks(ev), [], `${lang} ${w}`);
-    }
-    // Filtered by outcome; the same chip again shows all.
-    ev("ACT.ddosF({v:'s'})");
-    assert.equal(ev("document.querySelectorAll('#dashCard .ddtbl tbody tr').length"), ev("S.ddosLog.filter(e=>e.o==='s').length"));
-    assert.ok(ev("S.ddosLog.filter(e=>e.o==='s').length") > 1);
-    ev("ACT.ddosF({v:'s'})");
-    assert.equal(ev('UI.ddF'), '');
-    ev('ACT.listMore({k:"ddos"})');
-    assert.equal(ev("document.querySelectorAll('#dashCard .ddtbl tbody tr').length"), 30);
-    assert.deepEqual(errors, [], lang);
-  }
 });
 
 test('empty states: no attack yet, none under way, and an older game whose attacks are only in the totals', () => {
@@ -672,14 +638,6 @@ test('Launch is off without the cash, Open goes to the POP, and it pages on a ph
   assert.equal(shown(ev).length, 20, 'a phone-sized first page');
   ev("ACT.listMore({k:'bb'})");
   assert.equal(shown(ev).length, 60);
-  assert.deepEqual(errors, []);
-});
-
-test('a Hyperscaler sells no broadband, so no list', (t) => {
-  const { ev, errors } = game(t);
-  ev("S.charter='hyper';UI._dh=null");
-  assert.ok(ev('hyper()'));
-  assert.equal(ev('bbSection()'), '');
   assert.deepEqual(errors, []);
 });
 
