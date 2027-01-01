@@ -1,20 +1,19 @@
 ---
 name: performance
-description: Measure and demonstrate the performance of every Series of Tubes change on a very large network, compare it with main, and report the numbers.
+description: Measure and demonstrate the performance of every World Wide Wires change on a very large network, compare it with main, and report the numbers.
 ---
 
 # Performance is always demonstrated
 
 Every change to the game (anything in `src/` or `site/`) shows its performance on a very large network,
-compared with `main`, before it is merged or released. A speed claim without numbers does not
-count, and neither does "it feels fine on my small game". Most players who complain about lag
-have huge late-game networks, and most of them are on phones.
+compared with `main`, before it is merged. A speed claim without numbers does not count, and neither
+does "it feels fine on my small game": lag shows on huge late-game networks.
 
 ## Measure
 
 ```bash
 npm run perf -- --base-ref origin/main            # headless only, a few minutes
-npm run perf -- --base-ref origin/main --browser  # plus real Chromium, desktop and phone (what CI runs)
+npm run perf -- --base-ref origin/main --browser  # plus real Chromium, desktop and phone
 npm run perf -- --base-ref origin/main --webkit   # plus WebKit: the engine of Safari and every iPhone browser
 ```
 
@@ -26,11 +25,10 @@ instead. The head is always this checkout's `src/`, assembled the way the build 
 950 PNIs, 830 cache boxes, 110 IX ports, 170 customers) into the base and into this checkout and
 times them in alternating turns, 15 runs each.
 
-`--huge` loads `tests/fixtures/huge-network.json` instead: every city the game has (about 400 POPs),
-about 1,050 links, 3,500 PNIs, 3,400 cache boxes, 415 transit ports and 816 customers, the very end of a long
-game. Run it as well for anything in the day, the intern, sales, customers or routing: costs that grow faster
-than the network only show there (the intern's shift once took 265 ms of every day on it, and 5 ms on the big
-save). It is slow, so CI does not run it.
+`--huge` loads `tests/fixtures/huge-network.json` instead: about 460 cities, 1,060 lines, 850 direct
+connections, 1,750 cache entries and 630 contracts, healthy and earning. Run it as well for anything in
+the day, the intern, sales, customers or routing: costs that grow faster than the network only show
+there. `scripts/big-network.js` writes it (several minutes), and it can be imported in the game by hand.
 
 It prints one table per environment:
 
@@ -67,16 +65,16 @@ and it says whether both versions route the save's traffic identically.
 
 `--browser` needs Chromium: a local `playwright` with its browser works as is; otherwise
 `playwright-core` (a dev dependency, installed by `npm ci`) drives the Chrome in `PERF_CHROME` or
-`--chrome PATH`. CI uses the Chrome that ships with GitHub's Ubuntu runners.
+`--chrome PATH`.
 
 Without `--base` it just times this checkout. `--runs N`, `--md FILE`, `--json FILE` and
-`--summary FILE` are there for CI and for digging.
+`--summary FILE` are there for digging.
 
 `--save FILE` swaps the fixture for another save, such as a laggy save from a bug report. Both a plain
 save and a file from the in-game menu's Export save work:
 
 ```bash
-npm run perf -- --save ~/Downloads/series-of-tubes-save.json --base-ref origin/main
+npm run perf -- --save ~/Downloads/world-wide-wires-save.json --base-ref origin/main
 ```
 
 Routing speed-ups must also keep the two equivalence tests green (both in the slow tier, which `npm test`
@@ -87,13 +85,8 @@ incidents and failures).
 
 ## Demonstrate
 
-- **Every pull request**: the Performance workflow runs the same comparison and posts the table as a
-  comment on the PR (updated on every push). Read it before merging. Locally, paste the table into
-  the PR description or the commit summary you report.
-- **Everything you hand back to Frederic** that touched `src/` or `site/`: include the table, or at least the
-  rows that moved, in your summary. Say plainly when something got slower.
-- **Before a release**: compare the release against the previous tag
-  (`npm run perf -- --base-ref v<last>`) and mention notable changes.
+Put the table, or at least the rows that moved, into the pull request and your summary. Say plainly when
+something got slower.
 
 ## Read the table
 
@@ -108,16 +101,13 @@ incidents and failures).
   feature may cost time; a refactor or a fix should not.
 - "Routing results differ" is expected when a change is meant to change gameplay (new cities,
   balance, routing rules), and a bug when it only promises to be faster.
-- Headless Chromium draws the canvas in software, real phones usually on the GPU, so map rows in the
-  Chromium tables overstate drawing cost. For drawing changes, also look at the game on a phone.
+- Headless Chromium draws the canvas in software, so map rows in the Chromium tables overstate drawing
+  cost. For drawing changes, also look at the game in a real browser.
 - Absolute numbers depend on the machine. Compare base and head from the same run, never numbers
   from different runs or machines.
 
-## Keeping the fixture useful
+## Keeping the fixtures useful
 
-The save loads through `migrate()` like any player's save, so new state gets its defaults. Only
-regenerate it (`node scripts/perf-fixture.js`, several minutes; `--huge` for the huge one, about ten) when the save format changes in a
-way old saves cannot load, or the game grows new heavy systems the save does not exercise. The big save
-predates most of today's cities (104 POPs where the script now builds about 400); it stays as it is so numbers
-stay comparable, and the huge save covers the bigger game. Say in
-the commit that the baseline changed, because numbers before and after are no longer comparable.
+A save loads through `sanitize()` like any player's, so new state gets its defaults. Regenerate the huge
+fixture (`node scripts/big-network.js`) only when the game grows new heavy systems it does not exercise,
+and say in the commit that the baseline changed: numbers before and after are no longer comparable.

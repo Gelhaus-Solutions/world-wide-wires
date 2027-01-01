@@ -1,6 +1,6 @@
 ---
 name: edit-the-game
-description: Find, change and add game code in Series of Tubes, which lives in many small files under src/ that the build joins into one page. Use for any feature, fix or refactor in the game itself (anything in src/).
+description: Find, change and add game code in World Wide Wires, which lives in many small files under src/ that the build joins into one page. Use for any feature, fix or refactor in the game itself (anything in src/).
 ---
 
 # Editing the game
@@ -15,7 +15,7 @@ src/index.html            the shell: <head>, static markup, `<!-- @include style
 src/styles/NN-*.css        CSS, in order (phones last)
 src/game/NN-area/NN-*.js   the game script, in order (see the map in docs/ARCHITECTURE.md)
 src/agent/NN-*.js          the agent facade the MCP server drives: in the development page only
-site/                      static files copied as they are (dictionaries, icons, service worker)
+site/                      static files copied as they are (icons, fonts, service worker)
 ```
 
 ## Find the code
@@ -55,30 +55,24 @@ next to it. `npm run page -- -o /tmp/page.html` writes the page players get if y
 - **Agent code** (`src/agent/`, the facade the MCP server plays through) is assembled into the
   development page only (`<!-- @include-dev agent -->`): players never download it. Its top-level names
   start with `api`/`API_`, and **nothing in `src/game/` may name them**: that would work in `npm run dev`
-  and break for players (`tests/site.test.js` checks). Tests load the players' page; a test of the
+  and break for players. Tests load the players' page; a test of the
   facade asks for `load({ agent: true })`. Where agent code must change what the game does (agent mode
   locks the clock, adds a Settings section and a HUD badge), the game calls `HOOKS.x?.()` and reads
   `UI.clockLocked` (`50-state.js`), and agent code fills them in: add a hook there rather than an `if` for
   the agent in a game file. See docs/adr/0004-dev-only-code.md.
 - **Panels and modals:** `93-ui/` (HUD, side panels), `94-dashboard/` (NOC dashboard, bank), `95-modals/`.
-- **Styles:** the matching `src/styles/*.css`; phone rules go in `60-phone.css`.
-- **Dark mode (#80):** outlines and shadows use `var(--edge)`, text on a bright fill `var(--on)`, text and surfaces
-  `var(--ink)`/`var(--paper)`/`var(--soft)`, so they switch with the theme. A colour written out by hand gets its dark
-  version in `99-dark-auto.css`: after changing any stylesheet (or an inline `style="background:#…"`), run
-  `node scripts/dark-css.js` (`tests/ui-1.test.js` fails until you do). Fix-ups it cannot guess go in
-  `98-dark.css`; the map's sea and land colours are `MAP_PAL` in `96-map/12-theme.js`.
+- **Styles:** the matching `src/styles/*.css`. Light only; no new phone rules.
 - **Data tables** (cities, cables, networks): one entry per line, and keep id-keyed objects such as
   `CITY_LL` sorted by id, so two people adding cities touch different lines.
 - **Static markup** goes in `src/index.html`; it is short and rarely changes.
-- **Files that ship as they are** (icons, dictionaries, `sw.js`, `robots.txt`) live in `site/`.
+- **Files that ship as they are** (icons, fonts, `sw.js`) live in `site/`.
   `site/index.html` must not exist; the build refuses it.
 
 Every partial ends with a newline and must not contain `</script>` or `</style>` at the start of a line.
-File names are `NN-lower-case.js` / `.css`; `tests/site.test.js` checks both.
+File names are `NN-lower-case.js` / `.css`.
 
 ## Still the same rules
 
-Everything in CLAUDE.md applies unchanged: translate every string (`add-strings`), sanitize saves,
-phones first, a test with every change (`write-tests`), performance shown against `main`
-(`performance`), hosting on GitHub Pages only (`github-pages`), a CHANGELOG bullet for players.
-The CHANGELOG is the one file every change touches; a conflict there is expected: keep both bullets.
+Everything in CLAUDE.md applies: every string through a label (`add-strings`), saves checked and kept
+loading, speed shown against `main` (`performance`), one static page on one origin, a CHANGELOG bullet
+for players.
