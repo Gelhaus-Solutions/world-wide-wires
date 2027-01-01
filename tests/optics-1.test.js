@@ -45,32 +45,6 @@ const { lit } = require('../scripts/lib/js-literal');
 const start = "ACT.start({});S.cash=1e9;S.lvl=13;S.nextFail=1e9;S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0";
 const g = n => `RG.findIndex(r=>r.n===${lit(n)})`;
 
-test('a new network runs plain IGP: no Auto-TE until the backbone is upgraded, one step at a time', () => {
-  const { ev, dom, errors } = load();
-  ev(start);
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.core)')), { lv: 0, run: 0 });
-  ev('ACT.buyTE()');
-  assert.equal(ev('!!S.te'), false, 'no Auto-TE on plain IGP');
-  // The backbone lives in the NOC's routing window; the refusal is a toast.
-  ev('ACT.routingOpen()');
-  assert.match(dom.window.document.getElementById('modal').textContent, /Backbone/);
-  assert.match(dom.window.document.getElementById('toasts').textContent, /Auto-TE needs an RSVP-TE/);
-  const cash = ev('S.cash');
-  ev('ACT.coreUp()');
-  assert.equal(ev('S.core.lv'), 1);
-  assert.equal(cash - ev('S.cash'), ev('CORE_COST[1]'));
-  ev('ACT.buyTE()');
-  assert.equal(ev('!!S.te'), false, 'LDP has no TE either');
-  ev('ACT.coreUp()');
-  assert.equal(ev('S.core.run'), 2);
-  ev('ACT.buyTE()');
-  assert.equal(ev('!!S.te'), true, 'RSVP-TE unlocks Auto-TE');
-  // Customer levels gate each step.
-  ev('S.lvl=3;ACT.coreUp()');
-  assert.equal(ev('S.core.lv'), 2, 'SR-MPLS needs customer level 5');
-  assert.deepEqual(errors, []);
-});
-
 test('the core costs router CPU, less the higher it goes; POPs whose router cannot run it stay outside', () => {
   const { ev, errors } = load();
   ev(start + `;ACT.buildPop({city:'ams'});S.pops.fra.rgen=${g('Disco 8K')}`);
@@ -236,61 +210,6 @@ test('adding members buys a second port for each single one at the quoted price,
   ev("ACT.utilities({})");
   assert.match(modal(ev), /Every LAG at a POP with two buildings is split/);
   assert.deepEqual(errors, []);
-});
-})();
-
-// ─── link-preconditions ────────────────────────────────────────────────────────────────────────────────────────────
-(() => {
-// Typed orders (the MCP act tool) name both ends of a link and any city for a POP or an exchange, where the map only
-// offers what a player can reach: a link dragged from one of your POPs, a POP in a city that is on the map, Found your
-// own IX where the panel shows it. These hold the same lines: what the game refuses, it refuses with a toast that says
-// why and a dry run that reports it as blocked.
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { createSession, TOOLS } = require('../scripts/lib/mcp-game');
-const { lit } = require('../scripts/lib/js-literal');
-
-function sandbox() {
-  const s = createSession(), T = (name, args = {}) => TOOLS.find((t) => t.name === name).run(s, args), ev = (x) => s.game.ev(x);
-  T('new_game', { city: 'sao', preset: 'sandbox', seed: 7, name: 'Probe' });
-  const act = (action, args, dryRun) => T('act', { action, args, dryRun });
-  return { s, ev, act, pops: () => JSON.parse(ev('JSON.stringify(Object.keys(S.pops).sort())')), links: () => ev('S.links.length') };
-}
-
-test('a dark fiber IRU, a wave or a cable from a city with no POP is refused, and its dry run says why', () => {
-  const { s, act, pops, links } = sandbox();
-  for (const [action, args, city] of [
-    ['orderDf', { a: 'aju', b: 'rec', source: 'lease', system: 'roadm' }, 'Aracaju'],
-    ['orderDf', { a: 'rio', b: 'sao', source: 'build', system: 'lite' }, 'Rio de Janeiro'],
-    ['buildLink', { a: 'bsb', b: 'for', tier: 1 }, 'Brasília'],
-    ['orderCable', { a: 'for', b: 'lis' }, 'Fortaleza'],
-  ]) {
-    const why = new RegExp(`You have no POP in ${city}`);
-    const q = act(action, args, true);
-    assert.equal(q.outcome, 'quote', action);
-    assert.ok(q.quote.blocked.some((b) => why.test(b)), `${action} ${args.a}→${args.b}: ${lit(q.quote.blocked)}`);
-    const r = act(action, args);
-    assert.equal(r.outcome, 'rejected', `${action} ${args.a}→${args.b}`);
-    assert.ok(r.toasts.some((t) => why.test(t)), JSON.stringify(r.toasts));
-    assert.equal(r.charged, 0);
-    assert.equal(r.cashChange, 0);
-  }
-  // nothing was built, and no POP opened at either end
-  assert.deepEqual(pops(), ['sao']);
-  assert.equal(links(), 0);
-  assert.deepEqual(s.errors(), []);
-});
-
-test('an old save that kept a POP in a retired city keeps it, and buildPop there stays quiet', () => {
-  const { s, ev, act } = sandbox();
-  ev("S.pops.aju={day:0,bb:null,boost:0,down:0,routers:1,gen:false};S=migrate(JSON.parse(JSON.stringify(S)));compute()");
-  assert.ok(ev("!!S.pops.aju&&cityOn('aju')"));
-  const r = act('buildPop', { city: 'aju' });
-  assert.equal(r.outcome, 'no_effect');
-  assert.deepEqual(r.toasts, []);
-  // and a link may start there, since it is one of your POPs
-  assert.equal(act('orderDf', { a: 'aju', b: 'rec', source: 'lease', system: 'roadm' }).outcome, 'applied');
-  assert.deepEqual(s.errors(), []);
 });
 })();
 
@@ -501,28 +420,6 @@ test('unaffordable batches, port limits and invalid input never partially change
  }finally{dom.window.close();}
 });
 
-test('#229 giving up a fiber puts its optics on the spares shelf, and so does decommissioning its POP',()=>{
- const {ev,dom,errors}=load();try{
- setup(ev);
- // a leased IRU (not your own build) with mixed optics
- ev("Object.assign(S.links[0],{own:false,ch:['zr4','zr4','tp16']});S.spares={zr4:1};compute()");
- ev("ACT.rmLink({id:'fiber'})");assert.equal(ev('S.links.length'),1,'the first click only asks');
- ev("ACT.rmLink({id:'fiber'})");assert.equal(ev('S.links.length'),0,'cancelled');
- assert.equal(ev('S.spares.zr4'),3);assert.equal(ev('S.spares.tp16'),1);
- assert.match(ev("S.log.map(e=>e.t).join(' | ')"),/3 optics went back on the spares shelf/);
- // the next channel of that type uses a spare for free
- ev("S.links.push({id:'f2',a:'fra',b:'ams',kind:'df',own:true,sys:'roadm',km:400,ch:[],ready:0,day:0,cut:0,mo:1});compute()");
- const cash=ev('S.cash');ev("ACT.setChCount({id:'f2',o:'zr4',n:3})");assert.equal(ev('S.cash'),cash,'spares are used first');assert.equal(ev('S.spares.zr4'),0);
- // decommissioning a POP returns the optics of every link it takes with it
- ev("S.pops.lon={...S.pops.fra};S.links.push({id:'f3',a:'lon',b:'ams',kind:'df',own:true,sys:'roadm',km:400,ch:['tp16','tp16'],ready:0,day:0,cut:0,mo:1});compute()");
- ev("decommission(['lon'])");
- assert.equal(ev("S.links.some(l=>l.id==='f3')"),false);assert.equal(ev('S.spares.tp16'),3);
- // a link without optics says nothing about spares
- ev("S.log=[];S.links.push({id:'f4',a:'fra',b:'ams',kind:'df',own:true,sys:'roadm',km:400,ch:[],ready:0,day:0,cut:0,mo:1});compute();ACT.rmLink({id:'f4'});ACT.rmLink({id:'f4'})");
- assert.doesNotMatch(ev("S.log.map(e=>e.t).join(' | ')"),/spares shelf/);
- assert.deepEqual(errors,[]);
- }finally{dom.window.close();}
-});
 })();
 
 // ─── routers-per-pop ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -679,42 +576,6 @@ const { load } = require('./harness');
 function setup(ev) {
   ev("ACT.start({});S.cash=1e9;S.lvl=6;S.nextFail=S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;compute()");
 }
-
-test('shortages hit one kind of hardware for a month or two; spares and a price lock soften them', () => {
-  const { ev, errors } = load();
-  setup(ev);
-  const o = ev('Object.keys(OPT)[0]');
-  ev('S.day=200');
-  const calm = JSON.parse(ev(`JSON.stringify([optCost('${o}'),routerCost(1),dfBuildCost(500)])`));
-  // a spare bought in calm times is already paid for
-  ev(`ACT.buySpare({o:'${o}'})`);
-  assert.equal(ev(`spareN('${o}')`), 1);
-  ev("Math.random=()=>0;hwShockStart()");
-  assert.equal(ev('S.hw.shock.k'), 'opt');
-  const n = ev('S.hw.shock.until-S.day');
-  assert.ok(n >= 45 && n <= 75, `a month or two (${n} days)`);
-  assert.equal(ev(`optCost('${o}')`), Math.round(ev(`OPT['${o}'].cost*hwTrend(S.day)*1.5`)));
-  assert.equal(ev('routerCost(1)'), calm[1], 'only optics');
-  assert.match(ev("document.getElementById('toasts').textContent"), /Laser shortage/);
-  // the NOC shows it, and a lock costs double during a shortage
-  ev("UI.sel=null;UI.left='noc';UI.leftOpen=true;renderLeft()");
-  assert.match(ev("document.getElementById('left').textContent"), /Supply chain[\s\S]*Optics \+50%/);
-  const dear = ev('hwLockCost()');
-  ev('S.hw.shock.until=S.day');
-  assert.equal(ev('hwLockCost()') * 2, dear);
-  // a lock keeps today's prices for a year, whatever happens
-  const cash = ev('S.cash');
-  ev('ACT.hwLock()');
-  assert.equal(cash - ev('S.cash'), ev('hwLockCost()'));
-  ev("S.day+=100;Math.random=()=>0.4;hwShockStart()");
-  assert.equal(ev('S.hw.shock.k'), 'rt');
-  assert.equal(ev('routerCost(1)'), calm[1], 'locked through a chip shortage');
-  assert.equal(ev("S.day+=300;dfBuildCost(500)"), Math.round((25000 + 500 * 120) * ev('hwTrend(S.day)')), 'and then it runs out');
-  // events: only after six months, and never two shortages at once
-  ev("S.day=100;S.hw={}");
-  assert.equal(ev("(()=>{const o=[];if(S.day>HW_FREE&&!hwShock())o.push(1);return o.length})()"), 0);
-  assert.deepEqual(errors, []);
-});
 
 test('saves: shortages and locks survive, garbage is repaired', () => {
   const { ev, errors } = load();

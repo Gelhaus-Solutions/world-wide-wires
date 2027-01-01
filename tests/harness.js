@@ -11,7 +11,7 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 const { assemble } = require('../scripts/lib/page');
 
 const PAGE = {};
-// The pages each test opens are closed when it ends: a page keeps its own timers running (a toast waits 6.5 s), so a
+// The pages each test opens are closed when it ends: a page keeps its own timers running (an answer waits a few seconds), so a
 // suite file of many tests would otherwise carry every page it ever opened, and its process would wait for their timers
 // before it could end. Pages opened outside a test (at the top of a file, shared by its tests) are closed once the
 // file's last test is done. A subtest closes only its own pages, not those of the test around it. Only under

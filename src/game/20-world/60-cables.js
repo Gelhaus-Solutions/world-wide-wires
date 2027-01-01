@@ -241,7 +241,7 @@ const CABLE_PAIRS=CABLES.flatMap(c=>{const whole=['cab:'+c.id];return c.pairs.ma
 // a cable of your own (seaPorts()) starts from those shores when no sea is close to the city itself.
 {const sh=(e,q)=>{const C=CITY[e];if(C)(C.shore||(C.shore=[])).push(q);};
  for(const c of CABLES)for(const [a,b,mid] of c.pairs.concat(c.segs||[]))if(mid&&mid.length){sh(a,mid[0]);sh(b,mid[mid.length-1]);}}
-function cablesOk(a,b){const ban=S&&S.ev&&S.ev.landban&&S.ev.landban.until>S.day&&[a,b].includes(S.ev.landban.city);if(ban)return [];return cablesFor(a,b);}
+function cablesOk(a,b){const ban=!adm('allYes')&&S&&S.ev&&S.ev.landban&&S.ev.landban.until>S.day&&[a,b].includes(S.ev.landban.city);if(ban)return [];return cablesFor(a,b);}
 function cablesFor(a,b){return CABLE_PAIRS.filter(c=>(c.a===a&&c.b===b)||(c.a===b&&c.b===a));}
 // Cables that once landed in the wrong city and now land where they really do (Bogotá's: Cartagena and Barranquilla;
 // SAFE at Kochi for Bangalore, not Mumbai; EASSy ends at Port Sudan, Equiano never reached Spain, ACE never Angola).

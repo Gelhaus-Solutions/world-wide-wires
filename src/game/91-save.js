@@ -26,7 +26,7 @@ function save(force,st){if(!st)st=S;const id=UI.slot;
   if(gzOk()&&(txt.length>=GZ_MIN||!force&&txt.length>=GZ_BG&&rwOn()))gzSave(j);else slotPut(j,slotStamp(txt,seq));}
 function saveErr(e,s){const f=UI.saveFail,again=f&&f.s===s;UI.saveFail={s,at:performance.now(),wait:again?Math.min(300000,f.wait*2):60000,full:saveFull(e)};
   // Say so once per game (#176): a save that silently fails loses everything since the last one that worked.
-  if(!again&&(s===S||s===UI.pzKeep))toast(saveFailMsg(),'bad',[{l:tr('common.export_save'),act:'exportSave',args:{}},...(UI.saveFail.full&&slotOthers().length?[{l:tr('slots.free_up_space'),act:'slotSpace',args:{}}]:[])]);}
+  if(!again&&(s===S||s===UI.pzKeep))renderAll();}
 /* Saves of huge networks are gzipped by the browser (#176): about ten times smaller, so they fit in its storage.
    Compressing runs in the background, one at a time, and the newest save of each network wins; one that a newer save
    of the same network has overtaken meanwhile is dropped. Small saves stay plain JSON, written at once, as before.
@@ -68,7 +68,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
    object the autosave writes, wrapped with a little metadata. */
 function saveFileName(nm){const d=new Date().toISOString().slice(0,10),n=String(nm||'network').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'network';return `world-wide-wires-${n}-${d}.json`;}
 function saveDl(txt,nm,fn){fn=fn||saveFileName(nm);const blob=new Blob([txt],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
-  toast(tr('save.save_exported_file_is_in_your',{file:esc(fn)}),'good');}
+  answer(tr('save.save_exported_file_is_in_your',{file:esc(fn)}),'good');}
 /* Our own save format. From version 1 on, every save of ours loads for good. */
 const SAVE_APP='world-wide-wires',SAVE_FORMAT=1;
 const saveWrap=t=>`{"app":"${SAVE_APP}","format":${SAVE_FORMAT},"version":${JSON.stringify(APP_VERSION)},"exported":"${new Date().toISOString()}","S":${t}}`;
@@ -76,7 +76,7 @@ function exportSave(){if(!S)return;save(true);saveDl(JSON.stringify({app:SAVE_AP
 // Any network on this device, straight from storage: the file wraps the saved text as it is, without loading it.
 function exportSlot(id){const e=slotIdx().find(x=>x.id===id),raw=slotRaw(id);if(!e||raw==null)return;
   if(id===UI.slot&&S){exportSave();return;}
-  (raw.startsWith(GZ)?gunzip(raw):Promise.resolve(raw)).then(t=>saveDl(saveWrap(t),e.name),()=>toast(tr('loop.your_saved_game_could_not_be'),'bad'));}
+  (raw.startsWith(GZ)?gunzip(raw):Promise.resolve(raw)).then(t=>saveDl(saveWrap(t),e.name),()=>answer(tr('loop.your_saved_game_could_not_be'),'bad'));}
 function parseSave(txt){if(typeof txt!=='string')return {err:tr('save.that_file_is_not_valid_json')};let j;try{j=JSON.parse(txt);}catch(e){return {err:tr('save.that_file_is_not_valid_json')};}
   if(j&&j.app==='series-of-tubes')return {err:tr('save.from_series_of_tubes')};
   const s=j&&j.app===SAVE_APP&&j.format===SAVE_FORMAT?j.S:null;
@@ -84,8 +84,8 @@ function parseSave(txt){if(typeof txt!=='string')return {err:tr('save.that_file_
   if(s.lost)return {err:tr('save.that_network_went_bankrupt_it_cannot')};
   for(const c of Object.keys(s.pops))if(!isCity(c))return {err:tr('save.that_save_has_a_pop_in',{city:esc(String(c).slice(0,12))})};
   return {s,ver:j.version||'?',name:String(s.name||tr('common.unnamed_network'))};}
-function importFile(file){if(!file)return;if(file.size>64e6){toast(tr('save.that_file_is_too_big_to'),'bad');return;}
-  const rd=new FileReader();rd.onload=()=>{const r=parseSave(String(rd.result));if(r.err){toast(tr('save.import_failed_err',{err:esc(r.err)}),'bad');sfx('err');return;}
+function importFile(file){if(!file)return;if(file.size>64e6){answer(tr('save.that_file_is_too_big_to'),'bad');return;}
+  const rd=new FileReader();rd.onload=()=>{const r=parseSave(String(rd.result));if(r.err){answer(tr('save.import_failed_err',{err:esc(r.err)}),'bad');return;}
     importAsk(r);};
   rd.readAsText(file);}
 // A save from a file or a transfer link (#263), checked by parseSave(): what it is, and whether to load it.

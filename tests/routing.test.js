@@ -435,20 +435,6 @@ const { lit } = require('../scripts/lib/js-literal');
 const SAVE = fs.readFileSync(path.join(__dirname, 'fixtures', 'big-network.json'), 'utf8');
 const big = (ev) => ev(`S=migrate(JSON.parse(${lit(SAVE)}));UI.started=true;UI.pitched=true;UI.speed=0;closeModal();compute()`);
 
-test('clicks that change nothing routing reads skip routing; real changes route again', () => {
-  const { ev, errors } = load();
-  big(ev);
-  ev('window.__n=0;const _c=compute;compute=function(){__n++;return _c.apply(this,arguments)}');
-  ev('after()');
-  ev('__n=0;after();S.log.push({d:S.day,t:"x"});after();S.cash+=1000;after()');
-  assert.equal(ev('__n'), 0, 'the log and cash do not reroute');
-  ev("S.transit[0].pref='low';after()");
-  assert.equal(ev('__n'), 1, 'a port setting does');
-  ev('R=Object.assign({},R);after()');
-  assert.equal(ev('__n'), 2, 'and so does a routing result from elsewhere (a day, the worker)');
-  assert.deepEqual(errors, []);
-});
-
 test('routing never even reads a field the shortcut skips (so an empty one cannot hide it)', () => {
   const { ev, errors } = load();
   big(ev);

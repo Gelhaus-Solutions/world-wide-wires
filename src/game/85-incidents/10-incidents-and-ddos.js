@@ -1,6 +1,6 @@
 /* ---------- failures & events ---------- */
 // A few badges read the incident text: callers whose message mentions a shark, anchor, crocodile or llama pass its English as en.
-function addInc(o,en=o.msg||''){if(S.loans&&S.loans.some(l=>(l.covs||[]).includes('pizza'))){S.cash-=COVS.pizza.each;S.stats.pizza=(S.stats.pizza||0)+1;}o.id=uid();o.start=S.day;S.inc.push(o);S.stats.incidents++;S.stats.by=S.stats.by||{};S.stats.by[o.type]=(S.stats.by[o.type]||0)+1;if(/shark/i.test(en))S.stats.sharks=(S.stats.sharks||0)+1;const f=S.stats.f=S.stats.f||{};if(/anchor/i.test(en))f.anchor=1;if(/crocodile/i.test(en))f.croc=1;if(/beaver/i.test(en))f.beaver=1;if(/llama/i.test(en))f.llama=1;if(S.rules&&S.rules.chaos==='spicy')stretchInc(o);}
+function addInc(o,en=o.msg||''){o.id=uid();o.start=S.day;S.inc.push(o);S.stats.incidents++;S.stats.by=S.stats.by||{};S.stats.by[o.type]=(S.stats.by[o.type]||0)+1;if(/shark/i.test(en))S.stats.sharks=(S.stats.sharks||0)+1;const f=S.stats.f=S.stats.f||{};if(/anchor/i.test(en))f.anchor=1;if(/crocodile/i.test(en))f.croc=1;if(/beaver/i.test(en))f.beaver=1;if(/llama/i.test(en))f.llama=1;if(S.rules&&S.rules.chaos==='spicy')stretchInc(o);}
 const HARMLESS=[
  [tr('common.certificate_expired'),tr('incidents_and_ddos.the_tls_certificate_on_your_noc')],
  [tr('incidents_and_ddos.it_was_dns'),tr('incidents_and_ddos.someone_deleted_the_dns_record_for')],
@@ -52,7 +52,7 @@ const ddAttract=()=>S.biz.reduce((n,b)=>n+(b.type==='cgame'?2:BIZ_T[b.type].gami
 const ddosOff=()=>{const c=rule('chaos');return c==='calm'||c==='none'||S.mode==='sandbox';};
 const ddosSpicy=()=>!ddosOff()&&rule('chaos')==='spicy';
 // Expected attacks a day: one in 40, one more in 40 per attractive customer, at most one in 5; BGP at 3 a.m. doubles it.
-const ddosRate=()=>Math.min(1/5,(1+ddAttract())/40)*(ddosSpicy()?2:1);
+const ddosRate=()=>Math.min(1/5,(1+ddAttract())/40)*(ddosSpicy()?2:1)*(adm('twice')?2:1);
 const ddosVectors=gm=>Object.keys(DDOS_VEC).filter(k=>!DDOS_VEC[k].gaming||gm);
 function ddosTargets(){const o=[];for(const b of S.biz){const T=BIZ_T[b.type];if(!T||T.l2||T.fiber||!S.pops[b.city]||(T.event&&!eventLive(b)))continue;o.push([b.id,b.city,DD_W[b.type]||1]);}
   for(const c in S.pops)if(S.pops[c].bb&&S.pops[c].bb.d>0)o.push(['bb:'+c,c,1]);return o;}
@@ -70,7 +70,7 @@ function ddosSize(a){const r=Math.random(),cap=DD_REC*eraMul()/ddEraMax();
   if((S.day<180||Object.keys(S.pops).length<2))g=Math.min(g,2*ddMaxPort());
   return Math.max(0.1,Math.round(g*10)/10);}
 function ddosTick(){
-  if(ddosOff()||S.day<=(40))return;if(ddosAll().length>=(ddosSpicy()?3:2))return;if(Math.random()<ddosRate())ddosAttack(false);}
+  if(ddosOff()||adm('noCrises')||S.day<=(40))return;if(ddosAll().length>=(ddosSpicy()?3:2))return;if(Math.random()<ddosRate())ddosAttack(false);}
 // A new attack. With recompute, its outcome is worked out and announced now; otherwise after the day's routing.
 function ddosAttack(recompute=true){ddosExpire();
   S.ddosStarts=(S.ddosStarts||[]).filter(d=>d>S.day-7&&d<=S.day);if(S.ddosStarts.length>=14||!Object.keys(S.pops).length)return null;S.ddosStarts.push(S.day);
@@ -80,10 +80,6 @@ function ddosAttack(recompute=true){ddosExpire();
   addInc({type:'ddos',ref:c,atk:a.id,until:a.until,msg:tr('ddos.started',{g:fmtG(a.gbps),vec:DDOS_VEC[vec].n,who:ddosWho(a)}),cost:0});
   if(recompute){compute();ddosNews();}
   return a;}
-/* Which DDoS news pops up as a toast; the rest goes to the NOC log only, and every attack is in the dashboard's DDoS tab.
-   An attack that hurts pops up; one your network shrugs off, and Auto-RTBH doing its job, do not. */
-const DDOS_POP={hurt:true,held:false,auto:false};
-function ddosSay(pop,html,kind,open){if(pop)toast(html,kind,[{l:tr('ddos.btn_dash'),act:'ddosOpen'}],open);else logNote(html,kind,[],open);}
 /* After the day's routing: announce new attacks with what they are doing, pull the plug when Auto-RTBH says so, and
    teach each lesson once. */
 function ddosNews(){runNow(ddosNewsRun());}
@@ -91,17 +87,17 @@ function ddosNews(){runNow(ddosNewsRun());}
 function* ddosNewsRun(){let again=false;const auto=S.ddosAuto&&S.ddosAuto.rtbh;
   for(const a of ddosAll()){const m=ddosReport(a);if(!m)continue;
     if(auto&&!a.bh&&m.full>0&&ddosCol(a)>=0.01){a.bh=true;a.sac=1;a.au=1;S.stats.rtbh=(S.stats.rtbh||0)+1;ddosRtbhMood(a);again=true;
-      ddosSay(DDOS_POP.auto,tr('ddos.auto_rtbh',{who:esc(ddosWho(a))}),'bad',{a:'city',v:a.city});}}
+      mark(tr('ddos.auto_rtbh',{who:esc(ddosWho(a))}),'bad',[],{a:'city',v:a.city});}}
   if(again)yield;
   const T=S.stats.ddT||(S.stats.ddT={});
   for(const a of ddosAll()){const m=ddosReport(a);if(!m)continue;
     if(a.fresh){delete a.fresh;const col=ddosCol(a),sf=ddosSf(a),bad=col>=0.01||sf<0.97;
       const how=a.bh?tr('ddos.news_rtbh'):col>=0.01?tr('ddos.news_ports',{n:m.full,k:m.slowed}):sf<0.97?tr('ddos.news_target',{p:pct(sf)}):tr('ddos.news_held');
-      ddosSay(bad?DDOS_POP.hurt:DDOS_POP.held,`<b>${incTitle('ddos')}: ${esc(ddosWho(a))}</b><br>${esc(tr('ddos.started',{g:fmtG(a.gbps),vec:DDOS_VEC[a.vec].n,who:ddosWho(a)}))} ${esc(how)}`,bad?'bad':'good',{a:'city',v:a.city});
-      if(bad&&DDOS_POP.hurt)sfx('alert');}
+      mark(`<b>${incTitle('ddos')}: ${esc(ddosWho(a))}</b><br>${esc(tr('ddos.started',{g:fmtG(a.gbps),vec:DDOS_VEC[a.vec].n,who:ddosWho(a)}))} ${esc(how)}`,bad?'bad':'good',[],{a:'city',v:a.city});
+      }
     // Lessons, once a game each.
-    if(!T.port&&m.full>0&&!a.bh){T.port=1;toast(tr('ddos.learn_port'),'',[],{a:'tab',v:'noc'});}
-    if(!T.fs&&m.fsFull.length){T.fs=1;toast(tr('ddos.learn_fs',{city:CITY[m.fsFull[0]].name}),'',[],{a:'city',v:m.fsFull[0]});}}}
+    if(!T.port&&m.full>0&&!a.bh){T.port=1;}
+    if(!T.fs&&m.fsFull.length){T.fs=1;}}}
 // What the day did to each live attack's score: the worst the target got, the most it cost everyone else.
 function ddosTrack(list=ddosAll()){for(const a of list)if(S.pops[a.city]){a.worst=Math.min(a.worst??1,ddosSf(a));a.colMax=Math.max(a.colMax||0,ddosCol(a));const m=ddosReport(a);if(m&&m.pulled>0)a.scr=1;}}
 // RTBH costs the target: its service is gone while it lasts, and it remembers.

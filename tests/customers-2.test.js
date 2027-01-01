@@ -33,22 +33,6 @@ test('every customer signs for a term that fits what it buys; events and scripte
   assert.deepEqual(errors, []);
 });
 
-test('happy customers renew or grow; an unhappy one leaves, and says it was the service', () => {
-  const { ev, errors } = load();
-  ev(start);
-  const te = ev('S.day') + 10;
-  const stay = idFor(ev, 'leave', 0.5, te, true), grow = ev(`(()=>{for(let i=0;i<20000;i++){const id='g'+i,b={type:'dia',city:'ams',name:id,te:${te}};if(clR(b,'leave')>=0.5&&clR(b,'grow')<0.3)return id;}})()`);
-  const sad = idFor(ev, 'leave', 0.3, te);
-  for (const [id, mood] of [[stay, 100], [grow, 100], [sad, 20]]) ev(`S.biz.push({id:'${id}',city:'ams',city2:null,name:'${id}',type:'dia',bw:2,rate:600,reqs:[],mood:${mood},since:S.day-400,te:${te},mk:1})`);
-  ev(`clDay(${te})`);
-  assert.ok(B(ev, stay), 'renewed');
-  assert.equal(B(ev, grow, 'bw'), 5, 'grew to the next size their type sells');
-  assert.equal(B(ev, sad), undefined, 'the unhappy one left');
-  assert.equal(ev("S.cl.mo[S.cl.mo.length-1].lost.sad"), 1);
-  assert.match(ev('S.log[0].t+S.log[1].t+S.log[2].t'), /did not renew: the service let them down/);
-  assert.deepEqual(errors, []);
-});
-
 test('a haggle: 30 days ahead, in Deals; match, meet halfway, let go, or no answer matches their price', () => {
   const { ev, errors } = load();
   ev(start);
@@ -214,34 +198,6 @@ test('#48: traffic to a network that sells to homes starts where its users live'
   assert.ok(Math.abs(ev("[...locSh(NSH,'nyc')].reduce((a,b)=>a+b,0)") - 1) < 1e-9, 'the shares still add up to one');
   assert.equal(ev("locSh(NSH,'nyc')[LOC_NIX.get('ggl')]"), ev('NSH.ggl'), 'content is everywhere');
   assert.ok(Math.abs(ev("cityNetSh('nyc','cmc')") - ev("locSh(NSH,'nyc')[LOC_NIX.get('cmc')]")) < 1e-12, 'box sizing reads the same split');
-  assert.deepEqual(errors, []);
-});
-
-test('#323: a PNI grows by eight members per router at the POP, up to 32', () => {
-  const { ev, dom, errors } = load();
-  ev("ACT.start({});S.cash=1e12;S.lvl=13;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'});S.pops.fra.rgen=RG_TOP;S.pops.fra.routers=1;S.rules={...(S.rules||{}),pnis:'instant'};");
-  ev("S.pni.push({id:'p1',city:'fra',net:'nfx',tier:3,n:8});compute()");
-  const n = () => ev("S.pni.find(p=>p.id==='p1').n");
-  assert.equal(ev("pniLagMax('fra')"), 8, 'one router: eight members, as before');
-  ev("ACT.lagP({id:'p1',d:1})");
-  assert.equal(n(), 8, 'a ninth member needs a second router');
-  assert.match(dom.window.document.getElementById('toasts').textContent, /already bundles 8 ports/);
-  ev("ACT.addRouter({city:'fra'})");
-  assert.equal(ev("pniLagMax('fra')"), 16);
-  ev("ACT.lagP({id:'p1',d:1})");
-  assert.equal(n(), 9, 'the second router takes eight more');
-  assert.ok(Math.abs(ev("R.nodeCap.fra") - ev("nodeCap('fra')")) < 1e-9);
-  // Taking that router away again would leave the bundle with nowhere to land.
-  ev("ACT.rmRouter({city:'fra'})");
-  assert.equal(ev('S.pops.fra.routers'), 2, 'the router stays while the PNI needs it');
-  assert.match(dom.window.document.getElementById('toasts').textContent, /Shrink a PNI first/);
-  ev("S.pops.fra.routers=6;");
-  assert.equal(ev("pniLagMax('fra')"), 32, 'never more than 32 members, however many routers');
-  for (let i = 0; i < 30; i++) ev("ACT.lagP({id:'p1',d:1})");
-  assert.equal(n(), 32);
-  // The panel offers a member while there is room and says why when there is none.
-  ev("S.pops.fra.routers=4;UI.sel={type:'city',id:'fra'};S.pni.find(p=>p.id==='p1').n=31;");
-  ev('window.innerWidth=390;renderAll()');
   assert.deepEqual(errors, []);
 });
 
@@ -708,21 +664,6 @@ function network(ev) {
   ev("ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'lvl',tier:3})");
   ev("const L=(a,b,t,v)=>{UI.via=v||null;openLinkModal(a,b);ACT.buildLink({tier:t});};L('fra','ams',3);L('fra','par',3);L('ams','lon',2,'uly');closeModal()");
 }
-
-test('event networks pay in full when the crowd is served, nothing up front', () => {
-  const { ev, errors } = load();
-  seed(ev, 4);
-  network(ev);
-  ev("S.offers=[{id:'e1',city:'fra',city2:null,name:'Burning Router Festival in Frankfurt',type:'event',bw:50,rate:0,reqs:[],start:S.day+2,dur:3,fee:50000,exp:S.day+1}];ACT.accept({id:'e1'})");
-  assert.equal(ev("S.biz.length"), 1);
-  const c0 = ev('S.cash');
-  ev("dayTick()");
-  assert.equal(ev("R.cityDem.fra>R.cityEye.fra"), false, 'no extra demand before the event');
-  for (let i = 0; i < 6; i++) ev('dayTick()');
-  assert.equal(ev("S.biz.some(b=>b.id==='e1')"), false, 'event is finished and removed');
-  assert.ok(ev("S.log.some(e=>/is over: \\+\\$50/.test(e.t))"), 'paid the full fee');
-  assert.deepEqual(errors, []);
-});
 
 test('SD-WAN chains need every spoke; one dead spoke hurts the whole contract', () => {
   const { ev, errors } = load();

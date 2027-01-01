@@ -26,9 +26,9 @@ function dfAllowed(a,b){if(noTalk(a,b)||cnCity(a)||cnCity(b))return false;if(isS
 // A link starts at one of your POPs; a typed order (the agent API) names both ends, so it is checked here too.
 // Dark fiber (df) may also start at an optical site of yours (Real optics, 39-optical-grid.js): the link window sells nothing else there.
 function linkFromWhy(a,df){return S.pops[a]||df&&osOn(a)?'':tr('action_helpers.you_have_no_pop_in_city',{city:CITY[a].name});}
-function linkFromOk(a,df){const w=linkFromWhy(a,df);if(w){toast(w,'bad');sfx('err');}return !w;}
+function linkFromOk(a,df){const w=linkFromWhy(a,df);if(w){answer(w,'bad');}return !w;}
 // ...and ends at a city you could build a POP in (#203): a typed order can name one the map does not show.
-function linkToOk(b){if(S.pops[b]||cityOn(b))return true;toast(popOffWhy(b),'bad');sfx('err');return false;}
+function linkToOk(b){if(S.pops[b]||cityOn(b))return true;answer(popOffWhy(b),'bad');return false;}
 // A retired small city (off: true) takes no new POP; the nearest open city in its country stands in for it.
 function popOffWhy(c){if(cnPark(CITY[c]))return tr('action_helpers.city_s_data_center_parks_are',{city:CITY[c].name});const C=CITY[c],near=CITIES.filter(o=>!o.off&&o.cc===C.cc).sort((x,y)=>kmBetween(c,x.id)-kmBetween(c,y.id))[0];
   return tr('action_helpers.city_is_off_the_map_small',{city:C.name,near:near?near.name:''});}
@@ -62,7 +62,7 @@ function bbCost(c){return 15000+CITY[c].P*20;}
 /* A click that changes nothing routing reads (the log, offers, cash, names, settings…) keeps the routing it has:
    compute() gives the same R again for the same state (tests/route-cache.slow.test.js), so it is skipped. The key is the save
    without the fields routing never reads (tests/route-skip checks each one); any other change routes again. */
-const RK_SKIP=new Set(['qx','name','log','offers','usedNames','stats','cash','seen','tut','ach','achP','won','loanOffers','loanStrikes','uiSpeed','cam','richTold','demo','nextEvent','nextFail','done','confReg','solWon','seatOff','chartSet','t1Now','capDeal','pdeskRep','sv','ddosLog','ql']);
+const RK_SKIP=new Set(['qx','name','diary','news','marks','huge','later','deskSeen','adminUsed','offers','usedNames','stats','cash','seen','tut','ach','achP','won','uiSpeed','cam','demo','nextEvent','nextFail','done','confReg','solWon','seatOff','chartSet','t1Now','capDeal','pdeskRep','sv','ddosLog','ql']);
 function routeKey(){const o={};for(const k in S)if(!RK_SKIP.has(k))o[k]=S[k];return JSON.stringify(o);}
 function routeIfChanged(){const k=S?routeKey():null;if(k&&k===UI.rk&&R===UI.rkR)return false;compute();UI.rk=k;UI.rkR=R;return true;}
 function after(){NOC.dirty=true;if(S)purgeInc();routeIfChanged();checkGoals();renderAll();if(S&&!$('dash').hidden)renderDash();save();}

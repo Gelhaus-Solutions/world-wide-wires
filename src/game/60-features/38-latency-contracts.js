@@ -7,11 +7,11 @@
 const LC_LV=BIZ_T.lowlat.lv,LC_MOOD=3,LC_GRACE=15;
 // Once a day for each customer, from the mood check: a latency customer over its SLA after the provisioning grace is
 // credited that day's fee and loses patience faster than for a bandwidth problem alone. Returns that extra mood lost.
-function lcBreach(b,d){const T=BIZ_T[b.type];if(!T||!T.sla)return 0;
+function lcBreach(b,d){const T=BIZ_T[b.type];if(!T||!T.sla||admCalm())return 0;
   if(d-(b.since||0)<LC_GRACE||!(b.latMax>0)||REQS.lat.ok(b)){delete b.lcB;return 0;}
   const cr=Math.round(bizMo(b)/monLen(d));S.cash-=cr;b.lcCr=(b.lcCr||0)+cr;
   if(!b.lcB){b.lcB=1;const v=R.l2lat[b.id];
-    toast(tr('latency_contracts.over_sla',{name:esc(b.name),a:CITY[b.city].name,b:CITY[b.city2].name,ms:isFinite(v)?v.toFixed(1):'∞',max:b.latMax,price:fmt$(cr)}),'bad',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);}
+    diary('fine',tr('latency_contracts.over_sla',{name:esc(b.name),a:CITY[b.city].name,b:CITY[b.city2].name,ms:isFinite(v)?v.toFixed(1):'∞',max:b.latMax,price:fmt$(cr)}),'bad',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);}
   return LC_MOOD;}
 // The contract, on its offer and customer rows (bRisk()).
 function lcNote(b){const T=BIZ_T[b.type];if(!T||!T.sla)return '';

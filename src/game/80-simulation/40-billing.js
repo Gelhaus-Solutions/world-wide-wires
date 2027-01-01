@@ -43,4 +43,5 @@ function nniPort(c,prov){return (S.nni||[]).find(x=>x.city===c&&x.prov===prov);}
 // What a fabric port can book: its speed times its members, a LAG at 95% like every bundle (lagCap).
 function nniCap(pt){return pt&&NNI[pt.tier]?lagCap(NNI[pt.tier].g,pt.n):0;}
 const nniMo=x=>NNI[x.tier]?NNI[x.tier].mo*(x.n||1):0;
-function repayCost(l,B){return B.equity?Math.round(l.amount*3):Math.round(Math.max(l.bal,B.crypto&&l.got?l.got:0)*1.02);}
+// Paying a loan back early: what is left, and 2%.
+function repayCost(l){return Math.round(l.bal*1.02);}

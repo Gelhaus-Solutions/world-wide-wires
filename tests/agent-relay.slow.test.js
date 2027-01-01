@@ -156,7 +156,7 @@ test('a live page answers tool calls through the relay, from a fixed list of too
     const hack = await t.call('eval', { code: 'S.cash=1e9' });
     assert.match(hack.error, /no tool "eval"/);
     assert.equal(a.ev('S.cash'), 480000);
-    assert.equal(a.ev('API_TOASTS.depth===0&&API_TOASTS.real===null&&toast.name'), 'toast', 'toast() is the game\'s own again after every call');
+    assert.equal(a.ev('API_SAID.depth===0&&API_SAID.real===null&&answer.name'), 'answer', 'answer() is the game\'s own again after every call');
   } finally { stop(a); t.close(); }
 }));
 

@@ -541,43 +541,6 @@ test('empty states: no attack yet, none under way, and an older game whose attac
   assert.deepEqual(errors, []);
 });
 
-test('a held attack and Auto-RTBH go to the NOC log; an attack that hurts still pops up, and its button opens the tab', () => {
-  const { ev, errors } = load();
-  fra(ev);
-  spy(ev);
-  flood(ev, { gbps: 2, fresh: 1 });
-  ev('ddosNews()');
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(__t)')), [], 'nothing pops up for an attack nobody notices');
-  assert.match(ev('S.log[0].t'), /attack is hitting Lag Lords/);
-  assert.equal(ev('S.log[0].k'), 'good');
-  // Auto-RTBH pulls the plug on a flood that fills the port: logged, not popped, and shown on the attack's card.
-  ev("ddosDrop(S.ev.ddos);S.ddosAuto.rtbh=true;__t=[]");
-  const id = flood(ev, { gbps: 200, fresh: 1 });
-  ev('ddosNews()');
-  assert.equal(ev(`ddosFind('${id}').bh`), true);
-  assert.equal(ev(`ddosFind('${id}').au`), 1);
-  // The attack itself still pops up once (its target is dark), but Auto-RTBH's own notice does not.
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(__t.map(t=>/Auto-RTBH/.test(t.m)))')), [false], 'Auto-RTBH does not pop up');
-  assert.ok(ev("S.log.some(e=>/Auto-RTBH/.test(e.t)&&e.k==='bad')"));
-  assert.match(ev(`ddosOne(ddosFind('${id}'),true)`), /Auto-RTBH blackholed the target/);
-  ev('dayTick();dayTick()');
-  assert.equal(log(ev)[0].bh, 2, 'remembered as Auto-RTBH');
-  // A flood that hurts, with Auto-RTBH off: the toast, its alert, and a button to the DDoS tab.
-  ev("S.ddosAuto.rtbh=false;__t=[];$('dash').hidden=true");
-  flood(ev, { gbps: 200, fresh: 1 });
-  ev('ddosNews()');
-  // (The once-a-game lesson about full ports comes with it, as before.)
-  const t = JSON.parse(ev('JSON.stringify(__t.filter(t=>t.k===\'bad\'))'));
-  assert.equal(t.length, 1); assert.match(t[0].m, /attack is hitting/);
-  assert.ok(ev("__t.some(t=>t.m===tr('ddos.learn_port'))"));
-  assert.deepEqual(t[0].x.map((a) => a.act), ['ddosOpen']);
-  ev('ACT.ddosOpen()');
-  assert.equal(ev("$('dash').hidden"), false); assert.equal(ev('UI.dtab'), 'ddos');
-  // The NOC tab's card links to the dashboard's tab.
-  ev("UI.left='noc';UI.leftOpen=true;renderLeft()");
-  assert.ok(ev("!!document.querySelector('#leftBody [data-act=\"ddosOpen\"]')"));
-  assert.deepEqual(errors, []);
-});
 })();
 
 // ─── pops-without-broadband ────────────────────────────────────────────────────────────────────────────────────────

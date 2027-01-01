@@ -1,5 +1,5 @@
 /* ================= AGENT API: doing things =================
-   One action, run as the game runs it, and reported through the game's own channels: what it said (toast), what it
+   One action, run as the game runs it, and reported through the game's own channels: what it said (its messages), what it
    charged at the money gate (spend) and whether anything changed (a fingerprint of S). The API checks shape and domain
    only; whether a move is allowed is the game's to answer. */
 
@@ -17,7 +17,7 @@ function apiValidate(spec,args){
 
 // The fingerprint tells "did nothing" from "did something quietly": cash, day, the entity counts, the small settings
 // maps, and the paths a command declares in watch. R is left out: it is rebuilt after every action.
-const API_FP_LEN=['links','transit','pni','caches','biz','offers','nni','loans','loanOffers','inc','scrubs'];
+const API_FP_LEN=['links','transit','pni','caches','biz','offers','nni','loans','inc','scrubs'];
 const API_FP_KEYS=['pops','ixp','peers','myIx','done','ach','merged','confReg'];
 const API_FP_JSON=['name','pairMet','rs','ixn','ixSite','ixPref','spares','te','cnLic','hw','scrubMode','ppol','ops','core','ddosAuto','popStd','popTiers','rlc','rsp','rgFav','rkeep','demo','charter','monkey','seatOff','pz','ar','dk','ev'];
 function apiFp(watch,args){
@@ -78,7 +78,7 @@ function apiDispatch(name,kind,spec,args,typed){
   const behind=brief&&wasOpen&&apiModalOpen();
   // Redrawn but not sent: a number from before could press another button now (the next proposal's Build), so none hold.
   if(behind&&drew)API_LAST=[];
-  return {action:name,outcome,toasts:apiToastLines(said),charged,cashChange:Math.round((S?S.cash:0)-cash),
+  return {action:name,outcome,messages:apiSaidLines(said),charged,cashChange:Math.round((S?S.cash:0)-cash),
     ...(report!==undefined?{report}:{}),...(now!==undefined?{now}:{}),...(d?{decision:d}:{}),
     // The sheet stayed open behind a setting: said, not sent.
     screen:held&&held.shot||(behind?{where:'modal',open:apiOpen(),changed:drew}:kind==='game'?apiScreenAfter():apiScreen())};}

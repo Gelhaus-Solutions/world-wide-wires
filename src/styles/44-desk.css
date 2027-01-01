@@ -1,0 +1,138 @@
+/* The pages under the top bar (desk, diary, paper, bank, admin), the answer on a button, marks and the banner. */
+/* A page covers the map and what floats on it. */
+body.paged #left,body.paged #panel,body.paged #leftToggle{visibility:hidden}
+#page{position:fixed;top:78px;left:12px;right:12px;bottom:10px;display:flex;gap:10px;z-index:14}
+.rail{width:80px;flex:none;display:flex;flex-direction:column;gap:6px;padding:10px 6px;box-sizing:border-box}
+.rail button{border:2.5px solid transparent;border-radius:12px;background:none;padding:8px 0 6px;font:800 13px var(--body);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.rail button span{font-size:22px;line-height:1}
+.rail button:hover{background:var(--soft)}
+.rail button.on{background:var(--sun);border-color:var(--edge)}
+.win{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;padding:10px 16px;overflow:hidden;font-size:16px;line-height:1.35}
+.winh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+.winh h2{font-size:26px}
+.win .btns{margin:0;gap:8px;align-items:center}
+.win .b{font-size:14px;height:34px;padding:0 12px;box-sizing:border-box}
+.win h3{font-size:18px}
+.win p{margin:0}
+.box{border:2.5px solid var(--line);border-radius:14px;background:var(--soft);padding:10px 14px;display:flex;flex-direction:column;gap:4px;min-height:0;flex:none}
+.box .kv{font-size:16px;margin:0;padding:3px 0;border-top:2px solid var(--line)}
+.box h3+.kv{border-top:0}
+/* A box is a section, and the drawers give sections rules of their own. */
+.win section.box{border:2.5px solid var(--line);padding:10px 14px}
+.win section.box h3{margin:0 0 4px}
+.scrolls{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+
+.desk{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,3fr);gap:14px}
+.dcol,.dside{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+.di{border:2.5px solid var(--edge);border-radius:14px;background:#FFF6D8;padding:12px 16px 15px;display:flex;flex-direction:column;gap:7px;flex:none}
+.di.bad{background:#FFE9EB}
+.desk.many{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.desk.many .dcol{gap:4px}
+.desk.many .di{padding:3px 12px 4px;gap:2px;border-radius:12px}
+.desk.many .di h3{font-size:16px;line-height:1.2}
+.desk.many .di p{line-height:1.14}
+.win .desk.many .di .b{height:26px;font-size:13px}
+.desk.many .more{margin:0;line-height:1.1}
+.steps{margin:0;padding:0;list-style:none;display:grid;grid-template-rows:repeat(3,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px 14px;color:var(--ink2)}
+.steps li.done{color:var(--ok);font-weight:800}
+.steps li.now{color:var(--ink);font-weight:800}
+.dibar{display:flex;align-items:center;gap:10px}
+.pbar{height:12px;width:220px;flex:none;border:2px solid var(--edge);border-radius:8px;background:var(--paper);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--ok)}
+.pbar.warn i{background:var(--warn)}.pbar.bad i{background:var(--bad)}.pbar.blue i{background:var(--t2)}
+.desk.many .dibar{display:none}
+.nothing{color:var(--ink2);font:800 18px var(--display);padding:6px 2px}
+.more{font-weight:800;color:var(--ink2);flex:none}
+.prow{display:flex;align-items:center;gap:12px;padding:5px 0;border-top:2px solid var(--line)}
+.prow:first-of-type{border-top:0}
+.prow .grow{flex:1;min-width:0;display:flex;flex-direction:column}
+.prow .grow span{color:var(--ink2)}
+.prow .pbar{width:150px}
+.prow>b{min-width:44px;text-align:right}
+.figs{display:flex;gap:28px}
+.figs div{display:flex;flex-direction:column}
+.figs span{font-size:13px;font-weight:800;color:var(--ink2)}
+.figs b{font:800 24px var(--display)}
+.packet .head{font:800 18px var(--display);line-height:1.2}
+.packet .second{color:var(--ink2);border-top:2px solid var(--line);padding-top:6px}
+.packet .btns{margin:2px 0}
+
+.months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:100%;gap:12px;align-items:start}
+.months>section{max-height:100%;box-sizing:border-box;overflow:auto}
+.months .line{border-top:2px solid var(--line);padding-top:4px}
+.months .line span,.paper span{color:var(--ink2);font-size:13px;white-space:nowrap}
+.paper p{display:flex;gap:14px;padding:7px 2px;border-bottom:2px solid var(--line)}
+.paper p span{width:96px;flex:none;padding-top:2px}
+.paper p em{flex:1;font-style:normal}
+
+/* The top bar's desk chip and wrench. */
+.deskchip.on{background:var(--sun)}
+.deskchip.bad{background:var(--bad);color:#fff}
+.deskchip.bad .lbl{color:#FFE1E4}
+#hud .chip.wrench{align-items:center;width:46px;min-width:46px;padding:0;font-size:20px;cursor:pointer}
+
+/* The answer on the button that was clicked. */
+#answer{position:fixed;z-index:30;max-width:340px;box-sizing:border-box;background:var(--paper);border:2.5px solid var(--edge);border-radius:12px;box-shadow:3px 3px 0 var(--edge);padding:7px 11px;font-size:14px;line-height:1.35;pointer-events:none}
+#answer.good,#answer.goal{background:#DFFBEA}
+#answer.bad{background:#FFE1E4}
+#answer.act{pointer-events:auto}
+#answer .btns{margin-top:6px}
+
+/* The one banner, for a huge crisis. */
+#mega{position:fixed;left:50%;transform:translateX(-50%);top:76px;z-index:17;width:min(940px,calc(100% - 24px));box-sizing:border-box;display:flex;align-items:center;gap:12px;background:var(--bad);color:#fff;border:3px solid var(--edge);border-radius:14px;box-shadow:3px 3px 0 var(--edge);padding:8px 14px;font:800 16px/1.3 var(--body)}
+/* Right of the drawer: its tabs stay free. */
+@media (min-width:760px){#mega{left:calc(clamp(300px,24vw,420px) + 24px);right:12px;width:auto;max-width:940px;margin:0 auto;transform:none}}
+#mega .bt{flex:1;min-width:0}
+#mega .b{color:var(--ink);white-space:nowrap}
+#mega .b.ghost{background:var(--paper)}
+
+.marknotes{display:flex;flex-direction:column;gap:5px;margin:0 0 8px}
+.marknote{margin:0;border:2px solid var(--edge);border-radius:10px;padding:5px 9px;font-size:13px;line-height:1.35;background:#DFFBEA}
+.marknote.warn{background:#FFF3C4}.marknote.bad{background:#FFE1E4}
+.marknote .meta{font-size:13px;color:var(--ink2)}
+
+/* The bank page. */
+.figs .up{color:var(--ok)}.figs .down{color:var(--bad)}
+.bankcols{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.bankcols>.box{max-height:100%;overflow:auto;box-sizing:border-box}
+.loan{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:2px solid var(--line)}
+.box h3+.loan{border-top:0}
+.loan .grow{flex:1;min-width:0;display:flex;flex-direction:column}
+.loan .grow span{color:var(--ink2);font-size:14px}
+.loan .grow .blurb{font-size:13px}
+
+/* The wrench and the admin panel. */
+#hud .chip.wrench.on{background:var(--sun)}
+.admtabs{margin:0;box-shadow:none;border-width:2.5px}
+.admtabs button{flex:0 0 auto;min-height:30px;padding:2px 14px;font-size:14px}
+.admsearch{display:flex;align-items:center;gap:8px;flex:none}
+.admsearch input,.admvalue input{height:34px;box-sizing:border-box;border:2.5px solid var(--edge);border-radius:10px;padding:0 12px;font:800 15px var(--body);color:var(--ink);background:var(--paper)}
+.admsearch input{flex:1;min-width:0}
+.admgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-content:start;align-items:start}
+.win section.box.tg{padding:6px 10px;gap:0}
+.win section.box.tg h3{font-size:16px;margin:0 0 2px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tg h3 .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tg h3 .more{border:0;background:none;padding:0;font:800 13px var(--body);color:var(--ink2);cursor:pointer}
+.tool{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;min-height:27px;padding:2px 0;border:0;border-top:2px solid var(--line);background:none;font:800 13px/1.15 var(--body);color:var(--ink);text-align:left;cursor:pointer}
+button.tool:hover{background:var(--paper)}
+.tool>b{font-size:18px;line-height:1}
+.tool em{font-style:normal;color:var(--ink2);white-space:nowrap}
+.sw{width:34px;height:19px;flex:none;box-sizing:border-box;border:2px solid var(--edge);border-radius:10px;background:var(--paper);position:relative}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--edge)}
+.sw.on{background:var(--ok)}
+.sw.on::after{left:17px;background:#fff}
+.admask{display:flex;align-items:center;gap:10px;flex:none}
+.admask h3{margin-right:auto}
+.admvalue{display:flex;align-items:center;gap:10px;font-weight:800}
+.admlist .tool{min-height:34px;font-size:15px;max-width:640px}
+.admpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;align-content:start}
+.admpick>p{grid-column:1/-1}
+.admedit{display:grid;grid-template-columns:max-content minmax(0,360px);gap:10px 16px;align-items:center;align-content:start;font-weight:800}
+.admedit input{height:34px;box-sizing:border-box;border:2.5px solid var(--edge);border-radius:10px;padding:0 12px;font:800 15px var(--body);color:var(--ink);background:var(--paper)}
+.admedit input[type=hidden]{display:none}
+.di p.answerline{font-weight:800}
+.desk.admcrises .di.frozen{background:#E4F3FF}
+.admfoot{display:flex;align-items:center;gap:12px;flex:none;min-height:34px}
+.admfoot .grow{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admfoot .meta{font-size:13px;color:var(--ink2)}
+.admused{border:2px solid var(--warn);border-radius:20px;background:#FFF3C4;padding:3px 12px;font:800 13px var(--body);white-space:nowrap}

@@ -16,6 +16,9 @@ const ssGet=k=>{try{return sessionStorage.getItem(k);}catch(e){return null;}};
 const ssSet=(k,v)=>{try{if(v==null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch(e){}};
 const slotOkId=id=>typeof id==='string'&&/^[a-z0-9]{1,24}$/.test(id);
 const slotRaw=id=>slotOkId(id)?lsGet(SLOT_K+id):null;
+// Out of room, the admin panel's undo copies go first: a save matters more than taking a tool back.
+function lsPut(k,v){try{localStorage.setItem(k,v);}catch(e){const L=[];for(let i=0;i<localStorage.length;i++){const x=localStorage.key(i);if(x&&x.startsWith(ADM_KEY))L.push(x);}
+  if(!L.length)throw e;L.forEach(lsDel);localStorage.setItem(k,v);}}
 // ---------- the index: read like a save, never trusted ----------
 function slotClean(e){if(!e||typeof e!=='object'||!slotOkId(e.id))return null;
   return {id:e.id,name:String(e.name==null?'':e.name).slice(0,24),asn:int(e.asn,0,4294967294,0),mode:['normal','sandbox'].includes(e.mode)?e.mode:'normal',
@@ -43,7 +46,7 @@ function slotIdx(scan){const raw=lsGet(SLOT_IX);let list=null;
     if(ch)slotIdxPut(list);if(list.some(e=>e.gz&&!e.name&&!e.broken))slotFix(list);}
   else if(raw!=null&&list.length){SLOT.ixRaw=raw;SLOT.ixList=list.map(e=>({...e}));}
   return list;}
-function slotIdxPut(list){const t=JSON.stringify({v:1,slots:list});try{localStorage.setItem(SLOT_IX,t);SLOT.ixRaw=t;SLOT.ixList=list.map(e=>({...e}));return true;}catch(e){SLOT.ixRaw=null;return false;}}
+function slotIdxPut(list){const t=JSON.stringify({v:1,slots:list});try{lsPut(SLOT_IX,t);SLOT.ixRaw=t;SLOT.ixList=list.map(e=>({...e}));return true;}catch(e){SLOT.ixRaw=null;return false;}}
 function slotFix(list){for(const e of list)if(e.gz&&!e.name&&!e.broken&&!SLOT['fix'+e.id]){SLOT['fix'+e.id]=1;const raw=slotRaw(e.id);
   gunzip(raw).then(t=>{const s=JSON.parse(t);return s&&s.v===1?slotMeta(s,null):null;},()=>null).then(m=>{const l=slotIdx(),x=l.find(y=>y.id===e.id);if(!x)return;
     if(m)Object.assign(x,slotClean({...x,...m}));else{x.broken=true;x.bv=APP_VERSION;}slotIdxPut(l);slotRefresh();});}}
@@ -82,7 +85,7 @@ const slotStamp=(txt,seq)=>txt.slice(0,-1)+',"sv":{"seq":'+seq+',"at":'+Date.now
 function slotWrite(j,data){const id=j.id;if(SLOT.no.has(id))return false;
   const list=slotIdx(),ent=list.find(e=>e.id===id);
   if(ent&&ent.seq>(SLOT.sq[id]||0)){slotLost(id,'newer');return false;}
-  localStorage.setItem(SLOT_K+id,data);
+  lsPut(SLOT_K+id,data);
   SLOT.sq[id]=Math.max(SLOT.sq[id]||0,j.seq);SLOT.txt[id]=j.txt;SLOT.day[id]=j.day;
   const e=ent||{id};if(!ent)list.push(e);Object.assign(e,slotClean({...e,...j.meta,tier:j.meta.tier||e.tier,seq:j.seq,at:Date.now(),size:data.length,gz:data.startsWith(GZ),broken:false}));
   slotIdxPut(list);return true;}
@@ -96,25 +99,27 @@ function slotNew(){const id=slotRid();UI.slot=id;ssSet(SLOT_SS,id);SLOT.sq[id]=0
 // Leave this window's network (saved first); the slot is free for other windows once its last save has landed.
 function slotLeave(){const id=UI.slot;if(!id)return;save(true);UI.slot=null;UI.pzKeep=null;ssSet(SLOT_SS,null);whenIdle(()=>slotFree(id));}
 // Read a slot and play it. A save that cannot be read or loaded is marked damaged and kept, so it can still be exported.
-function slotOpen(id,steal,done){if(!slotIdx(true).some(e=>e.id===id)){showTitle();toast(tr('slots.that_network_is_gone'),'bad');return;}
+function slotOpen(id,steal,done){if(!slotIdx(true).some(e=>e.id===id)){showTitle();answer(tr('slots.that_network_is_gone'),'bad');return;}
   slotClaim(id,!!steal,ok=>{if(!ok){slotBusyModal(id);return;}
     const go=t=>{let s=null;try{s=JSON.parse(t);}catch(e){}
       if(!s||s.v!==1||s.lost){slotBroke(id);return;}const sv=s.sv;delete s.sv;
       const prev=S;try{S=migrate(s);compute();}catch(e){console.error('[tubes] loading a network failed',e);S=prev;slotBroke(id);return;}
       if(UI.slot&&UI.slot!==id){const nw=S;S=prev;slotLeave();S=nw;}
       slotIn(id,sv);gameResume();if(done)done();};
-    const raw=slotRaw(id);if(raw==null){slotFree(id);slotDrop(id);showTitle();toast(tr('slots.that_network_is_gone'),'bad');return;}
+    const raw=slotRaw(id);if(raw==null){slotFree(id);slotDrop(id);showTitle();answer(tr('slots.that_network_is_gone'),'bad');return;}
     if(raw.startsWith(GZ)){if(raw===UI.gzRaw)go(UI.gzText);else gunzip(raw).then(go,()=>slotBroke(id));}else go(raw);});}
 function slotBroke(id){const l=slotIdx(),e=l.find(x=>x.id===id);if(e){e.broken=true;e.bv=APP_VERSION;slotIdxPut(l);}
   if(UI.slot===id){UI.slot=null;ssSet(SLOT_SS,null);}slotFree(id);
-  S=null;R=emptyR();UI.started=false;UI.sel=null;$('dash').hidden=true;$('bankBox').hidden=true;renderAll();showTitle();toast(tr('loop.your_saved_game_could_not_be'),'bad');}
-function slotDrop(id){if(!slotOkId(id))return;SLOT.no.add(id);lsDel(SLOT_K+id);slotUnbeat(id);
+  S=null;R=emptyR();UI.started=false;UI.sel=null;$('dash').hidden=true;UI.page=null;renderAll();showTitle();answer(tr('loop.your_saved_game_could_not_be'),'bad');}
+function slotDrop(id){if(!slotOkId(id))return;SLOT.no.add(id);lsDel(SLOT_K+id);lsDel(ADM_KEY+id);slotUnbeat(id);
   const l=slotIdx();slotIdxPut(l.filter(e=>e.id!==id));if(UI.slot===id){UI.slot=null;ssSet(SLOT_SS,null);}}
+// A bankrupt network's save goes the moment it happens, whether or not anybody opens what says why.
+function slotLostGame(){const id=UI.slot;if(id){slotDrop(id);slotFree(id);}}
 /* Another window took this network over, or saved a newer version of it: this one stops writing and says so calmly. */
 function slotLost(id,why){if(UI.slot!==id)return;SLOT.no.add(id);UI.slot=null;ssSet(SLOT_SS,null);SLOT.gzQ.delete(id);if(why==='gone')slotUnbeat(id);
   const r=SLOT.locks.get(id);SLOT.locks.delete(id);if(r)r();
   const s=S,name=s?s.name:'';
-  gameClear();if(why==='gone'){showTitle();toast(tr('slots.name_was_deleted_in_another_window',{name:esc(name)}),'bad');}else slotLostModal(id,name,why);}
+  gameClear();if(why==='gone'){showTitle();answer(tr('slots.name_was_deleted_in_another_window',{name:esc(name)}),'bad');}else slotLostModal(id,name,why);}
 /* Before the game boots: pick this tab's network. A reload continues the tab's own slot; a new tab with
    exactly one network continues it as before; with more, the title screen lists them. A compressed save is unpacked
    here, so loadSave() stays synchronous for everything else. */
@@ -130,7 +135,7 @@ function slotBoot(go){const list=slotIdx(true),mine=ssGet(SLOT_SS);
 // ---------- other windows ----------
 const BC=(()=>{try{return typeof BroadcastChannel==='function'?new BroadcastChannel('ww-slots'):null;}catch(e){return null;}})();
 if(BC)BC.onmessage=({data:m})=>{if(!m||typeof m!=='object'||!slotOkId(m.id))return;
-  if(m.t==='focus'&&UI.slot===m.id){try{window.focus();}catch(e){}toast(tr('slots.here_it_is_name',{name:esc(S?S.name:'')}),'goal');}
+  if(m.t==='focus'&&UI.slot===m.id){try{window.focus();}catch(e){}}
   // Asked to hand over: save what we have, wait for it to land, then step aside and say so.
   if(m.t==='take'&&UI.slot===m.id){save(true);whenIdle(()=>{slotLost(m.id,'take');try{BC.postMessage({t:'gave',id:m.id});}catch(e){}});}
   if(m.t==='gave'&&SLOT.wait&&SLOT.wait.id===m.id)SLOT.wait.go();

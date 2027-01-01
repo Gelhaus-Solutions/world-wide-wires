@@ -260,15 +260,17 @@ function computeMoney(R2){
   C.ix=Object.keys(S.ixp).reduce((a,c)=>a+ixMo(c),0);
   C.pni=S.pni.reduce((a,p)=>a+pniMo(p,R2.usePni[p.id]||0),0);
   C.caches=cachesMo();
-  C.loans=(S.loans||[]).reduce((a,l)=>a+(BANKS[l.bank].equity?0:l.model==='transit'?Math.round((C.transit||0)*(l.cut||0.3)):l.pay)+loanFees(l),0);
+  C.loans=(S.loans||[]).reduce((a,l)=>a+l.pay,0);
   C.extras=(S.cnLic&&S.cnLic.state==='ok'?CN_JV_MO:0)+scrubMo()+Object.keys(S.pops).filter(ruCity).length*RU_BOX_MO+Object.values(S.pops).reduce((a,p)=>a+siteMo(p),0)+(S.te?TE_MO:0)+(S.ops&&S.ops.intern?INTERN_MO:0)+salesMo()+optxMo()+caiMo()+0;
   V.eyeballs=0;V.business=0;V.ix=0;
-  C.wholesale=0;C.levy=0;for(const c in S.pops){const sf=sfOf(R2,c)*(R2.bbF[c]??1)*1,v=R2.cityEye[c]*sf*EYE_RATE*arpuOf(c)*1;V.eyeballs+=v;if(CITY[c].au){C.wholesale+=v*(AU_WHOLESALE);}}
-  const ids=linkIds();for(const b of S.biz){if(capPend(b))continue;const sf=BIZ_T[b.type].fiber?(fiberOk(b,ids)&&!cutOff(R2,b)?1:0):BIZ_T[b.type].l2?clamp((R2.l2[b.id]||0)/b.bw,0,1):BIZ_T[b.type].cloud?0:sfBiz(R2,b.city)*(R2.tgtF[b.id]??1);V.business+=b.bw*b.rate*Math.min(1,sf/0.95);}
+  C.wholesale=0;C.levy=0;for(const c in S.pops){const sf=sfOf(R2,c)*(admCalm()?1:R2.bbF[c]??1)*1,v=R2.cityEye[c]*sf*EYE_RATE*arpuOf(c)*1;V.eyeballs+=v;if(CITY[c].au){C.wholesale+=v*(AU_WHOLESALE);}}
+  const ids=linkIds();for(const b of S.biz){if(capPend(b))continue;const sf=admCalm()?1:BIZ_T[b.type].fiber?(fiberOk(b,ids)&&!cutOff(R2,b)?1:0):BIZ_T[b.type].l2?clamp((R2.l2[b.id]||0)/b.bw,0,1):BIZ_T[b.type].cloud?0:sfBiz(R2,b.city)*(R2.tgtF[b.id]??1);V.business+=b.bw*b.rate*Math.min(1,sf/0.95);}
   for(const c in S.myIx)V.ix+=S.myIx[c].members.length*MYIX_FEE;
   V.pf=0;C.pdb=0;
   {const on=grantOn(R2);V.grant=on?GRANT_MO:0;}
-  C.revshare=(S.loans||[]).reduce((a,l)=>a+(BANKS[l.bank].equity||l.bal>0?l.share||0:0),0)*(V.eyeballs+V.business+V.ix+V.pf);
+  // A loan payment is not upkeep: what is owed is still paid.
+  if(adm('noUpkeep'))for(const k in C)if(k!=='loans')C[k]=0;
+  if(adm('double'))for(const k of REV_KEYS)V[k]=(V[k]||0)*2;
   R2.costMo=Object.values(C).reduce((a,b)=>a+b,0);
   // Only these kinds count as revenue (the Money tab lists the same ones, 57-money.js); every cost counts.
   R2.revMo=0;for(const k of REV_KEYS)R2.revMo+=V[k]||0;

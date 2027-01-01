@@ -25,7 +25,7 @@ function* mkDrillRun(d){const M=S.monkey,G=M.dr,c=G.c;if(!mkDrillOn()||!S.pops[c
   else if(!popUp(c))return;// something else took the POP down: carry on when it is back
   while(G.q.length){const k=G.q.shift(),h=mkPick(k,20,c);if(h){yield* mkHitRun(h,0,G);return;}}
   const L=G.log,hurt=L.filter(x=>x.f).length;M.last={d,lv:mkRank(),n:L.length,hurt,pay:0,c,log:L};delete M.dr;if(!hurt&&L.length)qxDrill(c,d);// level 20 (99-quality-trials.js)
-  toast(tr('chaos_monkey.drill_done',{city:CITY[c].name,ok:L.length-hurt,n:L.length}),hurt?'':'goal',[{l:tr('chaos_monkey.see_report'),act:'mkReport',args:{}}]);sfx(hurt?'alert':'coin');
+  diary('event',tr('chaos_monkey.drill_done',{city:CITY[c].name,ok:L.length-hurt,n:L.length}),hurt?'':'goal',[{l:tr('chaos_monkey.see_report'),act:'mkReport',args:{}}]);
   if(typeof mkEnd==='function')mkEnd(!hurt,true);}
 // The report: the visit or drill under way, or the last one.
 function mkReportModal(){const M=S&&S.monkey;if(!M)return;const live=mkOn(),G=live?{log:M.log||[],n:M.n,hurt:M.hurt,lv:mkRank()}:M.last;if(!G)return;

@@ -1,8 +1,8 @@
 // The capacity market (37-fiber-market.js): its window (Lambda Bazaar, 94-dashboard/56-lambda-bazaar.js), the settings the
 // broker sells by everywhere, and a route's own rules.
 // After a setting changed: the game as after any action, and the window if it is open.
-const cmAfter=()=>{cmRelist();sfx('click');after();bazRefresh();};
-const bazView=()=>{sfx('click');bazModal();};
+const cmAfter=()=>{cmRelist();after();bazRefresh();};
+const bazView=()=>{bazModal();};
 // A product no longer sold on these fibers: what the broker listed of it comes off the market (what you listed by hand
 // stays); what it already sold stays sold.
 const cmUnlist=(ls,p)=>{for(const l of ls)if(l.list&&l.list[CM_L[p]]&&!cmOn(edgeKey(l),p))l.list[CM_L[p]]=cmHand(l,CM_L[p]);};
@@ -51,14 +51,14 @@ Object.assign(ACT,{
  mktRtReset:({k})=>{const r=typeof k==='string'&&cmRoutes().get(k);if(!r||!S.cm.rt||!S.cm.rt[k])return;const was=CM_P.filter(p=>cmOn(k,p));delete S.cm.rt[k];if(!Object.keys(S.cm.rt).length)delete S.cm.rt;for(const p of was)cmUnlist(r.ls,p);cmAfter();},
  // Every product at once (the Products tab's quick setups).
  mktPreset:({v})=>{if(!own(CM_PRESET,v))return;for(const p of CM_P){const was=S.cm.p[p].on;S.cm.p[p]=CM_PRESET[v](p);if(was&&!S.cm.p[p].on)cmUnlist(S.links,p);}
-   toast(v==='all'?tr('market.t_pre_all'):v==='careful'?tr('market.t_pre_careful'):tr('market.t_pre_stop'),'good');cmAfter();},
+   answer(v==='all'?tr('market.t_pre_all'):v==='careful'?tr('market.t_pre_careful'):tr('market.t_pre_stop'),'good');cmAfter();},
  /* Wherever buyers pay less than your floor but at least the lowest one: that floor. w 'here' sets it as those routes'
     own rule; otherwise everywhere, for the products it holds up (on a route's own rule where it has one). Routes where
     buyers pay less still are left as they are: no floor would sell there. */
  mktFloorLow:({w}={})=>{const F0=CM_FLOOR[0],D=bazData();UI.bazAsk=null;if(!D.fx.length)return;
-   if(w==='here'){const rt=S.cm.rt||{};for(const x of D.fx)rt[x.k]={...rt[x.k],floor:F0};S.cm.rt=rt;toast(trn('market.t_floor_here',D.fx.length,{f:F0}),'good');}
+   if(w==='here'){const rt=S.cm.rt||{};for(const x of D.fx)rt[x.k]={...rt[x.k],floor:F0};S.cm.rt=rt;answer(trn('market.t_floor_here',D.fx.length,{f:F0}),'good');}
    else{for(const x of D.fx)for(const q of x.fix){const o=cmRt(x.k);if(o&&o.floor!==undefined)o.floor=F0;else S.cm.p[q.p].floor=F0;}
-     toast(tr('market.t_floor_all',{f:F0,list:D.fxP.map(p=>tr(CM_NAME[p])).join(', ')}),'good');}
+     answer(tr('market.t_floor_all',{f:F0,list:D.fxP.map(p=>tr(CM_NAME[p])).join(', ')}),'good');}
    cmAfter();},
  bazAsk:({v})=>{UI.bazAsk=UI.bazAsk===v||v!=='floor'?null:v;bazView();},
 });

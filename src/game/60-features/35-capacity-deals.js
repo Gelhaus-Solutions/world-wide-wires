@@ -30,17 +30,17 @@ function capDealTick(d){const q=S.capDeal;if(!q||q.at!==d)return;S.capDeal=null;
   while(out.length<3&&pool.length){const [a,b,t]=pool.splice(Math.floor(Math.random()*pool.length),1)[0],T=BIZ_T[t];
     const nm=()=>{const list=T.names.filter(n=>!S.usedNames.includes(n)),n=list.length?pick(list):pick(T.names);useName(n);return n;};out.push(capOffer(a,b,t,nm));}
   if(!out.length)return;S.offers.push(...out);
-  if(toastT1(trn('capacity_deals.n_carriers_from_the_conference',out.length),'good',[{l:tr('common.show_me'),act:'leftTab',args:{t:'deals'}}]))sfx('coin');}
+  paper(trn('capacity_deals.n_carriers_from_the_conference',out.length),'good',[{l:tr('common.show_me'),act:'leftTab',args:{t:'deals'}}]);}
 // A signed deal waits for its route. Fiber pairs need a fiber of your own between the two cities.
 function capFibLink(b){return S.links.find(l=>l.kind==='df'&&l.own&&l.ready<=S.day&&!(l.cut>S.day)&&((l.a===b.city&&l.b===b.city2)||(l.a===b.city2&&l.b===b.city))&&true&&!S.biz.some(x=>x!==b&&(x.type==='pairs'||x.type==='capfib'||x.type==='dfpair')&&x.link===l.id));}
 function capPendTick(b,d){if(!capPend(b))return false;
   if(b.type==='capfib'){const l=capFibLink(b);if(l)b.link=l.id;}
   if(bizSf(b)>=0.95&&reqOk(b)){b.live=true;b.since=d;b.mood=100;S.stats.capDone=(S.stats.capDone||0)+1;
-    toast(tr('capacity_deals.delivered_name_now_pays_price_mo',{name:esc(b.name),price:fmt$(bizMo(b))}),'goal');sfx('coin');return true;}
+    diary('customer',tr('capacity_deals.delivered_name_now_pays_price_mo',{name:esc(b.name),price:fmt$(bizMo(b))}),'goal');return true;}
   if(b.type==='capfib'&&b.link&&!capFibLink(b))b.link=undefined;
   if(d>=b.due){const pen=Math.round(bizMo(b)*CAP_PEN);S.cash-=pen;S.biz=S.biz.filter(x=>x!==b);
-    toast(tr('capacity_deals.name_walked_away_you_missed_the',{name:esc(b.name),pen:fmt$(pen)}),'bad');sfx('err');return true;}
-  if(b.due-d===30)toast(tr('capacity_deals.name_is_due_in_30_days',{name:esc(b.name),what:capWhat(b),a:CITY[b.city].name,b:CITY[b.city2].name}),'bad',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);
+    diary('customer',tr('capacity_deals.name_walked_away_you_missed_the',{name:esc(b.name),pen:fmt$(pen)}),'bad');return true;}
+  
   return true;}
 // What a pending deal still needs, for the customer list.
 function capWhy(b){if(!capPend(b))return [];const left=b.due-S.day;

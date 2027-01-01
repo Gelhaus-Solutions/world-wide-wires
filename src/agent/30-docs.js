@@ -73,9 +73,15 @@ const API_STATE_DOC={
  cabsys:{type:'map',doc:'Your own subsea cable systems by id: name, landings in trunk order and how each lands (e end, in in line, br on a branch), branching units (bus: p [lon,lat], c its landing or null for a stub), segments (a, b: a landing or a BU index; km; cap: fiber pairs; l: a leg). Each route is a link with cs (the system) and cg (its segments).'},
  fleet:{type:'map',doc:'Cable-ship voyages by ship id: the cut it sails to, when it arrives, splices and comes home.'},
  achP:{type:'map',doc:'Which rule set each badge was earned under (oncall, freeze, bgp), by badge id.'},
- loans:{type:'array',doc:'Active loans: bank, balance, APR, term, share (equity banks).'},
- loanOffers:{type:'array',doc:'Pending loan offers.'},
- loanStrikes:{type:'integer',doc:'Bank penalties on your record; each lowers the credit rating a notch (at most 3). Paying off a loan that ran 180 days or more removes one.'},
+ loans:{type:'array',doc:'Loans that run: bank, amount, balance, APR, monthly payment, months left.'},
+ diary:{type:'array',doc:'What was handled, by month (newest first): counts by group (n), lines worth reading again (l) and customers lost.'},
+ news:{type:'array',doc:'The Daily Packet: jokes and world news, newest first.'},
+ marks:{type:'array',doc:'Notes at a place on the map (city, link or customer) from the last month, until its panel is opened.'},
+ huge:{type:'map',doc:'The banner of a huge crisis, while it stands.'},
+ later:{type:'map',doc:'Desk items put off, by key: the day they come back.'},
+ deskSeen:{type:'map',doc:'Desk items put away, by key.'},
+ admin:{type:'map',doc:'The player\'s admin switches that are on.'},
+ adminUsed:{type:'boolean',doc:'An admin tool was used in this game.'},
  confReg:{type:'map',doc:'Conferences registered for, by key; "sp" when sponsoring.'},
  hw:{type:'map',doc:'Hardware market: price shocks and any price lock.'},
  capDeal:{type:'map',doc:'The pending capacity deal from a capacity conference.'},
@@ -97,7 +103,6 @@ const API_STATE_DOC={
  conf:{type:'map',doc:'The conference glow: region and until when; sp when you sponsored.'},
  phpDone:{type:'boolean',doc:'One-shot flag.'},
  krExit:{type:'map',doc:'Korea exit state.'},
- richTold:{type:'boolean',doc:'One-shot flag: the cash milestone toast.'},
 };
 
 const API_RESULTS_DOC={

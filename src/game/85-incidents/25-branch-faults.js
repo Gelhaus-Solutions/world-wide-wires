@@ -54,4 +54,4 @@ function buPow(ref){const L=buLegsBy(ref).filter(x=>S.links.some(l=>cutHits(l,x.
   S.inc.unshift(S.inc.pop());return ' '+tr('bu_faults.and_the_branch_went_dark_too',{where});}
 // Every day: a shunt fault whose luck ran out gives way into a cut on its leg.
 function buShuntDay(d){for(const i of S.inc.slice()){if(i.type!=='shunt'||!(i.fail<=d)||!(i.until>d))continue;S.inc=S.inc.filter(x=>x!==i);
-  const c=buSea('cut',i.ref,tr('bu_faults.the_shunt_fault_gave_way',{where:cutWhere(i.ref)}));if(c)toast(`<b>${incTitle('cut')}</b><br>${esc(c.msg)}`,'bad',c.cost?[{l:`${c.fix||tr('common.rush_repair')} ${fmt$(c.cost)}`,act:'fixInc',args:{id:c.id}}]:[],incOpen(c));}}
+  const c=buSea('cut',i.ref,tr('bu_faults.the_shunt_fault_gave_way',{where:cutWhere(i.ref)}));if(c)mark(`<b>${incTitle('cut')}</b><br>${esc(c.msg)}`,'bad',c.cost?[{l:`${c.fix||tr('common.rush_repair')} ${fmt$(c.cost)}`,act:'fixInc',args:{id:c.id}}]:[],incOpen(c));}}

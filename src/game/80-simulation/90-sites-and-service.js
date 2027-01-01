@@ -44,6 +44,6 @@ function cutWayBack(c){let to=null,km=Infinity;for(const x in S.pops){if(x===c||
 function cutOffersDrop(had){if(had&&R&&R.untethered)S.offers=S.offers.filter(o=>had.has(o)||!offerCut(o));}
 /* The same for business customers. They buy bandwidth and hold you to it: what homes miss toward content, because the carrier
    hands it over far away or fills up in the evening (22-handoff.js), is no breach of theirs. The same as sfOf() elsewhere. */
-function sfBiz(r,c){if(!r.hoL&&!r.eve||r.untethered&&r.untethered[c])return sfOf(r,c);const d=r.cityDem[c]||0;return d<=1e-6?1:clamp(r.citySrv[c]/d,0,1)*Math.min(1,((r.latF&&r.latF[c])??1)+((r.hoL&&r.hoL[c])||0));}
-function sfOf(r,c){if(r.untethered&&r.untethered[c])return 0;const d=r.cityDem[c]||0;return d<=1e-6?1:clamp(r.citySrv[c]/d,0,1)*((r.latF&&r.latF[c])??1)*(1-((r.eve&&r.eve[c])||0));}
+function sfBiz(r,c){if(admCalm())return 1;if(!r.hoL&&!r.eve||r.untethered&&r.untethered[c])return sfOf(r,c);const d=r.cityDem[c]||0;return d<=1e-6?1:clamp(r.citySrv[c]/d,0,1)*Math.min(1,((r.latF&&r.latF[c])??1)+((r.hoL&&r.hoL[c])||0));}
+function sfOf(r,c){if(admCalm())return 1;if(r.untethered&&r.untethered[c])return 0;const d=r.cityDem[c]||0;return d<=1e-6?1:clamp(r.citySrv[c]/d,0,1)*((r.latF&&r.latF[c])??1)*(1-((r.eve&&r.eve[c])||0));}
 

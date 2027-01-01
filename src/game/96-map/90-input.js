@@ -23,24 +23,24 @@ cv.addEventListener('pointermove',e=>{
   if(d.mode==='pinch'){if(ptrs.size>=2){const [a,b]=[...ptrs.values()];const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;zoomAt(mx,my,clamp(d.z0*Math.hypot(a.x-b.x,a.y-b.y)/d.d0,ZMIN,ZMAX)/cam.z);}return;}
   const dx=e.clientX-d.sx,dy=e.clientY-d.sy;if(Math.hypot(dx,dy)>6)d.moved=true;
   if(d.mode==='maybeLink'&&d.moved){d.mode='link';cv.classList.add('linking');}
-  if(d.mode==='link'){d.cx=e.clientX;d.cy=e.clientY;const h=hitCity(e.clientX,e.clientY,40);UI.snap=h&&h.id!==d.from?h:null;renderHint();}
+  if(d.mode==='link'){d.cx=e.clientX;d.cy=e.clientY;const h=hitCity(e.clientX,e.clientY,40);UI.snap=h&&h.id!==d.from?h:null;}
   else if(d.mode==='pan'&&d.moved){cam.x=d.camx-dx/cam.z;cam.y=d.camy-dy/cam.z;wrapCam();cv.style.cursor='grabbing';}
 });
 function endPtr(e){
   ptrs.delete(e.pointerId);const d=UI.drag;if(!d)return;
   if(d.mode==='pinch'){if(ptrs.size===0){UI.drag=null;UI.snap=null;cv.classList.remove('linking');}return;}
-  if(d.mode==='link'){if(UI.snap&&UI.snap.id!==d.from){openLinkModal(d.from,UI.snap.id);sfx('click');}}
+  if(d.mode==='link'){if(UI.snap&&UI.snap.id!==d.from){openLinkModal(d.from,UI.snap.id);}}
   // While the cable planner is open, a tap on the map is its pick (85-plan-picks.js).
   else if(!d.moved&&spPick())tapRun(()=>spTap(e.clientX,e.clientY));
   else if(!d.moved&&S&&shipHit(e.clientX,e.clientY)&&!cityCore(e.clientX,e.clientY))tapRun(()=>shipTap(shipHit(e.clientX,e.clientY)));
-  else if(!d.moved&&S&&mkOn()&&mkHit(e.clientX,e.clientY)){sfx('click');tapRun(()=>toast(tr('chaos_monkey.tap_visit'),'',mkBananaActs()));}
+  else if(!d.moved&&S&&mkOn()&&mkHit(e.clientX,e.clientY)){tapRun(()=>answer(tr('chaos_monkey.tap_visit'),'',mkBananaActs()));}
   else if(!d.moved&&S){const h=pickCity(e.clientX,e.clientY);
-    if(h){selectCity(h.id);renderLeft();sfx('click');}
-    else{const h=hitLinkAt(e.clientX,e.clientY),l=h?h.id:null,st=sysTap(e.clientX,e.clientY,l,h?h.d:-1);if(st&&st.link){selectLink(st.link);sfx('click');}else if(st){ACT.sysOpen({id:st.sys,seg:st.seg});sfx('click');}else if(l){selectLink(l);sfx('click');}else{{UI.sel=null;renderPanel();renderLeft();}}}}
-  UI.drag=null;UI.snap=null;cv.classList.remove('linking');cv.style.cursor='grab';renderHint();
+    if(h){selectCity(h.id);renderLeft();}
+    else{const h=hitLinkAt(e.clientX,e.clientY),l=h?h.id:null,st=sysTap(e.clientX,e.clientY,l,h?h.d:-1);if(st&&st.link){selectLink(st.link);}else if(st){ACT.sysOpen({id:st.sys,seg:st.seg});}else if(l){selectLink(l);}else{{UI.sel=null;renderPanel();renderLeft();}}}}
+  UI.drag=null;UI.snap=null;cv.classList.remove('linking');cv.style.cursor='grab';
 }
 // A cancelled pointer (scroll takeover, palm rejection, system gesture) is not a tap or a drop.
-function cancelPtr(e){ptrs.delete(e.pointerId);if(ptrs.size)return;UI.drag=null;UI.snap=null;cv.classList.remove('linking');cv.style.cursor='grab';renderHint();}
+function cancelPtr(e){ptrs.delete(e.pointerId);if(ptrs.size)return;UI.drag=null;UI.snap=null;cv.classList.remove('linking');cv.style.cursor='grab';}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',cancelPtr);
 // Dense regions (southern Brazil, the Benelux) need a close look: cities stop growing past 1.35×, so zooming spreads them out (#126).
 const ZMIN=0.35,ZMAX=32;
@@ -48,5 +48,5 @@ function zoomAt(mx,my,f){const wx=cam.x+(mx-CW/2)/cam.z,wy=cam.y+(my-CH/2)/cam.z
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,Math.exp(-e.deltaY*0.0015));},{passive:false});
 // A clicked button keeps focus, and Space would press it again (#381): Space presses only a button reached by keyboard.
 let ptrBtn=null;addEventListener('pointerdown',e=>{ptrBtn=e.target.closest&&e.target.closest('button,a');},true);addEventListener('keydown',e=>{if(e.key==='Tab')ptrBtn=null;},true);
-addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='metIn'){ACT.metricSet({id:e.target.dataset.id});return;}if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]')){if(e.key!=='Escape'||e.target.id==='findIn')return;e.target.blur();}if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.code==='Space'&&e.target.closest){const b=e.target.closest('button,a');if(b){if(b!==ptrBtn)return;e.preventDefault();b.blur();}}if(e.code==='Space'&&(!S||rule('clock'))&&true&&!UI.clockLocked){e.preventDefault();playPause();}if(e.key==='0')ACT.speed({v:0.5});if(e.key==='1')ACT.speed({v:1});if(e.key==='2')ACT.speed({v:2});if(e.key==='3')ACT.speed({v:4});if(e.key==='4')ACT.speed({v:8});if(e.key==='Escape'&&$('modal').hidden&&!$('bankBox').hidden){ACT.bankClose();return;}if(e.key==='Escape'&&$('modal').hidden&&!$('dash').hidden){ACT.dashClose();return;}if(e.key==='Escape'){if(!$('modal').hidden){if(S&&UI.started&&!S.lost&&$('modal').className!=='charter')closeModal();}else ACT.closePanel();}});
+addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='metIn'){ACT.metricSet({id:e.target.dataset.id});return;}if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]')){if(e.key!=='Escape'||e.target.id==='findIn')return;e.target.blur();}if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.code==='Space'&&e.target.closest){const b=e.target.closest('button,a');if(b){if(b!==ptrBtn)return;e.preventDefault();b.blur();}}if(e.code==='Space'&&(!S||rule('clock'))&&true&&!UI.clockLocked){e.preventDefault();playPause();}if(e.key==='0')ACT.speed({v:0.5});if(e.key==='1')ACT.speed({v:1});if(e.key==='2')ACT.speed({v:2});if(e.key==='3')ACT.speed({v:4});if(e.key==='4')ACT.speed({v:8});if(e.key==='Escape'&&$('modal').hidden&&!$('dash').hidden){ACT.dashClose();return;}if(e.key==='Escape'&&$('modal').hidden&&UI.page){closePage();return;}if(e.key==='Escape'){if(!$('modal').hidden){if(S&&UI.started&&!S.lost)closeModal();}else ACT.closePanel();}});
 

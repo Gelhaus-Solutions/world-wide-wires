@@ -132,12 +132,18 @@ function drawFrame(now){
   for(const [x,y,t,one] of AR_PILLS){ctx.font='800 11px "Baloo 2", sans-serif';const tw=ctx.measureText(t).width+12;ctx.fillStyle=one?'#FFE3C2':'#DDF7E7';ctx.strokeStyle=one?'#FF8A3D':'#16A866';ctx.lineWidth=2;rr(x-tw/2,y-9,tw,17,8);ctx.fill();ctx.stroke();ctx.fillStyle='#1E2640';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,x,y+1);}
   // the chaos monkey (woken here after a reload, wherever it last snipped)
   if(UI.mk)mkDraw(wideKs());else if((mkOn()||S.monkey&&S.monkey.dr)&&true&&CITY[S.monkey.c])mkStart(S.monkey.c);
+  drawMarks(ks);
   // floaters
   for(let i=FLOATS.length-1;i>=0;i--){const f=FLOATS[i],a=(now-f.t)/1600;if(a>1||f.s!==S){FLOATS.splice(i,1);continue;}
     const font='800 17px "Baloo 2", sans-serif';if(f.w===undefined){ctx.font=font;f.w=ctx.measureText(f.text).width;}
     for(const k of ks){const [sx,sy]=toS(f.x,f.y,k);ctx.globalAlpha=1-a*a;textStamp(f.text,font,17,f.w,f.col,'#fff',4,sx,sy-a*40);ctx.globalAlpha=1;}}
   if(tip)pill(tip[0],tip[1],tip[2],24,12,'#1E2640','#fff','#1E2640',1,tip[3],tip[4],1);
 }
+// A small dot where something happened; the place's panel says what (95-modals/10-messages.js).
+const MARK_COL={good:'#22C47A',warn:'#FFAA1F',bad:'#FF4D5E'};
+function drawMarks(ks){for(const m of marksLive()){const p=markXY(m);if(!p)continue;const off=m.a==='link'?0:13;
+  for(const k of ks){const [sx,sy]=toS(p[0],p[1],k);if(sx<-20||sx>CW+20||sy<-20||sy>CH+20)continue;
+    stamp('mark'+m.k,18,18,9,9,1,sx+off,sy-off,()=>{ctx.fillStyle=MARK_COL[m.k];ctx.strokeStyle='#1E2640';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,6,0,Math.PI*2);ctx.fill();ctx.stroke();});}}}
 /* A map with more than MAP_BUSY lines on screen (huge late-game networks) is a tangle where nobody reads thousands of
    overlapping labels or fiber dots, and painting them took about half of every frame. They come back once fewer lines
    show, zooming in for instance; the selected link keeps its label. */

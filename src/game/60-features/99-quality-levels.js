@@ -103,11 +103,11 @@ function* qlDayRun(d){if(!qlOn())return;const Q=S.ql;
     y.q++;y.c=m;y.cd=d;S.pops[m].down=Math.max(S.pops[m].down||0,d+1);const was=S.pops[m].down;addInc({type:'power',ref:m,until:d+1,msg,cost:0});
     // One day, also at 3 a.m., where everything else lasts longer (stretchInc()).
     S.inc[S.inc.length-1].until=d+1;S.pops[m].down=was;
-    toast(`<b>${tr('quality.blackout')}</b><br>${esc(msg)}`,'bad',[],{a:'city',v:m});sfx('alert');yield;}}}
+    banner(`<b>${tr('quality.blackout')}</b><br>${esc(msg)}`,'bad',[],{a:'city',v:m});yield;}}}
 // Counted the morning after, once the day's repairs are in: a bad day more, the budget gone, or the year done.
 function qlMorning(d){qxMorning(d);const Q=S&&S.ql,y=Q&&Q.y;if(!y||!qlOn()||d<=y.s)return;
   if(qlBadDay(y,d)){y.b++;
-    if(y.b>qlBad()){Q.last={d,b:y.b,n:d-y.s};Q.y=null;ntc('goal',tr('quality.year_lost',{n:Q.last.n,max:qlBad()}),'bad',[{l:tr('quality.see_test'),act:'qlOpen',args:{}}]);return;}}
+    if(y.b>qlBad()){Q.last={d,b:y.b,n:d-y.s};Q.y=null;diary('goal',tr('quality.year_lost',{n:Q.last.n,max:qlBad()}),'bad',[{l:tr('quality.see_test'),act:'qlOpen',args:{}}]);return;}}
   if(d-y.s>=QL_YEAR){Q.last={d,b:y.b,n:QL_YEAR};Q.y=null;Q.yd=d;}}
 // Does the network pass level i's test (LV_REQ[i].ql)? A level already reached is never asked again.
 function qlOk(i){const k=LV_REQ[i].ql;if(!k||i<(S.lvl||1))return true;if(i>(S.lvl||1)||!qlOn())return false;

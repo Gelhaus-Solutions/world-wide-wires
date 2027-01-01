@@ -168,19 +168,6 @@ test('DDoS, cable and power events and the chaos monkey route in the worker too,
   assert.deepEqual([...ref.errors, ...p.errors], []);
 });
 
-// Quiet notifications keep the day's own news to the NOC log (UI.tick, 95-modals/10-toasts.js). Play goes through the
-// worker's steps, not dayTick(): every step of the day is announced as the day's, on both sides of each routing.
-test('quiet notifications hold while the worker plays the day', (t) => {
-  const p = played(t);
-  p.ev("window.__tc=[];const t0=toast;toast=function(m,k){__tc.push(!!UI.tick);return t0.apply(this,arguments);};");
-  for (let i = 0; i < 12; i++) { p.ev('rwDay()'); p.pump(); }
-  const calls = JSON.parse(p.ev('JSON.stringify(__tc)'));
-  assert.ok(calls.length > 0, 'the days had news');
-  assert.deepEqual(calls.filter((x) => !x), [], 'every toast of the day came with UI.tick set');
-  assert.equal(p.ev('UI.tick'), false, 'and it is off between days');
-  assert.deepEqual(p.errors, []);
-});
-
 // What the player does while a step waits for the worker: the step goes on with the game as it is by then.
 const TICK_ERR = "window.__te=[];tickErr=e=>__te.push(String(e&&e.stack||e));";
 

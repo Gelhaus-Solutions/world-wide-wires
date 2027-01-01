@@ -24,13 +24,13 @@ async function xferPack(id){const e=slotIdx().find(x=>x.id===id),t=await xferTex
   return {id,name,file,link};}
 // A link (or just its fragment, or text with one in it).
 function xferTake(h){const m=XFER_RE.exec(String(h||''));
-  if(!m){toast(tr('transfer.that_is_not_a_transfer_link'),'bad');sfx('err');return false;}
+  if(!m){answer(tr('transfer.that_is_not_a_transfer_link'),'bad');return false;}
   xferOpen(m[2]);return true;}
-function xferOpen(d){if(!gzOk()){toast(tr('transfer.this_browser_cannot_open_transfer_links'),'bad');return;}
+function xferOpen(d){if(!gzOk()){answer(tr('transfer.this_browser_cannot_open_transfer_links'),'bad');return;}
   let u=null;try{u=unb64u(d);}catch(e){}
-  const bad=()=>{toast(tr('transfer.that_link_is_incomplete_or_damaged'),'bad');sfx('err');};if(!u){bad();return;}
+  const bad=()=>{answer(tr('transfer.that_link_is_incomplete_or_damaged'),'bad');};if(!u){bad();return;}
   gzPipe(u,new DecompressionStream('gzip')).then(b=>{const r=parseSave(new TextDecoder().decode(b));
-    if(r.err){toast(tr('save.import_failed_err',{err:esc(r.err)}),'bad');sfx('err');return;}importAsk(r);},bad);}
+    if(r.err){answer(tr('save.import_failed_err',{err:esc(r.err)}),'bad');return;}importAsk(r);},bad);}
 addEventListener('hashchange',()=>{const h=location.hash||'';if(!h.startsWith('#ww1.'))return;try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}xferTake(h.slice(1));});
 // After boot: a page opened from a transfer link imports it.
 function xferBoot(){if(XFER_HASH)xferTake(XFER_HASH);}

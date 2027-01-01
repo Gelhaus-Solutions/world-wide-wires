@@ -14,7 +14,7 @@ const pdeskNew=w=>({w,a:0,d:0,ix:[]});
 const pdeskWant=(p,net,fresh)=>p==='open'||((p==='selective'||p==='mine')&&(!!net||fresh));
 function peeringDeskDay(d){const w=Math.floor(d/7);let D=S.pdesk;
   // A new week: last week's tally becomes one line in the NOC log.
-  if(!D||D.w!==w){if(D&&D.w<w&&(D.a||D.d||D.n)){S.pdeskRep={...D,p:ppol()};logNote(esc(pdeskLine(S.pdeskRep)),'',[],{a:'tab',v:'nets'});}D=S.pdesk=pdeskNew(w);}
+  if(!D||D.w!==w){if(D&&D.w<w&&(D.a||D.d||D.n)){S.pdeskRep={...D,p:ppol()};}D=S.pdesk=pdeskNew(w);}
   const ixs=Object.keys(S.ixp),p=ppol();
   if(!ixs.length||Math.random()>=Math.min(0.9,0.15*ixs.length)*PDESK_ASK[p])return;
   const c=pick(ixs),real=ixMembers(c).filter(id=>{const n=NET[id];return !S.peers[id+'@'+c]&&!merged(id)&&n.type!=='t1'&&n.type!=='cdn'&&n.pol!=='paid'&&n.share<=0.006;});

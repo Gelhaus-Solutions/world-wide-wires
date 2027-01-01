@@ -28,8 +28,8 @@ const etfDiff=(f,x,o)=>Math.max(0,f(x)-f(x,o));
 // port to another contract and can take the commit with it. etfTs(): several ports given up at once.
 const etfTo=(t,o)=>!termLeft(t)?0:etfDiff(etfT,t,o);
 const etfTs=ts=>ts.reduce((a,t)=>a+etfT(t),0);
-// Pays a fee before what it is for; false (with the bank's toast) when the cash is not there.
-function etfPay(c){if(!(c>0))return true;if(!spend(c))return false;toast(tr('terms.fee_paid',{price:fmt$(c)}),'');return true;}
+// Pays a fee before what it is for; false (saying why) when the cash is not there.
+function etfPay(c){if(!(c>0))return true;if(!spend(c))return false;answer(tr('terms.fee_paid',{price:fmt$(c)}),'');return true;}
 // A panel's line under a service in its term, the second tap's label, and the price on a downgrade button.
 const etfLine=(fee,x)=>fee>0?`<p class="note">${trn('terms.cancel_now_owes',termLeft(x),{price:fmt$(fee),date:dateStr(x.tEnd)})}</p>`:'';
 const etfSure=(fee,txt)=>fee>0?tr('terms.really_owe',{price:fmt$(fee)}):txt;

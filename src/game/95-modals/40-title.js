@@ -35,14 +35,16 @@ function showTitle(){
   if(back)$('modalCard').scrollTop=0;$('nmIn').addEventListener('input',e=>{UI.nm=e.target.value;});
   $('asnIn').addEventListener('input',e=>{UI.asnTxt=e.target.value.replace(/\D/g,'').slice(0,10);if(e.target.value!==UI.asnTxt)e.target.value=UI.asnTxt;e.target.classList.toggle('bad',!!UI.asnTxt&&!asnOk(+UI.asnTxt));});
 }
-// "What's new": shown once to returning players after an update, or on demand.
-function whatsNew(returning,force){
-  if(IS_DEV||(!RELEASE_NOTES.length&&!RELEASE_STORY.length))return false;let seen=null;
-  try{seen=localStorage.getItem('ww-seen-version');localStorage.setItem('ww-seen-version',APP_VERSION);}catch(e){}
-  if(!force&&(!returning||seen===APP_VERSION))return false;
+// "What's new" after an update is a line in The Daily Packet; the menu opens the notes.
+function whatsNewQuiet(){
+  if(IS_DEV)return;try{const seen=localStorage.getItem('ww-seen-version');localStorage.setItem('ww-seen-version',APP_VERSION);
+    if(seen&&seen!==APP_VERSION)paper(tr('title.new_in_v',{v:APP_VERSION}));}catch(e){}}
+// The release notes, on demand.
+function whatsNew(){
+  if(!RELEASE_NOTES.length&&!RELEASE_STORY.length)return false;
+  try{localStorage.setItem('ww-seen-version',APP_VERSION);}catch(e){}
   openModal(`<div style="display:flex;align-items:center"><div><div class="eyebrow">${tr('common.release_notes')}</div><h2 style="font-size:28px">${tr('title.new_in_v',{v:esc(APP_VERSION)})}</h2></div><button class="x" data-act="${UI.started?'closeModal':'helpClose'}" aria-label="${tr('common.close')}">×</button></div>
   ${notesHtml(RELEASE_NOTES,APP_VERSION)}
-  ${returning&&S?`<p class="note">${tr('title.your_network_name_was_saved_and',{name:esc(S.name)})}</p>`:''}
   <div class="btns" style="margin-top:12px">${btn(UI.started?tr('title.back_to_my_network'):tr('common.got_it'),UI.started?'closeModal':'helpClose',{},'pink big')}</div>`);
   return true;}
 /* The last new game's choices on this device (a convenience, never trusted): company, home and level. */
