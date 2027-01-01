@@ -28,5 +28,5 @@ function rivIxPick(x,cands){const c=ixCity(x),on=new Set();for(const y of ixStat
 // The tag an exchange gets where a city has several: yours, a challenger, or the incumbent.
 const ixRole=x=>S.myIx[x]&&ixRiv(x)?tr('common.your_exchange'):XIXM[x]?tr('common.challenger'):tr('common.incumbent');
 // Under a city's exchanges in its Peering tab: found a rival of your own (not in Outcast, never in mainland China).
-function rivIxOffer(c){const C=CITY[c];if(!C||!ixStatic(c).length||myIxAt(c)||C.cn||modeOn('outcast'))return '';
+function rivIxOffer(c){const C=CITY[c];if(!C||!ixStatic(c).length||myIxAt(c)||C.cn)return '';
   return `<h3 class="sub4">${tr('rival_ix.found_a_rival')}</h3><p class="note">${tr('rival_ix.offer_lead',{ix:esc(ixName(c)),max:MYIX_FAB_RIV[0].max})}</p>${S.pops[c]?`<div class="btns">${btn(tr('rival_ix.found_btn',{cost:fmt$(RIVIX_COST),mo:fmt$(MYIX_MO)}),'foundIx',{city:c},'pink sm',S.cash<RIVIX_COST)}</div>`:`<p class="note">${tr('link_panels.build_a_pop_here_first')}</p>`}`;}

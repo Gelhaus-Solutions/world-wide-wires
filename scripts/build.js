@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Builds the deployable site into _site/ (or $OUT) for GitHub Pages: copies the static files in site/,
+// Builds the deployable site into _site/ (or $OUT): copies the static files in site/,
 // assembles the game page from src/ into one index.html, and stamps the version (from package.json) and
 // the build date into the files that carry them. The output is plain static files and nothing else,
-// because GitHub Pages is where the game lives (docs/adr/0001-github-pages-only.md).
+// served from one origin (docs/adr/0001-static-files-one-origin.md).
 //
 //   npm run build                                   VERSION, BUILD_DATE and OUT can be set in the environment
 //   REQUIRE_NOTES=1 npm run build                   fail when CHANGELOG.md has no bullets for this version
@@ -23,37 +23,12 @@ if (OUT === ROOT || OUT === path.join(ROOT, 'site') || OUT === path.join(ROOT, '
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, 'site'), OUT, { recursive: true });
 if (fs.existsSync(path.join(OUT, 'index.html'))) die('site/index.html must not exist: the page is assembled from src/');
-// The page and the translations ship with labels shrunk to short ids (docs/adr/0003-translations-by-label.md).
-const D = require('./lib/dict');
-const { html: page0, dicts } = shipped(Object.fromEntries(D.langs().map((l) => [l, D.read(l).dict])));
-fs.writeFileSync(path.join(OUT, 'index.html'), page0);
-for (const [lang, dict] of Object.entries(dicts)) fs.writeFileSync(path.join(OUT, 'i18n', `${lang}.js`), D.format(lang, '', dict));
+// The page ships with its labels shrunk to short ids (docs/adr/0003-translations-by-label.md).
+fs.writeFileSync(path.join(OUT, 'index.html'), shipped().html);
 
-for (const f of ['index.html', 'sitemap.xml', 'llms.txt', 'sw.js']) {
+for (const f of ['index.html', 'sw.js']) {
   const p = path.join(OUT, f);
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replaceAll('__VERSION__', VERSION).replaceAll('__BUILD_DATE__', BUILD_DATE));
-}
-
-// The federation server registry, as one static same-origin file (docs/FEDERATION-PROTOCOL.md 11.3). Built in Node
-// so the build needs no Go; CI checks it matches `relay build-servers-json` byte for byte.
-require('./registry').build(path.join(ROOT, 'federation', 'servers'), path.join(OUT, 'federation', 'servers.json'));
-fs.writeFileSync(path.join(OUT, 'federation', 'relay.json'), JSON.stringify(relayFeed()) + '\n');
-// The authority file (docs/FEDERATION-PROTOCOL.md 11.5): bans and the oldest relay allowed, signed with AUTHORITY_KEY
-// (the release workflow's secret). Without the key the inputs are still checked, and no file is written.
-try { require('./authority').build(OUT, VERSION); } catch (e) { if (e instanceof require('./authority').Fault) die(e.message); throw e; }
-
-/* The relay's update feed (docs/RELAY.md "Update notices"): relays read it beside servers.json; the game page never
-   asks for it. The relay ships with every release, so its newest version is the game's. A release that fixes a relay
-   security issue sets package.json "relaySecurity" to its own version (the release skill): it is marked security, and
-   relays older than relaySecurity hear "security" until they update, whatever came after it. */
-function relayFeed() {
-  const sec = require(path.join(ROOT, 'package.json')).relaySecurity;
-  if (sec !== undefined && (typeof sec !== 'string' || !/^[0-9]+\.[0-9]+\.[0-9]+$/.test(sec))) die(`package.json relaySecurity '${sec}' is not a version x.y.z`);
-  const m = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8').match(new RegExp(`^## \\[${VERSION.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\] — (\\d{4}-\\d{2}-\\d{2})`, 'm'));
-  const f = { v: 1, version: VERSION, released: m ? m[1] : BUILD_DATE, security: sec === VERSION,
-    notes: `https://github.com/fjaeckel/seriesoftubes/releases/tag/v${VERSION}` };
-  if (sec) f.minSafe = sec;
-  return f;
 }
 
 // Release notes for this version, baked into the page ("What's new") and published as version.json so
@@ -82,4 +57,4 @@ const scan = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: tru
 } };
 scan(OUT);
 if (left.length) die(`unreplaced placeholders left in ${left.join(', ')}`);
-console.log(`Built Series of Tubes ${VERSION} (${BUILD_DATE}) into ${path.relative(ROOT, OUT) || OUT}/`);
+console.log(`Built World Wide Wires ${VERSION} (${BUILD_DATE}) into ${path.relative(ROOT, OUT) || OUT}/`);

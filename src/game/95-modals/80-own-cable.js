@@ -26,7 +26,7 @@ function seaSnap(p){const cx=Math.round((seaLon(p[0])+180)/SEA_NAV.step)%SEA_NAV
 function seaPasses(){if(!SEA_NAV.pass){SEA_NAV.pass=new Map();for(const P of SEA_PASS){const a=seaSnap(P.a),b=seaSnap(P.b);if(a==null||b==null||a===b)continue;const km=hav(...seaPoint(a),...seaPoint(b));
   for(const [u,v] of [[a,b],[b,a]]){let L=SEA_NAV.pass.get(u);if(!L)SEA_NAV.pass.set(u,L=[]);L.push({to:v,km,id:P.id});}}}return SEA_NAV.pass;}
 // Which passages are shut: the Red Sea Crisis closes Suez. The main page sets this; the survey worker is told.
-function seaSync(){if(typeof S==='undefined')return;SEA_NAV.closed=new Set(S&&S.scn&&S.scn.id==='redsea'?['suez']:[]);}
+function seaSync(){if(typeof S==='undefined')return;SEA_NAV.closed=new Set([]);}
 const seaKey=(a,b)=>(a<b?a+'|'+b:b+'|'+a)+(SEA_NAV.closed.size?'|x'+[...SEA_NAV.closed].sort().join(','):'');
 const seaLon=x=>((x+180)%360+360)%360-180;
 function seaInit(){if(SEA_NAV.edges)return;
@@ -185,7 +185,7 @@ function seaQuote(a,b,design='standard',upgrades={}){
   // Higher survey and permitting costs dominate any savings from shorter glass.
   let cost=Math.round(ownCabCost(Math.max(base,km))*D.cost),days=Math.round(ownCabDays(Math.max(base,km))*D.time);
   for(const k of Object.keys(SUB_UPGRADES))if(upgrades[k]){cost+=subUpgradeCost({km},k);days+=leadDays(SUB_UPGRADES[k].days);}
-  days+=geoSurveyDays(a,b);
+  days+=0;
   const ms=linkLat({a,b,kind:'df',own:true,sub:true,km,seaDesign:design});
   return {km,cost,days,ms,pts:route?.pts,shore:route?.shore,cor:!!cor&&route===cor};
 }
@@ -216,15 +216,14 @@ const cabBack=l=>{if(!l||l.kind!=='df'||!l.own||!l.sub)return 0;const s=sysOf(l)
 // Your own subsea cable is a Tier 1 privilege, or a sandbox toy (open gates).
 // Your own subsea cable: after the Tier 1 win, from customer level CAB_LV (a big Tier 2 lays cables too, #300), or from
 // day one as a Cable broker.
-// A Hyperscaler's Tier 1 is a side achievement (S.hs.t1, 38-hyper-win.js), and opens its own cables as a Tier 1 win does.
-const CAB_LV=9,cabOpen=()=>!!S.won||gatesOpen()||broker()||lvl()>=CAB_LV||hyper()&&!!S.hs&&S.hs.t1>0||scnRule('cables');
+const CAB_LV=9,cabOpen=()=>!!S.won||gatesOpen()||broker()||lvl()>=CAB_LV||false||false;
 function ownCabWhy(a,b){if(!seaCab(a,b))return tr('own_cable.this_route_is_on_land_build');
   if(osOnly(a))return tr('optical_grid.no_router_at_site',{city:CITY[a].name});
-  {const w=isleWhyAB(a,b);if(w)return w;}
+  {const w='';if(w)return w;}
   if(!cabOpen())return tr('own_cable.your_own_subsea_cable_needs_level',{n:CAB_LV});
   for(const c of [a,b])if(!landing(c))return tr('own_cable.city_has_no_cable_landing_station',{city:CITY[c].name});
   if(cnCity(a)||cnCity(b))return tr('own_cable.nobody_gives_a_foreign_network_a');
-  {const g=geoGateCc(a,b);if(g)return tr('geopolitics.own_cable_gate',{country:ccName(g)});const f=geoOwnCabWhy(a,b);if(f)return f;}
+  {const f='';if(f)return f;}
   if(!seaReady(a,b))return tr('own_cable.surveying_a_sea_route');
   const routes=seaRoutes(a,b);if(!routes.length)return tr('own_cable.no_navigable_sea_route_connects');
   const km=Math.min(...routes.map(r=>r.km));
@@ -232,7 +231,7 @@ function ownCabWhy(a,b){if(!seaCab(a,b))return tr('own_cable.this_route_is_on_la
   if(!subNeed(km))return tr('own_cable.km_km_is_more_than_any',{km:km.toLocaleString(),max:Math.round(SUB_MAXKM()).toLocaleString()});
   return '';}
 function ownCabTeaser(a,b){const why=ownCabWhy(a,b);return `<div class="btns" style="margin-top:8px">${btn(cabOpen()?tr('modals.lay_your_own_subsea_cable'):tr('modals.your_own_subsea_cable_level_n',{n:CAB_LV}),'ownCab',{},cabOpen()&&!why?'pink':'ghost',!!why)}</div>${why&&cabOpen()?`<p class="note" ${seaSurveyAttr(a,b)}>${esc(why)}</p>`:''}`;}
-function ownCabBody(a,b,pop){const why=ownCabWhy(a,b);if(why)return `<p class="lead" style="margin-top:10px" ${seaSurveyAttr(a,b)}>${esc(why)}</p>${modeOn('autarky')&&isSub(a,b)?btn(tr('common.back'),'closeModal',{},'ghost sm'):btn(tr('common.back'),'dfSrc',{v:modeOn('autarky')?'build':'lease'},'ghost sm')}`;
+function ownCabBody(a,b,pop){const why=ownCabWhy(a,b);if(why)return `<p class="lead" style="margin-top:10px" ${seaSurveyAttr(a,b)}>${esc(why)}</p>${btn(tr('common.back'),'dfSrc',{v:'lease'},'ghost sm')}`;
   const design=own(SEA_DESIGNS,UI.seaDesign)?UI.seaDesign:'standard',upgrades=seaUps(seaQuote(a,b,design).km),q=seaQuote(a,b,design,upgrades),{km,cost,days}=q,lack=seaLack(km,upgrades),mo=ownCabMo(km),wt=subMaxTier(km),w=Math.round(waveMo(km,true,wt)*waveMarket(a,b,true).m),save=10*w*LT[4].g/LT[wt].g-mo,pay=save>0?Math.ceil(cost/save):0;
   return `<p class="lead" style="margin-top:8px">${tr('own_cable.your_very_own_subsea_cable_a')}</p>
   <h4 class="sub4">${tr('common.cable_design')}</h4><div class="starts one">${Object.entries(SEA_DESIGNS).map(([v,D])=>{const o=seaQuote(a,b,v,upgrades);return `<button class="start ${design===v?'on':''}" data-act="seaDesign" data-args='{"v":"${v}"}'><b>${tr(D.n)}</b><span>${tr('common.ms_ms_one_way',{ms:o.ms.toFixed(1)})} · ${fmt$(o.cost+pop)} · ${tr('own_cable.about_n_days',{n:o.days})}</span></button>`;}).join('')}</div>
@@ -242,7 +241,7 @@ function ownCabBody(a,b,pop){const why=ownCabWhy(a,b);if(why)return `<p class="l
   <div class="kv"><span>${tr('common.route')}</span><b>${tr('own_cable.km_km_of_seabed',{km:km.toLocaleString()})}</b></div>
   <div class="kv"><span>${tr('common.fiber_pairs')}</span><b>${tr('own_cable.n_in_the_cable_k_for',{n:OWNSYS_PAIRS,k:SUB_PAIRS_MAX})}</b></div>
   <div class="kv"><span>${tr('common.landing_stations')}</span><b>${tr('own_cable.a_and_b',{a:CITY[a].name,b:CITY[b].name})}</b></div>
-  <div class="kv"><span>${tr('common.build_time')}</span><b>${tr('own_cable.about_n_days',{n:days})}</b></div>${geoSeaNote(a,b)}
+  <div class="kv"><span>${tr('common.build_time')}</span><b>${tr('own_cable.about_n_days',{n:days})}</b></div>
   <div class="kv" style="margin-top:10px"><span>${tr('common.due_now')}</span><b>${fmt$(cost+pop)}</b></div><div class="kv"><span>${tr('common.monthly')}</span><b>${tr('common.price_mo',{price:fmt$(mo)})}</b></div>
-  <p class="note">${subCarrier(km)&&!modeOn('autarky')?`${tr('own_cable.a_leased_wave_wave_on_this',{wave:LT[wt].n,price:fmt$(w)})} ${pay?tr('own_cable.replace_16_tbps_of_them_and',{n:pay}):''} `:''}${tr('own_cable.cuts_still_happen_anchors_and_sharks')}</p>
-  <div class="btns" style="margin-top:10px">${btn(tr('own_cable.lay_the_cable_price',{price:fmt$(cost+pop)}),'orderCable',{},'pink big',S.cash<cost+pop||lack.length>0)}${pzOn()?'':btn(tr('own_sys.plan_a_cable_system'),'sysPlan',{a,b},'ghost')}${modeOn('autarky')&&isSub(a,b)?btn(tr('common.back'),'closeModal',{},'ghost'):btn(tr('common.back'),'dfSrc',{v:modeOn('autarky')?'build':'lease'},'ghost')}</div>`;}
+  <p class="note">${subCarrier(km)?`${tr('own_cable.a_leased_wave_wave_on_this',{wave:LT[wt].n,price:fmt$(w)})} ${pay?tr('own_cable.replace_16_tbps_of_them_and',{n:pay}):''} `:''}${tr('own_cable.cuts_still_happen_anchors_and_sharks')}</p>
+  <div class="btns" style="margin-top:10px">${btn(tr('own_cable.lay_the_cable_price',{price:fmt$(cost+pop)}),'orderCable',{},'pink big',S.cash<cost+pop||lack.length>0)}${btn(tr('own_sys.plan_a_cable_system'),'sysPlan',{a,b},'ghost')}${btn(tr('common.back'),'dfSrc',{v:'lease'},'ghost')}</div>`;}

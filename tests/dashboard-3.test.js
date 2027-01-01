@@ -59,25 +59,6 @@ function open(opts = {}) {
 }
 const text = (ev) => ev('(()=>{const e=document.getElementById("diag");return e?e.textContent:null;})()');
 
-test('the setting shows one readout with the screen, the map and its speed, and remembers it', () => {
-  const h = open();
-  const { ev, errors } = h;
-  try {
-    assert.equal(text(ev), null, 'off by default');
-    ev('ACT.settings()');
-    assert.match(ev('$("modal").innerHTML'), new RegExp(ev('tr("settings.diagnostic_info")')));
-    ev('ACT.vpSet({v:"on"})');
-    const t = text(ev);
-    for (const part of ['Series of Tubes', 'inner ', 'screen ', 'safe top', 'tabbar', 'map: ', 'fps', 'draw ']) assert.ok(t.includes(part), `shows "${part}"`);
-    assert.equal(ev('document.querySelectorAll("#diag").length'), 1, 'one readout');
-    assert.equal(ev('localStorage.getItem("sot-vp")'), '1');
-    ev('ACT.vpSet({v:"off"})');
-    assert.equal(text(ev), null);
-    assert.equal(ev('localStorage.getItem("sot-vp")'), null);
-    assert.deepEqual(errors, []);
-  } finally { h.done(); }
-});
-
 test('it says what draws the map, and why it is the 2D canvas', () => {
   const h = open();
   const { ev, errors } = h;
@@ -100,11 +81,11 @@ test('it says what draws the map, and why it is the 2D canvas', () => {
 });
 
 test('?fps and ?vp open it, ?nofps closes it, and it stays open on this device', () => {
-  for (const [url, storage, want] of [['?fps', {}, true], ['?vp', {}, true], ['?nofps', { 'sot-vp': '1' }, false], ['', { 'sot-vp': '1' }, true], ['', {}, false]]) {
+  for (const [url, storage, want] of [['?fps', {}, true], ['?vp', {}, true], ['?nofps', { 'ww-vp': '1' }, false], ['', { 'ww-vp': '1' }, true], ['', {}, false]]) {
     const h = load({ seed: 777, url: 'https://tests.invalid/' + url, storage });
     try {
       assert.equal(h.ev('!!document.getElementById("diag")'), want, `${url || 'no flag'} ${lit(storage)}`);
-      assert.equal(h.ev('localStorage.getItem("sot-vp")'), want ? '1' : null, 'remembered as one setting');
+      assert.equal(h.ev('localStorage.getItem("ww-vp")'), want ? '1' : null, 'remembered as one setting');
     } finally { h.dom.window.close(); }
   }
 });
@@ -292,7 +273,7 @@ test('the window never claims the network and never writes to localStorage', asy
   const b = browser();
   const G = load({ browser: b });
   G.ev(START);
-  const id = G.ev('UI.slot'), before = JSON.stringify([...b.ls.entries()].filter(([k]) => !k.startsWith('sot-open:')));
+  const id = G.ev('UI.slot'), before = JSON.stringify([...b.ls.entries()].filter(([k]) => !k.startsWith('ww-open:')));
   const W = load({ browser: b, url: 'https://tests.invalid/?noc=' + id });
   closeAll(t, G, W);
   await settle(W.ev, 'UI.started===true');
@@ -301,7 +282,7 @@ test('the window never claims the network and never writes to localStorage', asy
   assert.equal(G.ev('UI.slot'), id, 'the game keeps its network');
   W.ev('S.cash=1;save(true)');
   await wait();
-  assert.equal(JSON.stringify([...b.ls.entries()].filter(([k]) => !k.startsWith('sot-open:'))), before);
+  assert.equal(JSON.stringify([...b.ls.entries()].filter(([k]) => !k.startsWith('ww-open:'))), before);
   assert.equal(G.ev('SLOT.no.has(UI.slot)'), false, 'and the game was not told it lost it');
   assert.deepEqual(W.errors, []); assert.deepEqual(G.errors, []);
 });
@@ -419,23 +400,6 @@ test('the button is a tile in the network menu, asks for a noopener pop-up with 
   assert.equal(G.ev('__open.length'), 0);
   G.ev('__open.length=0;NOC.peer=false;UI.pz=0;S=null;ACT.nocWindow()');
   assert.equal(G.ev('__open.length'), 0, 'no network, no window');
-});
-
-test('the window speaks the game\'s language and fits a 360 px screen without the map', async (t) => {
-  const b = browser();
-  const G = load({ browser: b, lang: 'it' });
-  G.ev(START);
-  const W = load({ browser: b, lang: 'it', url: 'https://tests.invalid/?noc=' + G.ev('UI.slot') });
-  closeAll(t, G, W);
-  await settle(W.ev, 'UI.started===true');
-  assert.equal(W.ev("document.body.classList.contains('noc-window')"), true);
-  assert.equal(W.ev("$('dash').hidden"), true, 'the wallboard comes first');
-  assert.equal(W.ev("$('nocWall').hidden"), false);
-  assert.match(W.ev("document.getElementById('nocBar').textContent"), /pausa/);
-  assert.doesNotMatch(W.ev("$('nocBoard').innerHTML"), /\b(common|noc|dashboard|connections|hud_and_panels)\.[a-z_]+\b/, 'no raw labels');
-  W.ev("nocView('details')");
-  assert.doesNotMatch(W.ev("$('dashCard').innerHTML"), /\b(common|noc|connections)\.[a-z_]+\b/, 'no raw labels');
-  assert.deepEqual(W.errors, []);
 });
 
 test('the wallboard opens first, with graphs, the world map, alarms and the hottest ports', async (t) => {
@@ -559,7 +523,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { load, browser } = require('./harness');
 
-const KEY = 'sot-noc-win';
+const KEY = 'ww-noc-win';
 const SAVE = fs.readFileSync(path.join(__dirname, 'fixtures', 'big-network.json'), 'utf8');
 const CSS = fs.readFileSync(path.join(__dirname, '..', 'src', 'styles', '45-noc-window.css'), 'utf8');
 const URL = 'https://tests.invalid/?noc=nocwintests';

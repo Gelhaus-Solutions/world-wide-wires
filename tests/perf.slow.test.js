@@ -23,7 +23,7 @@ test('perf bench: runs end to end on a small save and compares a version with it
   ev("ACT.start({});S.cash=1e9;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'});ACT.buildPop({city:'ams'})");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'perf-'));
   const save = path.join(dir, 'save.json'), js = path.join(dir, 'out.json');
-  fs.writeFileSync(save, JSON.stringify({ app: 'series-of-tubes', version: 'test', S: JSON.parse(ev('JSON.stringify(S)')) }));
+  fs.writeFileSync(save, JSON.stringify({ app: 'world-wide-wires', format: 1, version: 'test', S: JSON.parse(ev('JSON.stringify(S)')) }));
   const md = execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'perf-bench.js'), '--save', save,
     '--base', require('../scripts/lib/page').pageFile(path.join(dir, 'base.html')), '--runs', '3', '--json', js], { encoding: 'utf8' });
   assert.match(md, /2 POPs/, 'reads an exported save');

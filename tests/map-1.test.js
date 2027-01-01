@@ -192,7 +192,7 @@ test('Always 2D lets the context go, Auto takes it back, and neither counts as a
   assert.equal(ev('GLX.gl===null&&GLS.tex===null&&SPRS.size===0'), true, 'nothing on the card is held');
   let f = JSON.parse(frame(ev));
   assert.deepEqual([f.gl, f.dead], [false, false]);
-  assert.equal(ev('localStorage.getItem("sot-map")'), '2d');
+  assert.equal(ev('localStorage.getItem("ww-map")'), '2d');
   ev("ACT.mapSet({v:'auto'})");
   assert.equal(ev('__RESTORE'), 1, 'asked back');
   f = JSON.parse(frame(ev));

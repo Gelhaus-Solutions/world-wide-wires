@@ -22,7 +22,7 @@ function capWhat(o){return o.type==='capw'?trn('capacity_deals.n_400g_waves',cap
 function capTerms(o){const price=fmt$(bizMo(o)),what=capWhat(o);
   if(o.due===undefined)return tr('capacity_deals.what_price_mo_deliver_within_n',{what,price,n:o.win});
   return o.live?tr('capacity_deals.what_price_mo',{what,price}):tr('capacity_deals.what_price_mo_due_date',{what,price,date:dateStr(o.due)});}
-function capOffer(a,b,t,nm){const T=BIZ_T[t],km=kmBetween(a,b),n=pick(T.opts),o={id:uid(),city:a,city2:b,name:nm(),type:t,reqs:[],exp:S.day+30},rf=rvRtF(a,b,t==='capfib'?'iru':'w400');
+function capOffer(a,b,t,nm){const T=BIZ_T[t],km=kmBetween(a,b),n=pick(T.opts),o={id:uid(),city:a,city2:b,name:nm(),type:t,reqs:[],exp:S.day+30},rf=1;
   if(t==='capfib'){const fk=linkKm(a,b);o.bw=1;o.slots=n;o.rate=Math.round(dfLeaseMo(fk)*n*1.5*rf);o.win=dfBuildDays(fk)+150;}
   else{o.bw=t==='capw'?n*400:n;o.rate=Math.round((150+km*0.08)*T.km*rf);o.win=t==='capsub'?300+Math.floor(Math.random()*121):180+Math.floor(Math.random()*91);}
   return o;}
@@ -32,7 +32,7 @@ function capDealTick(d){const q=S.capDeal;if(!q||q.at!==d)return;S.capDeal=null;
   if(!out.length)return;S.offers.push(...out);
   if(toastT1(trn('capacity_deals.n_carriers_from_the_conference',out.length),'good',[{l:tr('common.show_me'),act:'leftTab',args:{t:'deals'}}]))sfx('coin');}
 // A signed deal waits for its route. Fiber pairs need a fiber of your own between the two cities.
-function capFibLink(b){return S.links.find(l=>l.kind==='df'&&l.own&&l.ready<=S.day&&!(l.cut>S.day)&&((l.a===b.city&&l.b===b.city2)||(l.a===b.city2&&l.b===b.city))&&(!trPart(l)||b.link===l.id||jnSpare(l)>=(b.slots||1))&&!S.biz.some(x=>x!==b&&(x.type==='pairs'||x.type==='capfib'||x.type==='dfpair')&&x.link===l.id));}
+function capFibLink(b){return S.links.find(l=>l.kind==='df'&&l.own&&l.ready<=S.day&&!(l.cut>S.day)&&((l.a===b.city&&l.b===b.city2)||(l.a===b.city2&&l.b===b.city))&&true&&!S.biz.some(x=>x!==b&&(x.type==='pairs'||x.type==='capfib'||x.type==='dfpair')&&x.link===l.id));}
 function capPendTick(b,d){if(!capPend(b))return false;
   if(b.type==='capfib'){const l=capFibLink(b);if(l)b.link=l.id;}
   if(bizSf(b)>=0.95&&reqOk(b)){b.live=true;b.since=d;b.mood=100;S.stats.capDone=(S.stats.capDone||0)+1;

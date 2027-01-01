@@ -2,7 +2,7 @@
    No price list, personalised quotes, haggling, yearly "harmonisation", auto-enrolled add-ons
    you have to opt out of, and a retention offer when you try to leave. */
 const DK_CITIES=['fra','mad','mrs','dxb','bom','nyc'];
-const isDk=c=>(DK_CITIES.includes(c)||scnRule('dkAll'))&&!!CITY[c]&&!!CITY[c].ix&&!S.myIx[c];
+const isDk=c=>(DK_CITIES.includes(c)||false)&&!!CITY[c]&&!!CITY[c].ix&&!S.myIx[c];
 const DK_ADDONS=[['Blackholing Plus™',tr('de_kicks.like_blackholing_but_with_a_plus')],['Route Server Gold',tr('de_kicks.the_same_route_server_in_a')],['Premium Port LEDs',tr('de_kicks.your_port_light_now_blinks_in')],['Strategic Peering Insights',tr('de_kicks.a_monthly_pdf_of_your_own')],['GlobePeer Ready™',tr('de_kicks.makes_your_port_ready_for_a')],['Cloud Exchange Readiness Fee',tr('de_kicks.a_fee_for_being_ready_for')],['Account Manager Lunch Fund',tr('de_kicks.your_account_manager_is_hungry')]];
 const DK_STALL=[tr('de_kicks.your_account_manager_would_love_to'),tr('de_kicks.pricing_is_reviewed_by_the_global'),tr('de_kicks.they_sent_a_14_page_nda'),tr('de_kicks.your_account_manager_is_at_a')];
 // Harmonisation and ended promos raise the personal price, but only up to this multiple of the list price: uncapped, 8-15% a

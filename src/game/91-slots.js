@@ -1,11 +1,11 @@
 /* ================= SAVE SLOTS =================
-   Several networks per browser, one per window. Each network (a slot) is its own key, sot-save-v1:<id>, plain JSON or
-   gzipped exactly like the old single save. A small index (sot-slots) describes them for the title screen, so listing
+   Several networks per browser, one per window. Each network (a slot) is its own key, ww-save-v1:<id>, plain JSON or
+   gzipped. A small index (ww-slots) describes them for the title screen, so listing
    them never reads a save. A write goes to the slot first and to the index after, so the index never points at a save
    that is not there yet; each write carries a sequence number (in the save and in its index entry), and a window never
    writes over a newer one that another window saved. Each tab keeps its slot in sessionStorage: a reload continues it.
-   Only one window plays a slot at a time: a Web Lock where the browser has them, else a heartbeat key, sot-open:<id>. */
-const SLOT_K='sot-save-v1:',SLOT_IX='sot-slots',SLOT_OLD='sot-save-v1',SLOT_HB='sot-open:',SLOT_SS='sot-slot',SLOT_MAIN='main';
+   Only one window plays a slot at a time: a Web Lock where the browser has them, else a heartbeat key, ww-open:<id>. */
+const SLOT_K='ww-save-v1:',SLOT_IX='ww-slots',SLOT_HB='ww-open:',SLOT_SS='ww-slot';
 // txt: the text of each slot's last save that landed, before its stamp.
 const SLOT={sq:{},top:{},txt:{},day:{},big:{},rel:new Set(),no:new Set(),locks:new Map(),gzQ:new Map(),idle:[],wait:null,html:''};
 function slotRid(){try{const a=new Uint32Array(2);crypto.getRandomValues(a);return (a[0].toString(36)+a[1].toString(36)).slice(0,10);}catch(e){return (Date.now().toString(36)+(uidN++).toString(36)).slice(-10);}}
@@ -15,17 +15,17 @@ const lsDel=k=>{try{localStorage.removeItem(k);}catch(e){}};
 const ssGet=k=>{try{return sessionStorage.getItem(k);}catch(e){return null;}};
 const ssSet=(k,v)=>{try{if(v==null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch(e){}};
 const slotOkId=id=>typeof id==='string'&&/^[a-z0-9]{1,24}$/.test(id);
-const slotRaw=id=>slotOkId(id)?lsGet(SLOT_K+id)??(id===SLOT_MAIN?lsGet(SLOT_OLD):null):null;
+const slotRaw=id=>slotOkId(id)?lsGet(SLOT_K+id):null;
 // ---------- the index: read like a save, never trusted ----------
 function slotClean(e){if(!e||typeof e!=='object'||!slotOkId(e.id))return null;
-  return {id:e.id,name:String(e.name==null?'':e.name).slice(0,24),asn:int(e.asn,0,4294967294,0),mode:['normal','sandbox','scenario'].includes(e.mode)?e.mode:'normal',
-    preset:typeof e.preset==='string'&&own(PRESETS,e.preset)?e.preset:'oncall',scn:typeof e.scn==='string'?e.scn.slice(0,60):null,day:int(e.day,0,1e7,0),
+  return {id:e.id,name:String(e.name==null?'':e.name).slice(0,24),asn:int(e.asn,0,4294967294,0),mode:['normal','sandbox'].includes(e.mode)?e.mode:'normal',
+    preset:typeof e.preset==='string'&&own(PRESETS,e.preset)?e.preset:'oncall',day:int(e.day,0,1e7,0),
     tier:['Tier 1','Tier 2','Tier 3'].includes(e.tier)?e.tier:null,cash:num(e.cash,0),at:num(e.at,0),size:int(e.size,0,1e10,0),seq:int(e.seq,0,1e15,0),gz:!!e.gz,
     // A save marked damaged (bv: the game version that could not load it) is tried again by the next version: the fault is
     // usually in the game, and the save itself is fine once it is fixed.
     ...(e.broken&&e.bv===APP_VERSION?{broken:true,bv:e.bv}:{broken:false})};}
-const slotMeta=(s,tier)=>({name:s.name,asn:s.asn,mode:s.mode,preset:s.rules&&s.rules.preset,scn:s.scn&&s.scn.name||null,day:s.day,cash:s.cash,tier});
-function slotKeys(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k===SLOT_OLD)out.old=true;else if(k&&k.startsWith(SLOT_K)&&slotOkId(k.slice(SLOT_K.length)))out.push(k.slice(SLOT_K.length));}}catch(e){}return out;}
+const slotMeta=(s,tier)=>({name:s.name,asn:s.asn,mode:s.mode,preset:s.rules&&s.rules.preset,day:s.day,cash:s.cash,tier});
+function slotKeys(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(SLOT_K)&&slotOkId(k.slice(SLOT_K.length)))out.push(k.slice(SLOT_K.length));}}catch(e){}return out;}
 // An index entry rebuilt from the save itself. A compressed one can only be read in the background: slotFix() fills it in.
 function slotFromKey(id){const raw=slotRaw(id)||'';if(raw.startsWith(GZ))return slotClean({id,gz:true,size:raw.length});
   try{const s=JSON.parse(raw);if(s&&s.v===1&&typeof s.day==='number')return slotClean({id,...slotMeta(s,null),seq:s.sv&&s.sv.seq,at:s.sv&&s.sv.at,size:raw.length});}catch(e){}
@@ -38,7 +38,6 @@ function slotIdx(scan){const raw=lsGet(SLOT_IX);let list=null;
   if(raw!=null)try{const j=JSON.parse(raw);if(j&&Array.isArray(j.slots))list=j.slots.map(slotClean).filter(Boolean);}catch(e){}
   const bad=raw!=null&&!list;if(!list)list=[];{const seen=new Set();list=list.filter(e=>!seen.has(e.id)&&seen.add(e.id));}
   if(scan||bad){const ks=slotKeys(),keys=new Set(ks);let ch=bad;const n=list.length;
-    if(ks.old&&list.some(e=>e.id===SLOT_MAIN))keys.add(SLOT_MAIN);
     list=list.filter(e=>keys.has(e.id));if(list.length!==n)ch=true;
     for(const id of keys)if(!list.some(e=>e.id===id)){list.push(slotFromKey(id));ch=true;}
     if(ch)slotIdxPut(list);if(list.some(e=>e.gz&&!e.name&&!e.broken))slotFix(list);}
@@ -65,7 +64,7 @@ function slotClaim(id,steal,cb,n=4){const once=v=>{try{cb(v);}catch(e){console.e
   if(SLOT.locks.has(id)){slotBeatFor(id);once(true);return;}
   const L=LOCKS();
   if(L){let got=false;
-    L.request('sot-slot:'+id,steal?{steal:true}:{ifAvailable:true},lock=>{if(!lock){if(n>0&&(SLOT.rel.has(id)||!slotBusy(id)))setTimeout(()=>slotClaim(id,steal,cb,n-1),120);else once(false);return;}got=true;SLOT.rel.delete(id);
+    L.request('ww-slot:'+id,steal?{steal:true}:{ifAvailable:true},lock=>{if(!lock){if(n>0&&(SLOT.rel.has(id)||!slotBusy(id)))setTimeout(()=>slotClaim(id,steal,cb,n-1),120);else once(false);return;}got=true;SLOT.rel.delete(id);
       return new Promise(r=>{SLOT.locks.set(id,r);slotBeatFor(id);once(true);});})
      .catch(()=>{SLOT.locks.delete(id);if(got)slotLost(id,'take');});// stolen: another window took over
     return;}
@@ -83,11 +82,7 @@ const slotStamp=(txt,seq)=>txt.slice(0,-1)+',"sv":{"seq":'+seq+',"at":'+Date.now
 function slotWrite(j,data){const id=j.id;if(SLOT.no.has(id))return false;
   const list=slotIdx(),ent=list.find(e=>e.id===id);
   if(ent&&ent.seq>(SLOT.sq[id]||0)){slotLost(id,'newer');return false;}
-  let k=SLOT_K+id;
-  try{localStorage.setItem(k,data);}
-  catch(e){// A migrated save the browser has no room to copy keeps living in the old key, as it always did.
-    if(id!==SLOT_MAIN||lsGet(SLOT_OLD)==null)throw e;localStorage.setItem(SLOT_OLD,data);lsDel(k);k=SLOT_OLD;}
-  if(id===SLOT_MAIN&&k!==SLOT_OLD)lsDel(SLOT_OLD);// the new key has a newer save now: the old one is no longer needed
+  localStorage.setItem(SLOT_K+id,data);
   SLOT.sq[id]=Math.max(SLOT.sq[id]||0,j.seq);SLOT.txt[id]=j.txt;SLOT.day[id]=j.day;
   const e=ent||{id};if(!ent)list.push(e);Object.assign(e,slotClean({...e,...j.meta,tier:j.meta.tier||e.tier,seq:j.seq,at:Date.now(),size:data.length,gz:data.startsWith(GZ),broken:false}));
   slotIdxPut(list);return true;}
@@ -113,30 +108,17 @@ function slotOpen(id,steal,done){if(!slotIdx(true).some(e=>e.id===id)){showTitle
 function slotBroke(id){const l=slotIdx(),e=l.find(x=>x.id===id);if(e){e.broken=true;e.bv=APP_VERSION;slotIdxPut(l);}
   if(UI.slot===id){UI.slot=null;ssSet(SLOT_SS,null);}slotFree(id);
   S=null;R=emptyR();UI.started=false;UI.sel=null;$('dash').hidden=true;$('bankBox').hidden=true;renderAll();showTitle();toast(tr('loop.your_saved_game_could_not_be'),'bad');}
-function slotDrop(id){if(!slotOkId(id))return;SLOT.no.add(id);lsDel(SLOT_K+id);if(id===SLOT_MAIN)lsDel(SLOT_OLD);slotUnbeat(id);
+function slotDrop(id){if(!slotOkId(id))return;SLOT.no.add(id);lsDel(SLOT_K+id);slotUnbeat(id);
   const l=slotIdx();slotIdxPut(l.filter(e=>e.id!==id));if(UI.slot===id){UI.slot=null;ssSet(SLOT_SS,null);}}
 /* Another window took this network over, or saved a newer version of it: this one stops writing and says so calmly. */
 function slotLost(id,why){if(UI.slot!==id)return;SLOT.no.add(id);UI.slot=null;ssSet(SLOT_SS,null);SLOT.gzQ.delete(id);if(why==='gone')slotUnbeat(id);
   const r=SLOT.locks.get(id);SLOT.locks.delete(id);if(r)r();
-  const s=pzOn()?UI.pzKeep:S,name=s?s.name:'';
-  if(pzOn()){UI.pzKeep=null;UI.pzFrom='title';toast(tr('slots.name_moved_to_another_window_toast',{name:esc(name)}),'bad');return;}
+  const s=S,name=s?s.name:'';
   gameClear();if(why==='gone'){showTitle();toast(tr('slots.name_was_deleted_in_another_window',{name:esc(name)}),'bad');}else slotLostModal(id,name,why);}
-// ---------- the legacy single save becomes the first slot ----------
-/* Read old, write new, read it back, then add it to the index. The old key stays as a fallback until the slot's next
-   save lands; if the browser has no room for a copy, the network keeps living in the old key (slotRaw reads it). */
-function slotMigrate(cb){const raw=lsGet(SLOT_OLD);
-  if(raw==null||slotIdx(true).some(e=>e.id===SLOT_MAIN)){cb();return;}
-  const done=s=>{if(s&&s.lost){cb();return;}
-    let ok=false;try{localStorage.setItem(SLOT_K+SLOT_MAIN,raw);ok=localStorage.getItem(SLOT_K+SLOT_MAIN)===raw;}catch(e){}
-    if(!ok)lsDel(SLOT_K+SLOT_MAIN);
-    const l=slotIdx();l.push(slotClean({id:SLOT_MAIN,...(s?slotMeta(s,null):{}),seq:0,at:Date.now(),size:raw.length,gz:raw.startsWith(GZ),broken:!s,bv:APP_VERSION}));slotIdxPut(l);if(!s)UI.bootBroken=true;cb();};
-  if(!raw.startsWith(GZ)){let s=null;try{s=JSON.parse(raw);}catch(e){}done(s&&s.v===1?s:null);return;}
-  if(!gzOk()){done(null);return;}
-  gunzip(raw).then(t=>{UI.gzRaw=raw;UI.gzText=t;let s=null;try{s=JSON.parse(t);}catch(e){}done(s&&s.v===1?s:null);},()=>done(null));}
-/* Before the game boots: migrate, then pick this tab's network. A reload continues the tab's own slot; a new tab with
+/* Before the game boots: pick this tab's network. A reload continues the tab's own slot; a new tab with
    exactly one network continues it as before; with more, the title screen lists them. A compressed save is unpacked
    here, so loadSave() stays synchronous for everything else. */
-function slotBoot(go){slotMigrate(()=>{const list=slotIdx(true),mine=ssGet(SLOT_SS);
+function slotBoot(go){const list=slotIdx(true),mine=ssGet(SLOT_SS);
   let id=list.some(e=>e.id===mine&&!e.broken)?mine:null;if(!id&&mine)ssSet(SLOT_SS,null);
   const auto=!id&&list.length===1&&!list[0].broken&&!slotBusy(list[0].id)?list[0].id:null;
   if(!id&&!auto){go();return;}
@@ -144,9 +126,9 @@ function slotBoot(go){slotMigrate(()=>{const list=slotIdx(true),mine=ssGet(SLOT_
     if(!ok){if(id){ssSet(SLOT_SS,null);UI.bootBusy=id;}go();return;}
     UI.slot=w;const raw=slotRaw(w);
     if(raw&&raw.startsWith(GZ)&&raw!==UI.gzRaw){if(!gzOk()){go();return;}gunzip(raw).then(t=>{UI.gzRaw=raw;UI.gzText=t;go();},e=>{console.error('[tubes] unpacking the save failed',e);go();});}
-    else go();});});}
+    else go();});}
 // ---------- other windows ----------
-const BC=(()=>{try{return typeof BroadcastChannel==='function'?new BroadcastChannel('sot-slots'):null;}catch(e){return null;}})();
+const BC=(()=>{try{return typeof BroadcastChannel==='function'?new BroadcastChannel('ww-slots'):null;}catch(e){return null;}})();
 if(BC)BC.onmessage=({data:m})=>{if(!m||typeof m!=='object'||!slotOkId(m.id))return;
   if(m.t==='focus'&&UI.slot===m.id){try{window.focus();}catch(e){}toast(tr('slots.here_it_is_name',{name:esc(S?S.name:'')}),'goal');}
   // Asked to hand over: save what we have, wait for it to land, then step aside and say so.

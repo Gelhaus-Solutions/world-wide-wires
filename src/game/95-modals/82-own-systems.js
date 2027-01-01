@@ -122,13 +122,13 @@ function sysRecost(s){const R=S.links.filter(l=>l.cs===s.id&&Array.isArray(l.cg)
 // Real optics: your own land trench is a system of one segment and the pairs lit in it are its routes, so its huts
 // (HUT_MO per 100 km) are paid once: n pairs pay a share of 1/n each, one chain in all, however many are lit.
 // Fibers that share a trench since a join of some of its pairs share its huts too (trHuts()).
-function sysAmpMo(day){const out=new Map(),by=new Map(),rw=optRw();let tu=null;const use=()=>tu||(tu=trUse());if(!S.cabsys&&!rw)return out;
-  for(const l of S.links){if(rw&&l.kind==='df'&&l.own&&!l.sub&&!l.cs&&!(l.ready>day)){out.set(l,ampCount(l.km)*HUT_MO*hutX(l)*trHuts(l,use));continue;}
+function sysAmpMo(day){const out=new Map(),by=new Map();let tu=null;const use=()=>tu||(tu=trUse());if(!S.cabsys)return out;
+  for(const l of S.links){
    if(!l.cs||!Array.isArray(l.cg)||l.ready>day)continue;const s=sysGet(l.cs);if(!s)continue;let a=by.get(s);if(!a)by.set(s,a=[]);a.push(l);}
   for(const [s,R] of by)s.segs.forEach((g,i)=>{const on=R.filter(l=>l.cg.includes(i));if(!on.length)return;const w=ampCount(g.km)*AMP_MO/on.length;for(const l of on)out.set(l,(out.get(l)||0)+w);});
   for(const [l,w] of out)out.set(l,Math.round(w));return out;}
 // The amp huts along a route (on a system, every segment's it runs over) and what it pays for them a month.
-function linkAmps(l){const s=sysOf(l);if(!s||!Array.isArray(l.cg)){const x=l.sub?1:hutX(l);return {n:x?ampCount(l.km):0,mo:ampCount(l.km)*(l.own&&!l.sub&&optRw()?HUT_MO*trHuts(l,trUse):AMP_MO)*x};}
+function linkAmps(l){const s=sysOf(l);if(!s||!Array.isArray(l.cg)){const x=l.sub?1:hutX(l);return {n:x?ampCount(l.km):0,mo:ampCount(l.km)*(AMP_MO)*x};}
   const n=l.cg.reduce((k,i)=>k+(s.segs[i]?ampCount(s.segs[i].km):0),0),m=sysAmpMo(Math.max(S.day,l.ready||0)).get(l);return {n,mo:m===undefined?n*AMP_MO:m};}
 // A system with no route left is given up.
 function sysPrune(){if(!S.cabsys)return;for(const k of Object.keys(S.cabsys))if(!S.links.some(l=>l.cs===k)){delete S.cabsys[k];SYS_V++;}}
@@ -189,7 +189,7 @@ function sysGeom(P){const {lands,kinds,design}=P,n=lands.length,an=[],T=[],nodes
 // on it (filled in when it refuses for too many). Two landings and one route price exactly as seaQuote() does.
 // Geopolitics (ownCabWhy() for a plain cable): no landing in a state gateway's country next to another country's, and no
 // US landing on the same glass as a foreign adversary's. Between every pair of landings, or between c and each of them.
-const sysGeoWhy=(xs,c)=>{for(const a of xs)for(const b of c?[c]:xs){if(a===b)continue;const g=geoGateCc(a,b);if(g)return isleWhyAB(a,b)||tr('geopolitics.own_cable_gate',{country:ccName(g)});const f=geoOwnCabWhy(a,b);if(f)return f;}return '';};
+const sysGeoWhy=(xs,c)=>{for(const a of xs)for(const b of c?[c]:xs){if(a===b)continue;const f='';if(f)return f;}return '';};
 function sysQuote(p){const P=sysPlan(p),{lands,routes}=P,n=lands.length,o={plan:P,cost:0,pop:0,days:0,km:0,mo:0,segs:[],bus:[],routes:[],up:{},why:''},no=w=>(o.why=w,o);
   if(!cabOpen())return no(tr('own_cable.your_own_subsea_cable_needs_level',{n:CAB_LV}));
   if(n<2||n>OWNSYS_MAX||new Set(lands).size!==n)return no(tr('own_sys.a_system_has_2_to_n_landings',{n:OWNSYS_MAX}));
@@ -210,7 +210,7 @@ function sysQuote(p){const P=sysPlan(p),{lands,routes}=P,n=lands.length,o={plan:
     return no(tr('own_sys.routes_over_where_want_n_pairs',{where:g.l?tr('cut_where.the_city_branch',{city:e[0]}):tr('cut_where.the_trunk_between_a_and_b',{a:e[0],b:e[1]}),n:use[over],cap:g.cap}));}
   o.up=P.up||up;const D=SEA_DESIGNS[P.design],nBr=G.bus.filter(b=>b.c).length,nSt=G.bus.length-nBr;
   o.cost=Math.round(Math.round((n*OWNCAB_LAND+G.pay*OWNCAB_KM+routes.length*DF_SYS.roadm.cost+nBr*OWNSYS_BU+nSt*OWNSYS_STUB)*hwMul('build'))*D.cost);
-  o.days=Math.round(ownCabDays(G.pay)*D.time)+Math.max(0,...o.routes.map(r=>geoSurveyDays(r.a,r.b)));
+  o.days=Math.round(ownCabDays(G.pay)*D.time)+Math.max(0,...o.routes.map(r=>0));
   for(const k of Object.keys(SUB_UPGRADES))if(o.up[k]){for(const r of o.routes)o.cost+=subUpgradeCost({km:r.km},k);o.days+=leadDays(SUB_UPGRADES[k].days);}
   for(const r of o.routes)o.cost+=sysPairFee(r.n);
   o.pop=lands.reduce((c,x)=>c+(S.pops[x]?0:popCost(x)),0);

@@ -86,44 +86,6 @@ test('the Utilities sheet lists every undersized box first, then upgrades exactl
 });
 })();
 
-// ─── gangnam ───────────────────────────────────────────────────────────────────────────────────────────────────────
-(() => {
-// Gangnam Style Peering: sender pays, turned up by the scenario rule `sender` (and only there).
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { load } = require('./harness');
-const { lit } = require('../scripts/lib/js-literal');
-
-const start = (ev) => ev(`beginGame('T','icn',{scn:SCN.find(x=>x.id==='gangnam')});if(UI.pendGame)ACT.pitchSkip();closeModal();S.cash=1e8`);
-const seoul = "ACT.launchBB({city:'icn'});ACT.buyTransit({city:'icn',net:'cog',tier:1});compute();for(let i=0;i<20;i++)dayTick();compute()";
-
-test('sender pays: fee on Seoul transit, incumbents only over a paid PNI, cheap broadband', () => {
-  const { ev, errors } = load();
-  start(ev);
-  ev(seoul);
-  assert.ok(ev("scnRule('sender')"));
-  assert.equal(ev("R.reachable.ktt||R.reachable.skb||R.reachable.lgu"), false, 'transit does not carry the incumbents');
-  assert.ok(ev('R.reach') < 0.99);
-  const t = JSON.parse(ev("(()=>{const t=S.transit[0],q=R.p95[t.id];return JSON.stringify({fee:krFee(t,q),q,mo:transitMo(t,q)})})()"));
-  assert.ok(t.q > 0 && t.fee === Math.round(t.q * ev('KR_FEE')), 'a sender-pays fee per Gbps of transit');
-  assert.ok(ev("Math.abs(R.rev.eyeballs-R.cityEye.icn*sfOf(R,'icn')*EYE_RATE*KR_ARPU)<1"));
-  ev("ACT.pni({city:'icn',net:'ktt',tier:0});closeModal();for(let i=0;i<90&&!S.pni.every(pniOn);i++)dayTick();compute()");
-  assert.ok(ev('R.reachable.ktt') && ev('R.reach') >= 0.99, 'a paid PNI with Kay-Tea brings the reach');
-  assert.match(ev('scnCard()'), /Seoul served well/);
-  assert.match(ev('scnCard()'), /Monthly profit/);
-  assert.deepEqual(errors, []);
-});
-
-test('an older Gangnam save picks up the sender-pays rule', () => {
-  const { ev, errors } = load();
-  start(ev);
-  const s = ev("(()=>{const o=JSON.parse(JSON.stringify(S));o.scn.rules={};return JSON.stringify(o);})()");
-  ev(`S=migrate(JSON.parse(${lit(s)}))`);
-  assert.ok(ev("S.scn.rules.sender===true"));
-  assert.deepEqual(errors, []);
-});
-})();
-
 // ─── ix-rename ─────────────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 const test = require('node:test');
@@ -157,25 +119,6 @@ const js = (ev, x) => JSON.parse(ev(`JSON.stringify(${x})`));
 function start(ev) {
   ev("ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})");
 }
-
-test('a rival exchange can be founded next to the incumbent, and only where it should be', () => {
-  const { ev, errors } = load();
-  start(ev);
-  ev("S.ixp.fra=0;S.peers['drz@fra']=true;compute()");
-  assert.equal(ev("foundIxWhy('ams')"), ev("tr('action_helpers.you_have_no_pop_in_city_build',{city:CITY.ams.name})"), 'needs a POP');
-  ev("window.__c=S.cash;ACT.foundIx({city:'fra'});compute()");
-  assert.equal(ev("__c-S.cash"), ev('RIVIX_COST'));
-  assert.deepEqual(js(ev, "[S.ixp.fra,S.ixp['fra~you'],!!S.peers['drz@fra'],ixName('fra')===CITY.fra.ix]"), [0, 2, true, true], 'the incumbent port stays');
-  assert.deepEqual(js(ev, "ixIdsIn('fra').slice(-1)"), ['fra~you']);
-  assert.match(ev("peerTabHtml('fra')"), /data-act="myIxUp"/, 'its panel shows the fabric');
-  ev("window.__c=S.cash;ACT.foundIx({city:'fra'})");
-  assert.equal(ev('__c-S.cash'), 0, 'one exchange of yours per city');
-  assert.ok(ev("foundIxWhy('fra').length>0"));
-  ev("S.rules=Object.assign({},S.rules,{mods:['outcast']});ACT.buildPop({city:'ber'})");
-  assert.ok(ev("modeOn('outcast')"));
-  assert.equal(ev("foundIxWhy('ber')"), ev("tr('action_helpers.outcast_ix_owns_city',{city:CITY.ber.name,ix:esc(CITY.ber.ix)})"));
-  assert.deepEqual(errors, []);
-});
 
 test('a rival exchange gains members more slowly than one in a city without an exchange', () => {
   const { ev, errors } = load();
@@ -346,8 +289,7 @@ test('a peer at a rival exchange can de-peer you without stopping the game', () 
 // ─── peering-manager ───────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 // The peering manager in Utilities (55-peering-manager.js): every network you peer with or could, the most traffic over
-// transit first, what you have with each, where it would say yes, and the exchanges worth joining. With Multimode on,
-// players are rows too, their deals a tap away.
+// transit first, what you have with each, where it would say yes, and the exchanges worth joining.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');

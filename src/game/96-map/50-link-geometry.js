@@ -65,21 +65,20 @@ function drawCables(ks){const G=glOn(),z=cam.z,selC=UI.drag&&UI.drag.mode==='lin
     if(!hot){const a=sp[0],z=sp[sp.length-1];let L=Math.hypot(z[0]-a[0],z[1]-a[1]);if(L<w*0.8)for(const q of sp)L=Math.max(L,Math.hypot(q[0]-a[0],q[1]-a[1]));if(L<w*0.8)return false;
       for(let cx=c0;cx<=c1;cx++)for(let cy=r0;cy<=r1;cy++){const o=LG.get(cx*8192+cy);if(o)for(const q of o)if(b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])return false;}}
     for(let cx=c0;cx<=c1;cx++)for(let cy=r0;cy<=r1;cy++){const k=cx*8192+cy;let o=LG.get(k);if(!o)LG.set(k,o=[]);o.push(b);}return true;};
-  const ar=arOn();for(const cl of CAB_LINES){const C=CAB[cl.cid],hot=cabHot(cl.pr,selC)||cabSelHot(cl,sc),lh=!!cl.lp&&(hot||cabHot(cl.lp,selC));if(!hot&&!lh&&(cached||G)&&z<1.7)continue;if(ar&&!hot&&!cl.pr.some(p=>arKind(p[0])&&arKind(p[1])))continue;const col=cableCol(C);
+  for(const cl of CAB_LINES){const C=CAB[cl.cid],hot=cabHot(cl.pr,selC)||cabSelHot(cl,sc),lh=!!cl.lp&&(hot||cabHot(cl.lp,selC));if(!hot&&!lh&&(cached||G)&&z<1.7)continue;const col=cableCol(C);
     for(const k of ks){const sp=cl.pts.map(p=>toS(p[0],p[1],k));let mn=Infinity,mx=-Infinity;for(const q of sp){if(q[0]<mn)mn=q[0];if(q[0]>mx)mx=q[0];}if(mx<-20||mn>CW+20)continue;
       if(!G&&(hot||!cached)){ctx.globalAlpha=hot?0.95:0.4;ctx.strokeStyle=col;ctx.lineWidth=hot?3:1.6;ctx.lineJoin='round';ctx.setLineDash(C.age==='old'?[6,5]:[]);ctx.beginPath();ctx.moveTo(sp[0][0],sp[0][1]);for(let i=1;i<sp.length;i++)ctx.lineTo(sp[i][0],sp[i][1]);ctx.stroke();ctx.setLineDash([]);}
-      if(cl.lp&&(lh||(z>=1.7&&!ar))&&lbOk(sp[Math.floor(sp.length/2)][0],sp[Math.floor(sp.length/2)][1]-8,labW(C.name),sp,lh)){const m=sp[Math.floor(sp.length/2)];ctx.globalAlpha=lh?1:0.75;textStamp(C.name,ctx.font,10,labW(C.name),col,'rgba(255,255,255,.85)',3,m[0],m[1]-8);}
+      if(cl.lp&&(lh||(z>=1.7))&&lbOk(sp[Math.floor(sp.length/2)][0],sp[Math.floor(sp.length/2)][1]-8,labW(C.name),sp,lh)){const m=sp[Math.floor(sp.length/2)];ctx.globalAlpha=lh?1:0.75;textStamp(C.name,ctx.font,10,labW(C.name),col,'rgba(255,255,255,.85)',3,m[0],m[1]-8);}
       ctx.globalAlpha=1;}}
   // Branching units: a small plain diamond where a branch leaves the trunk, only close in (one path for all of them).
-  if(z>=BU_Z&&!ar){ctx.beginPath();let n=0;for(const u of BUS)for(const k of ks){const q=toS(u.x,u.y,k);if(q[0]<-6||q[0]>CW+6||q[1]<-6||q[1]>CH+6)continue;
+  if(z>=BU_Z){ctx.beginPath();let n=0;for(const u of BUS)for(const k of ks){const q=toS(u.x,u.y,k);if(q[0]<-6||q[0]>CW+6||q[1]<-6||q[1]>CH+6)continue;
       buPath(ctx,q,4);n++;}
     if(n){ctx.globalAlpha=0.9;ctx.fillStyle='#fff';ctx.strokeStyle='#1E2640';ctx.lineWidth=1.2;ctx.fill();ctx.stroke();ctx.globalAlpha=1;}}
   if(sc){ctx.beginPath();let n=0;for(const u of sc.bus)for(const k of ks){const q=toS(u.x,u.y,k);if(q[0]<-8||q[0]>CW+8||q[1]<-8||q[1]>CH+8)continue;buPath(ctx,q,6);n++;}
     if(n){ctx.globalAlpha=1;ctx.fillStyle=cableCol(CAB[sc.cid]);ctx.strokeStyle='#1E2640';ctx.lineWidth=1.5;ctx.fill();ctx.stroke();}}}
 function bezGeom(l,at){const A=CITY[l.a],B=CITY[l.b];const i=at!==undefined?at:lineIdx(l);const key=l.id+'|b'+i;const hit=GEO.get(key);if(hit)return hit;
   const bx=A.x+wrapDx(A.x,B.x),by=B.y;const dx=bx-A.x,dy=by-A.y,len=Math.hypot(dx,dy)||1;let nx=-dy/len,ny=dx/len;if(ny>0){nx=-nx;ny=-ny;}
-  // Puzzles bow diverse paths well apart, so two routes never read as one.
-  const wide=!!S&&pzOn(),base=Math.max(4,Math.min(len*0.1,90)),step=wide?Math.min(30,len*.14):Math.min(16,len*.06),off0=i<=0?base:(i%2?-1:1)*(base*(i%2?(wide?0.9:0.2):1)+Math.ceil(i/2)*step);
+  const base=Math.max(4,Math.min(len*0.1,90)),step=Math.min(16,len*.06),off0=i<=0?base:(i%2?-1:1)*(base*(i%2?0.2:1)+Math.ceil(i/2)*step);
   const mx=(A.x+bx)/2,my=(A.y+by)/2;
   const sg=Math.sign(off0)||1,mag=Math.abs(off0);
   // Bend around cities in the way, but gently: short links need less room, no curve bows out more than about a
@@ -98,6 +97,4 @@ function bezGeom(l,at){const A=CITY[l.a],B=CITY[l.b];const i=at!==undefined?at:l
   const g={ax:A.x,ay:A.y,bx,by,cx:best[0],cy:best[1],len};GEO.set(key,g);return g;}
 const qpt=(g,t)=>[(1-t)*(1-t)*g.ax+2*(1-t)*t*g.cx+t*t*g.bx,(1-t)*(1-t)*g.ay+2*(1-t)*t*g.cy+t*t*g.by];
 const utilCol=u=>u<=0.001?'#AFC0D6':u<0.65?'#22C47A':u<0.9?'#FFAA1F':'#FF4D5E';
-// How many separate paths (trenches or cables) join this tube's two cities.
-const arPaths=l=>new Set(pairLinks(l.a,l.b).map(gKey)).size;
 const AR_PILLS=[]; // filled while the links are drawn, painted after the cities

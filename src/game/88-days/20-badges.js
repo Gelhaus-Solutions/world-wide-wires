@@ -31,9 +31,6 @@ const BADGES=[
  {id:'t1',i:'👑',t:tr('common.tier_1'),d:tr('badges.go_transit_free'),r:'e',ok:()=>!!S.won},
  {id:'sol',i:'⚡',t:tr('specialist.speed_of_light'),d:tr('specialist.win_as_a_low_latency_boutique'),r:'e',ok:()=>!!S.solWon},
  {id:'baron',i:'🌊',t:tr('broker.glass_baron'),d:tr('broker.win_as_a_cable_broker'),r:'e',ok:()=>!!S.baronWon},
- // The Hyperscaler (38-hyper-win.js): Tier 1 is a side achievement, Cloud Nine the win.
- {id:'hs_t1',i:'🙅',t:tr('hyper_win.badge_t1'),d:tr('hyper_win.badge_t1_d'),r:'e',ok:()=>!!S.hs&&S.hs.t1>0},
- {id:'cloud9',i:'☁️',t:tr('hyper_win.cloud_nine'),d:tr('hyper_win.badge_c9_d'),r:'e',ok:()=>!!S.hs&&S.hs.won>0},
  {id:'seat',i:'🚢',t:tr('specialist.part_owner_of_the_sea'),d:tr('specialist.take_a_seat_on_a_consortium'),r:'r',ok:()=>S.links.some(l=>l.seat)},
  {id:'bait',i:'🎣',t:tr('common.shark_bait'),d:tr('badges.get_bitten_by_sharks_3_times'),r:'l',ok:()=>(st().sharks||0)>=3},
  {id:'nines',i:'💎',t:tr('common.five_nines'),d:tr('badges.serve_99_5_of_demand_every'),r:'l',ok:()=>(st().clean||0)>=365},
@@ -74,8 +71,6 @@ const BADGES=[
  {id:'lv32',i:'🚇',t:tr('trials.lv32'),d:tr('trials.badge_d',{n:32}),r:'l',ok:()=>(S.lvl||1)>=32},
  {id:'gigawatt',i:'⚛️',t:tr('common.gigawatt_landlord'),d:tr('badges.hold_an_ai_wan_a_training'),r:'l',ok:()=>['aiwan','mtrain','ingest','pairs'].every(t=>S.biz.some(b=>b.type===t))},
  {id:'blitz',i:'🚀',t:tr('common.blitz'),d:tr('badges.reach_tier_1_within_two_years'),r:'l',ok:()=>!!S.won&&S.day<=730},
- {id:'diplomat',i:'🕊️',t:tr('badges.diplomatic_immunity'),d:tr('badges.diplomatic_immunity_d'),r:'e',ok:()=>!!S.won&&modeOn('geopolitics')},
- {id:'master',i:'🥇',t:tr('badges.master_of_the_internet'),d:tr('badges.master_of_the_internet_d'),r:'l',ok:()=>!!S.won&&S.home==='syd'&&['autarky','lifeline','outcast','perseverance'].every(modeOn)},
  {id:'tera',i:'📶',t:tr('badges.terabit_club'),d:tr('badges.serve_1_tbps'),r:'c',ok:()=>R.served>=1000},
  {id:'tera10',i:'🚄',t:tr('badges.ten_terabits'),d:tr('badges.serve_10_tbps'),r:'r',ok:()=>R.served>=10000},
  {id:'peta',i:'🌌',t:tr('common.hundred_terabits'),d:tr('badges.serve_100_tbps'),r:'e',ok:()=>R.served>=100000},
@@ -91,10 +86,6 @@ const BADGES=[
  {id:'circuit',i:'✈️',t:tr('common.conference_circuit'),d:tr('badges.attend_six_conferences_in_one_game'),r:'l',ok:()=>(st().confs||0)>=6},
  {id:'kiddie',i:'💻',t:tr('common.script_kiddie'),d:tr('badges.deploy_a_routescript_that_cuts_your'),r:'r',ok:()=>!!st().kiddie},
  {id:'fat',i:'🫠',t:tr('common.fat_finger'),d:tr('badges.deploy_a_routescript_that_takes_down'),r:'r',ok:()=>!!st().fat},
- {id:'scen1',i:'🎯',t:tr('common.scenario_solver'),d:tr('badges.complete_any_scenario'),r:'r',ok:()=>!!(S.scn&&S.scn.done&&S.scn.id!=='weekly')},
- {id:'weekly',i:'📅',t:tr('common.weekly_regular'),d:tr('badges.finish_a_weekly_challenge'),r:'r',ok:()=>!!(S.scn&&S.scn.done&&S.scn.id==='weekly')},
- {id:'scen3',i:'🏅',t:tr('common.scenario_specialist'),d:tr('badges.complete_three_different_scenarios'),r:'e',ok:()=>!!(S.scn&&S.scn.done&&S.scn.id!=='weekly')&&Object.keys(scnHof()).filter(k=>k!=='weekly').length>=3},
- {id:'scenall',i:'🏆',t:tr('common.scenario_grandmaster'),d:tr('badges.complete_every_scenario'),r:'l',ok:()=>!!(S.scn&&S.scn.done&&S.scn.id!=='weekly')&&SCN.every(x=>scnHof()[x.id])},
  {id:'elephant',i:'🐘',t:tr('badges.i_survived_the_elephant'),d:tr('badges.live_through_the_day_half_the'),r:'l',secret:true,ok:()=>!!S.phpDone&&!(S.ev.php>S.day)},
  {id:'vigil',i:'⚖️',t:tr('common.vigilante'),d:tr('badges.fire_the_hackback_3000tm_and_flatten'),r:'e',secret:true,ok:()=>(st().vigilante||0)>=1},
  {id:'nullroute',i:'💥',t:tr('common.splash_damage'),d:tr('badges.blackhole_one_of_your_own_cities'),r:'r',ok:()=>(st().rtbh||0)>=1},
@@ -108,9 +99,6 @@ const BADGES=[
  {id:'bleed',i:'🩸',t:tr('core.bleeding_edge'),d:tr('core.run_an_srv6_backbone'),r:'r',ok:()=>coreOn()&&S.core.run>=4},
  {id:'mono',i:'🏪',t:tr('core.single_vendor_shop'),d:tr('core.run_sr_mpls_or_srv6_on'),r:'e',ok:()=>coreOn()&&S.core.run>=3&&Object.keys(S.pops).length>=8&&!coreOut().length&&coreVendors().size===1},
  {id:'zoo',i:'🦓',t:tr('core.vendor_zoo'),d:tr('core.run_an_mpls_backbone_with_4'),r:'r',ok:()=>coreOn()&&S.core.run>=1&&coreVendors().size>=4},
- {id:'billion',i:'🔥',t:tr('pie.b_billion'),d:tr('pie.b_billion_d'),r:'e',ok:()=>!!S.pie&&S.pie.book.spent>=1e9},
- {id:'baked',i:'🥧',t:tr('pie.b_baked'),d:tr('pie.b_baked_d'),r:'l',ok:()=>!!S.pie&&Object.keys(CRUSTS).some(id=>pieCov(id)>=1)},
- {id:'tour',i:'🎙️',t:tr('pie.b_tour'),d:tr('pie.b_tour_d'),r:'r',ok:()=>!!(st().pieTour)},
  {id:'zero',i:'🕳️',t:tr('badges.zero_peers_given'),d:tr('badges.reach_tier_2_with_every_single'),r:'l',secret:true,ok:()=>isTier2()&&!Object.keys(S.peers).length&&!S.pni.length},
 ];
 /* Badge variants by ruleset (2.0): On-call earns the standard badge, Change Freeze a frosted one and BGP at 3 a.m. a
@@ -123,7 +111,7 @@ const rulePre=()=>(typeof rulePreset==='function'?rulePreset():(S&&S.rules&&S.ru
 // Best Effort earns the gentlest variant, Freeze-dried.
 function badgeVar(){if(!S||S.mode==='sandbox')return null;const p=rulePre();return p==='sandbox'||p==='puzzle'?null:p==='soft'?'freeze':own(BVAR,p)?p:'oncall';}
 // The hall of fame is this device's localStorage, so it is checked like a save: unknown variants count as standard.
-function hof(){let h;try{h=JSON.parse(localStorage.getItem('sot-badges')||'{}');}catch(e){h=null;}if(!h||typeof h!=='object'||Array.isArray(h))return {};
+function hof(){let h;try{h=JSON.parse(localStorage.getItem('ww-badges')||'{}');}catch(e){h=null;}if(!h||typeof h!=='object'||Array.isArray(h))return {};
   for(const k of Object.keys(h)){const x=h[k];if(!x||typeof x!=='object'){delete h[k];continue;}const vs=x.vs&&typeof x.vs==='object'&&!Array.isArray(x.vs)?x.vs:{};
     x.vs={};for(const v of BVAR_IDS)if(typeof vs[v]==='string')x.vs[v]=vs[v];if(!Object.keys(x.vs).length)x.vs.oncall=typeof x.d==='string'?x.d:'';
     x.v=BVAR_IDS.filter(v=>x.vs[v]!==undefined).pop();}
@@ -133,8 +121,8 @@ function checkBadges(){S.ach=S.ach||{};S.achP=S.achP||{};const v=badgeVar();if(!
     if(!ok)continue;if(!had)S.ach[b.id]=S.day;S.achP[b.id]=v;const R0=RARITY[b.r];
     // "Upgraded" is about this device's collection: the hall of fame already held the badge, only in a lower variant.
     if(!h)h=hof();const today=new Date().toISOString().slice(0,10),up=!!h[b.id]&&bvar(h[b.id].v).lv<V.lv,x=h[b.id]||(h[b.id]={d:today,n:S.name,vs:{}});if(x.vs[v]===undefined)x.vs[v]=today;if(bvar(x.v).lv<V.lv||!x.v)x.v=v;
-    {const te=toast(`<b>${b.i} ${up?tr('badges.badge_upgraded_name',{name:esc(b.t)}):tr('badges.badge_unlocked_name',{name:esc(b.t)})}</b><br><span style="color:${R0.col};font-weight:900">${R0.n}</span>${v==='oncall'?'':` · <span class="bvt v-${v}">${V.i} ${tr(V.n)}</span>`} · ${esc(b.d)}`,'goal',[],{a:'badges'});if(te&&!te.classList.contains('btoast')){te.classList.add('btoast');te.dataset.act='badgesOpen';te.setAttribute('role','button');}}sfx('coin');track('badge_'+b.id+(v==='oncall'?'':'_'+v));}
-  if(h)try{localStorage.setItem('sot-badges',JSON.stringify(h));}catch(e){}}
+    {const te=toast(`<b>${b.i} ${up?tr('badges.badge_upgraded_name',{name:esc(b.t)}):tr('badges.badge_unlocked_name',{name:esc(b.t)})}</b><br><span style="color:${R0.col};font-weight:900">${R0.n}</span>${v==='oncall'?'':` · <span class="bvt v-${v}">${V.i} ${tr(V.n)}</span>`} · ${esc(b.d)}`,'goal',[],{a:'badges'});if(te&&!te.classList.contains('btoast')){te.classList.add('btoast');te.dataset.act='badgesOpen';te.setAttribute('role','button');}}sfx('coin');}
+  if(h)try{localStorage.setItem('ww-badges',JSON.stringify(h));}catch(e){}}
 // How many badges this device has ever earned in each variant: the collection.
 function badgeShelf(h){const o={freeze:0,oncall:0,bgp:0};for(const b of BADGES){const x=h[b.id];if(x)for(const v of BVAR_IDS)if(x.vs[v]!==undefined)o[v]++;}return o;}
 function badgeGrid(){const open=leftFolded('badges'),h=hof(),got=BADGES.filter(b=>S.ach&&S.ach[b.id]!==undefined).length,sh=badgeShelf(h),V=badgeVar();
@@ -146,11 +134,9 @@ function badgeGrid(){const open=leftFolded('badges'),h=hof(),got=BADGES.filter(b
 function checkGoals(){checkBadges();
   for(const g of goals()){if(S.done[g.id]!==undefined)continue;let ok=false;try{ok=g.ok();}catch(e){}
     if(ok){S.done[g.id]=S.day;if(g.r&&S.mode!=='sandbox'){S.cash+=g.r;}
-      toast(`<b>${tr('badges.goal_complete_name',{name:esc(g.t)})}</b>${g.r?`<br>${tr('badges.reward_amt',{amt:fmt$(g.r)})}`:''}`,'goal',[],{a:'tab',v:'goals'});sfx('coin');
-      // Glass Baron is the broker's win; S.won stays Tier 1, which a broker can still become.
-      track('goal_'+g.id);if(g.baron){if(!S.baronWon){S.baronWon=S.day||1;track('win_baron');checkBadges();showBaronWin();}}else if(g.cloud9)hsWin();else if(g.win&&!S.won)t1Win();}}
+      toast(`<b>${tr('badges.goal_complete_name',{name:esc(g.t)})}</b>${g.r?`<br>${tr('badges.reward_amt',{amt:fmt$(g.r)})}`:''}`,'goal',[],{a:'tab',v:'goals'});sfx('coin');if(g.baron){if(!S.baronWon){S.baronWon=S.day||1;checkBadges();showBaronWin();}}else if(g.cloud9){}else if(g.win&&!S.won)t1Win();}}
   // The broker's ladder has no Tier 1 goal: going transit-free and peering with every Tier 1 wins it all the same (#420).
-  if(broker()&&!S.won&&(txOn()||!S.transit.length)&&isTier1())t1Win();// Wholesale: the held state alone (49-transit-policy.js)
+  if(broker()&&!S.won&&(!S.transit.length)&&isTier1())t1Win();
 }
-function t1Win(){S.won=true;track('win_tier1');pieUnlock();checkBadges();showWin();}
+function t1Win(){S.won=true;checkBadges();showWin();}
 

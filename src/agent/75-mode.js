@@ -5,7 +5,7 @@
    that holds while no tool is connected; or the agent's clock, which stands still until the agent asks for days.
    The game itself knows none of this: it calls HOOKS (50-state.js), which this file fills in, and reads
    UI.clockLocked. Settings of its own, in their own storage key, so the game's preferences stay as they are. */
-const API_AGENT_MS=[0,30000,60000,120000,300000],API_AGENT_KEY='sot-agent';
+const API_AGENT_MS=[0,30000,60000,120000,300000],API_AGENT_KEY='ww-agent';
 const API_AGENT_PREFS=(()=>{let j={};try{j=JSON.parse(localStorage.getItem(API_AGENT_KEY)||'{}')||{};}catch(e){}
   return {on:j.on===true,ms:API_AGENT_MS.includes(j.ms)?j.ms:60000};})();
 /* Only where a relay can be: plain http (an https page cannot open ws://) to an address, never a DNS name, which the

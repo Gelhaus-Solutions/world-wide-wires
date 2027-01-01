@@ -8,11 +8,11 @@ const popMo=c=>Math.round(POP_MO*colo(c));
 function regionMult(c){const C=CITY[c];if(!C||C.cn)return 1;if(C.kr)return KR_TRANSIT;if(C.au)return AU_TRANSIT;if(C.ph)return PH_TRANSIT;if(C.tape)return 1.5;const base=C.reg==='AS'?2.5:C.reg==='AF'?2:C.reg==='OC'?1.8:C.reg==='SA'?1.6:1;return Math.round(base*txComp(c)*10)/10;}
 // A network's own markup on top of that, where it is far from home (Glowball Sakura Lager in Asia and New Zealand).
 // What a home pays, against the usual bill.
-const arpuOf=c=>(CITY[c].arpu||(CITY[c].kr&&scnRule('sender')?KR_ARPU:1))*(realEco()&&!CITY[c].kr?ECO_ARPU:1);
+const arpuOf=c=>(CITY[c].arpu||(1))*(1);
 const netMult=(n,c)=>regionMult(c)*((n&&n.far&&CITY[c]&&n.far[CITY[c].reg])||1);
 // Pairs nobody sells a circuit between, whoever builds it: two cities, or two countries (codes in capitals).
 const NO_TALK=[['kyv','mos',N_('link_modal.nobody_sells_capacity_between_kyiv')],['KP','KR',N_('link_modal.no_circuit_crosses_between_north_and')]];
-const noTalk=(a,b)=>{const A=[a,CITY[a].cc],B=[b,CITY[b].cc],t=NO_TALK.find(([x,y])=>A.includes(x)&&B.includes(y)||A.includes(y)&&B.includes(x));return t?t[2]:geoNoTalk(a,b);};
+const noTalk=(a,b)=>{const A=[a,CITY[a].cc],B=[b,CITY[b].cc],t=NO_TALK.find(([x,y])=>A.includes(x)&&B.includes(y)||A.includes(y)&&B.includes(x));return t?t[2]:'';};
 const uaePair=(a,b)=>!!CITY[a].uae&&!!CITY[b].uae;
 const rainPair=(a,b)=>!!(CITY[a].rain||CITY[b].rain);
 // Every city has a country (cc), but the border toll is Africa's: elsewhere a wave crosses borders at the plain price.
@@ -21,8 +21,6 @@ const borderPair=(a,b)=>CITY[a].reg==='AF'&&CITY[b].reg==='AF'&&CITY[a].cc!==CIT
 // fiber costs a little more again because the incumbents own it.
 const NULLARBOR=1.7,nullPair=(a,b)=>!!CITY[a].au&&!!CITY[b].au&&(a==='per')!==(b==='per');
 const andesPair=(a,b)=>!!CITY[a].andes&&!!CITY[b].andes&&CITY[a].andes!==CITY[b].andes;
-// A pair an anchor-prone cable serves (the Baltic): the map calls it overland, but the fibre lies on the seabed (Anchors Away).
-let ANCHOR_P=null;const anchorPair=l=>(ANCHOR_P||(ANCHOR_P=new Set(CABLE_PAIRS.filter(p=>CAB[p.cid]&&CAB[p.cid].anchor).map(p=>edgeKey(p))))).has(edgeKey(l));
 /* Overland between continents (Europe to the Middle East and Asia) crosses borders and carriers, each taking a cut (#40):
    it is stitched (12-land-routes.js), priced at least like the subsea route, never sold past STITCH_KM, and DIY is
    out, except inside one country (Moscow–Vladivostok, Istanbul–Ankara). */
@@ -48,8 +46,8 @@ function marketNote(a,b,sub){const k=waveMarket(a,b,sub),ra=CITY[a].reg,rb=CITY[
 function waveRoute(a,b,mult,border){const cabs=cablesOk(a,b),sub=isSub(a,b);let via=UI.via;
   if(!cabs.find(c=>c.cid===via))via=sub?(cabs[0]?cabs[0].cid:null):(via==='land'||!via?'land':'land');
   if(!via)return null;const bf=border?3*(UI.cnPrem&&(a==='hkg'||b==='hkg')?1.6:1):1;
-  if(via==='land'){const km=landKm(a,b),wm=mult*landMult(a,b)*geoMult(a,b)*waveMarket(a,b,false).m*(realEco()?ECO_WAVE:1);return {via,cabs,cab:null,km,sub:false,wm:stitched(a,b)?Math.max(wm,mult*stitchX(a,b,km,bf)):wm};}
-  const c=cabs.find(x=>x.cid===via);return {via,cabs,cab:via,km:c.km,sub:true,wm:bf*CAB[via].price*geoMult(a,b)*waveMarket(a,b,true).m};}
+  if(via==='land'){const km=landKm(a,b),wm=mult*landMult(a,b)*1*waveMarket(a,b,false).m*(1);return {via,cabs,cab:null,km,sub:false,wm:stitched(a,b)?Math.max(wm,mult*stitchX(a,b,km,bf)):wm};}
+  const c=cabs.find(x=>x.cid===via);return {via,cabs,cab:via,km:c.km,sub:true,wm:bf*CAB[via].price*1*waveMarket(a,b,true).m};}
 // How many branching units a wave on cable cid between a and b passes (0 on a flat cable).
 const cabBuN=(cid,a,b)=>{const C=CAB[cid],p=C.segs&&C.bu?cablePair(cid,a,b):null;if(!p||!p.segs)return 0;const u=new Set();
   for(const i of p.segs){const g=CSEG.get('cab:'+cid+':'+i);if(g)for(const e of [g.a,g.b])if(C.bu[e])u.add(e);}return u.size;};
@@ -92,7 +90,7 @@ function latPairs(f,g){const G=latGraph(g),o=[];for(let i=0;i<f.length-1;i++){co
 // Built from the map alone, so it is worked out once per city. Under Geopolitics a frozen border closes the cable
 // between too (#557): the floors of one kind of game are not the other's, so a change of game starts them afresh.
 const LATF=new Map();let LATK=null,LATF_GEO=false;
-const latGeoSync=()=>{if(LATF_GEO!==geoOn()){LATF_GEO=geoOn();LATF.clear();LATW=null;LATK=null;}};
+const latGeoSync=()=>{if(LATF_GEO!==false){LATF_GEO=false;LATF.clear();LATW=null;LATK=null;}};
 function latFloor(a,b){latGeoSync();let D=LATF.get(a);if(!D){if(LATW&&LATW.a===a){for(;;){const s=LATW.g.next();if(s.done){D=s.value;break;}}LATW=null;}else D=latFloor0(a);LATF.set(a,D);}return D[CIDX[b]];}
 function latFloor0(a){const g=latFloorRun(a);for(;;){const s=g.next();if(s.done)return s.value;}}
 /* Each city's floor follows from the catalog alone, and costs a few milliseconds: idle frames work them out ahead, a
@@ -104,7 +102,7 @@ function latWarm(ms){if(!S||!S.pops)return;latGeoSync();const t=performance.now(
 // The cable hops: each pair a cable lands at both ends, at the fastest one's km (×0.9 at most), by city index as in
 // landGraph(). A frozen border closes them too.
 function latCables(){if(LATK)return LATK;const n=CITIES.length,best=new Map(),deg=new Int32Array(n);
-  for(const c of CABLE_PAIRS){const u=CIDX[c.a],v=CIDX[c.b],k=pairK(u,v),w=c.km*Math.min(0.9,CAB[c.cid].lat||1);if(u!==v&&!geoNoTalk(c.a,c.b)&&!(best.get(k)<=w))best.set(k,w);}
+  for(const c of CABLE_PAIRS){const u=CIDX[c.a],v=CIDX[c.b],k=pairK(u,v),w=c.km*Math.min(0.9,CAB[c.cid].lat||1);if(u!==v&&!(best.get(k)<=w))best.set(k,w);}
   for(const k of best.keys()){deg[Math.floor(k/n)]++;deg[k%n]++;}
   const off=new Int32Array(n+1);for(let i=0;i<n;i++)off[i+1]=off[i]+deg[i];const at=off.slice(0,n),nb=new Int32Array(off[n]),w=new Float64Array(off[n]);
   for(const [k,x] of best){const u=Math.floor(k/n),v=k%n;nb[at[u]]=v;w[at[u]++]=x;nb[at[v]]=u;w[at[v]++]=x;}

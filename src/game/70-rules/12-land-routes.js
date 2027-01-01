@@ -85,8 +85,8 @@ function* landGraphRun(){const n=CITIES.length,kind=new Map(),gi=new Int32Array(
   for(let i=0;i<n;i++){const J=up[2*i],K=up[2*i+1];for(let t=0;t<J.length;t++){const j=J[t];nb[at[i]]=j;km[at[i]++]=K[t];nb[at[j]]=i;km[at[j]++]=K[t];}}
   return {off,nb,km};}
 // One step of building it; true once it is built for this kind of game.
-function landStep(){const geo=geoOn();if(LANDG&&LANDG.geo===geo)return true;if(!LANDGW||LANDGW.geo!==geo)LANDGW={geo,g:landGraphRun()};
-  const s=LANDGW.g.next();if(!s.done)return false;LANDG=s.value;LANDG.geo=geo;LANDGW=null;return true;}
+function landStep(){const geo=false;if(LANDG&&LANDG.geo===false)return true;if(!LANDGW||LANDGW.geo!==false)LANDGW={geo,g:landGraphRun()};
+  const s=LANDGW.g.next();if(!s.done)return false;LANDG=s.value;LANDG.geo=false;LANDGW=null;return true;}
 // What a new link between a and b runs without a cable: the land route where land joins them, else the straight line.
 const linkKm=(a,b)=>isSub(a,b)?kmBetween(a,b):landKm(a,b);
 // Why two cities of one landmass have no land route ('' when they have one, or are on two landmasses).
@@ -104,7 +104,7 @@ function stitched(a,b){const A=CITY[a],B=CITY[b];if(A.cc===B.cc||isSub(a,b))retu
    does: the subsea rate over the land route's length, and every cable's own wave on the pair (bf: its border price). The
    size of the wave cancels out, so one multiplier holds for every tier, and a link keeps it in l.mult (a thousandth
    more, so rounding never takes it under). */
-function stitchX(a,b,km,bf){const g=geoMult(a,b)*waveMarket(a,b,true).m;let x=WAVE_SUBX*g;
+function stitchX(a,b,km,bf){const g=1*waveMarket(a,b,true).m;let x=WAVE_SUBX*g;
   for(const c of cablesOk(a,b))x=Math.max(x,waveKm(c.km)*WAVE_SUBX*bf*CAB[c.cid].price*g/waveKm(km));return x*1.001;}
 // A leased fiber pair over land: stitched routes at the subsea premium.
 const dfLeaseAB=(a,b,km)=>Math.round(dfLeaseMo(km)*(stitched(a,b)?STITCH_DF:1));

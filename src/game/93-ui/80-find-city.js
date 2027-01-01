@@ -36,7 +36,7 @@ const FIND_GO=[
  {id:'d-links',i:'📊',l:()=>tr('common.links'),dt:'links'},
  {id:'d-routers',i:'📊',l:()=>tr('common.routers'),dt:'routers'},
  {id:'d-pops',i:'📊',l:()=>tr('common.pops'),dt:'pops'},
- {id:'d-lease',i:'📊',l:()=>tr('common.leased_lines'),dt:'lease',ok:()=>!dtabOff('lease')},
+ {id:'d-lease',i:'📊',l:()=>tr('common.leased_lines'),dt:'lease',ok:()=>true},
  {id:'d-market',i:'📊',l:()=>tr('market.tab'),dt:'market'},
  {id:'goals',i:'🎯',l:()=>tr('common.goals'),lt:'goals'},
  {id:'deals',i:'🤝',l:()=>tr('common.deals'),lt:'deals'},
@@ -48,7 +48,6 @@ const FIND_GO=[
  {id:'utilities',i:'🧰',l:()=>tr('utilities.title'),act:'utilities'},
  {id:'peering',i:'🤝',l:()=>tr('pm.title'),act:'pmOpen'},
  {id:'cai',i:'🤖',l:()=>tr('cai.title'),act:'caiOpen'},
- {id:'boards',i:'🏆',l:()=>tr('fedui.leaderboards'),act:'fuBoards',ok:()=>fuRankOn()},
  {id:'settings',i:'⚙️',l:()=>tr('common.settings'),act:'settings',pz:1},
  {id:'help',i:'❓',l:()=>tr('common.how_to_play'),act:'help',pz:1},
  {id:'keys',i:'⌨️',l:()=>tr('keys.keyboard_shortcuts'),act:'keys',pz:1,ok:()=>!isPhone()},
@@ -63,7 +62,7 @@ function findBuild(){const seen=new Set(),cust=[];
   for(const o of S.offers||[])if(o.name&&isCity(o.city))cust.push({k:'offer',id:o.id,o,key:fold(o.name)});
   return {net:NETS.map(n=>({k:'net',id:n.id,o:n,key:fold(n.name),asn:String(n.asn)})),cust,
     link:(S.links||[]).filter(l=>isCity(l.a)&&isCity(l.b)).map(l=>({k:'link',id:l.id,o:l,a:[l.a,...findWords(CITY[l.a].name)],b:[l.b,...findWords(CITY[l.b].name)],c:findWords(l.cname)})),
-    go:FIND_GO.filter(g=>(g.pz||!pzOn())&&(!g.ok||g.ok())).map(g=>({k:'go',id:g.id,o:g,key:fold(g.l())}))};}
+    go:FIND_GO.filter(g=>(g.pz||true)&&(!g.ok||g.ok())).map(g=>({k:'go',id:g.id,o:g,key:fold(g.l())}))};}
 // Every group's matches, best first, as [score,entry]; the groups come back with the best match's group on top.
 function findAll(q){q=fold(q);const ix=UI.findIx||(UI.findIx=findBuild()),G={};
   G.city=findCities(q).map(c=>{const s=findScore(fold(CITY[c].name),q);return [s<0?4:s,{k:'city',id:c}];});
@@ -79,7 +78,7 @@ function findAll(q){q=fold(q);const ix=UI.findIx||(UI.findIx=findBuild()),G={};
   G.go=ix.go.map(e=>[findScore(e.key,q),e]).filter(r=>r[0]>=0).sort((a,b)=>a[0]-b[0]);
   return FIND_G.filter(g=>G[g].length).map(g=>({g,rows:G[g]})).sort((a,b)=>a.rows[0][0]-b.rows[0][0]);}
 // A saved shortcut (a recent pick) back to its live thing, or nothing when it is gone.
-function findObj(k,id){const o=k==='city'?(isCity(id)?CITY[id]:null):k==='net'?NET[id]:k==='cust'?(S.biz||[]).find(x=>x.id===id):k==='offer'?(S.offers||[]).find(x=>x.id===id):k==='link'?(S.links||[]).find(x=>x.id===id):k==='go'?FIND_GO.find(x=>x.id===id&&(x.pz||!pzOn())&&(!x.ok||x.ok())):null;return o?{k,id,o}:null;}
+function findObj(k,id){const o=k==='city'?(isCity(id)?CITY[id]:null):k==='net'?NET[id]:k==='cust'?(S.biz||[]).find(x=>x.id===id):k==='offer'?(S.offers||[]).find(x=>x.id===id):k==='link'?(S.links||[]).find(x=>x.id===id):k==='go'?FIND_GO.find(x=>x.id===id&&(x.pz||true)&&(!x.ok||x.ok())):null;return o?{k,id,o}:null;}
 // act and args: what the row does, when it is not a jump to the thing (the city picker, 81-city-pick.js).
 function findRow(e,on,note){const {k,id}=e,o=e.o||CITY[id];let ic='',nm='',meta='',act=e.act||'findPick',args=e.args||{k,id};
   if(k==='city'){const p=S.pops&&S.pops[id],land=(findIndex().find(x=>x.id===id)||{}).land||'';ic=p?'📍':'';nm=o.name;meta=[land,o.ix,p?tr('find.your_pop'):''].filter(Boolean).join(' · ');}

@@ -15,12 +15,12 @@ const MK_LOG=60,MK_FELT=0.1; // hits a report keeps; the share of its traffic a 
 const mkRank=()=>clamp((S.monkey&&S.monkey.lv)|0,1,MK_LV.length-1),mkLv=()=>MK_LV[mkRank()];
 const mkSpicy=()=>rule('chaos')==='spicy';
 // Only the real game with real chaos: not Change Freeze (calm), Sandbox, puzzles or scenarios.
-function mkElig(){return !!S&&S.mode!=='sandbox'&&S.mode!=='puzzle'&&!S.scn&&!S.lost&&['normal','spicy'].includes(rule('chaos'));}
+function mkElig(){return !!S&&S.mode!=='sandbox'&&!S.lost&&['normal','spicy'].includes(rule('chaos'));}
 const mkOn=()=>!!(S&&S.monkey&&S.monkey.on&&mkElig());
 const rint=(a,n)=>a+Math.floor(Math.random()*n);
 // A quarter of a month's revenue to send it home; half a month's as the bonus for outlasting it.
 const mkBananaCost=()=>Math.round(Math.min(1e6,Math.max(10000,(R.revMo||0)*0.25))/1000)*1000;
-const mkBananaActs=()=>modeOn('perseverance')?[]:[{l:tr('chaos_monkey.banana',{cost:fmt$(mkBananaCost())}),act:'mkBanana',args:{}}];
+const mkBananaActs=()=>[{l:tr('chaos_monkey.banana',{cost:fmt$(mkBananaCost())}),act:'mkBanana',args:{}}];
 const mkBonus=()=>Math.round(Math.min(2e6,Math.max(20000,(R.revMo||0)*0.5))/1000)*1000;
 // What the visit has earned: the whole bonus if nobody noticed anything, else half of it shared over the clean hits.
 const mkPay=M=>M.n>0?Math.round(mkBonus()*mkLv().pay*(M.hurt?0.5*(M.n-M.hurt)/M.n:1)/1000)*1000:0;
@@ -37,17 +37,16 @@ function* mkTickRun(d){const M=S.monkey;if(!M)return;
   if(!mkElig()){if(M.on)mkLeave('quiet');return;}
   // The first visit is spread by the ASN, not the dice, so a game's other luck stays exactly as it was.
   if(M.next==null)M.next=d+(mkSpicy()?180:270)+(S.asn||0)%120;
-  if(!M.on){if(d<M.next)return;if(S.links.filter(l=>l.kind!=='vxc'&&!linkDown(l)).length<3||!hsDirAsk('monkey',2)){M.next=d+30;return;}mkArrive(d);return;}
+  if(!M.on){if(d<M.next)return;if(S.links.filter(l=>l.kind!=='vxc'&&!linkDown(l)).length<3){M.next=d+30;return;}mkArrive(d);return;}
   if(d>=M.until){mkLeave();return;}
   if(d>=M.snip){yield* mkSnipRun();M.snip=d+(mkSpicy()?rint(9,7):rint(14,11));}}
 function mkArrive(d){const M=S.monkey,cs=Object.keys(S.pops),len=mkSpicy()?rint(180,61):rint(120,121);
   S.stats.mkMet=(S.stats.mkMet||0)+1;
   Object.assign(M,{on:1,start:d,until:d+len,snip:d+3,n:0,hurt:0,log:[],c:cs.length?pick(cs):S.home});
-  toast(tr('chaos_monkey.moved_in',{n:len,rank:tr(mkLv().n)}),'bad',mkBananaActs(),{a:'tab',v:'noc'});sfx('alert');track('monkey_arrive');
+  toast(tr('chaos_monkey.moved_in',{n:len,rank:tr(mkLv().n)}),'bad',mkBananaActs(),{a:'tab',v:'noc'});sfx('alert');
   if(typeof mkStart==='function'&&CITY[M.c])mkStart(M.c);}
 function mkSnip(){runNow(mkSnipRun());}
-function* mkSnipRun(){if(!hsDirAsk('snip',0.5))return;// a Hyperscaler's director lets a hit through only between crises (38-hyper-director.js)
-  if(hsKong()){yield* hsKongRun();return;}// a Hyperscaler's regions meet Chaos Kong (38-hyper-failover.js)
+function* mkSnipRun(){
   const L=mkLv(),h=mkAim(L.w);if(!h)return;yield* mkHitRun(h,L.d);
   if(L.two&&mkOn()&&Math.random()<L.two){const g=mkAim(L.w,h.k);if(g)yield* mkHitRun(g,L.d);}}
 /* What it goes for: a kind of thing (tubes most often), then one of those, w times likelier when nothing backs it up.
@@ -94,7 +93,6 @@ function mkScore(r0,r1,fib=[]){let c=null,p=0;const see=(x,v)=>{if(v>p){p=v;c=x;
 // A hit of a visit (dur0: days on top of its kind's own), or one of a drill's (G: the drill, a day each).
 const MK_DUR={cut:[3,4],crash:[2,2],power:[2,3],transit:[2,3],ixloop:[2,2]};
 function* mkHitRun(h,dur0,G){const M=S.monkey,r0=R,fib=mkFiber(),x=mkBreak(h,G?1:rint(...MK_DUR[h.k])+dur0,!!G),i=x.i;
-  if(i&&!G)hsSoloSoft(i);// a Hyperscaler's only region bends instead (38-hyper-director.js)
   // The hit's incident, kept before the routing: the player may repair it (or another) while the worker routes.
   if(!x.dry)yield;if(!G&&!M.on)return;// a banana while the worker routed: the visit is over and its report written
   const w=x.dry?{f:false,c:null,p:0}:mkScore(r0,R,fib);if(i)i.impact=Math.max(0,r0.served-R.served);
@@ -112,9 +110,9 @@ function mkLeave(why){const M=S.monkey,d=S.day,done=!why&&M.n>0,ok=done&&M.hurt=
   // Next time: smarter after a clean visit, dimmer after one that hurt more often than not.
   if(done){if(ok)M.lv=Math.min(MK_LV.length-1,mkRank()+1);else if(M.hurt*2>M.n)M.lv=Math.max(1,mkRank()-1);}
   if(why==='banana')toast(tr('chaos_monkey.bribed'),'good',rep);
-  else if(ok){S.stats.mkSurv=(S.stats.mkSurv||0)+1;toast(tr('chaos_monkey.outlasted',{n:M.n,cash:fmt$(b)}),'goal',rep);sfx('coin');track('monkey_survived');}
+  else if(ok){S.stats.mkSurv=(S.stats.mkSurv||0)+1;toast(tr('chaos_monkey.outlasted',{n:M.n,cash:fmt$(b)}),'goal',rep);sfx('coin');}
   else if(!why)toast(tr('chaos_monkey.left',{n:M.n,hurt:M.hurt,cash:fmt$(b)}),'',rep);
   if(typeof mkEnd==='function')mkEnd(ok,true);}
 // The NOC tab's card while it is here; otherwise the drill under way, or its last report for a month.
 function mkCard(){if(!mkOn())return mkQuietCard();const M=S.monkey,c=mkBananaCost();
-  return `<div class="inc" style="background:#FFF1D6;border:1px solid #FFC56B"><div class="nm">🐒 ${tr('chaos_monkey.loose')} <span class="tag st">${tr(mkLv().n)}</span></div><div class="meta">${tr('chaos_monkey.status',{n:Math.max(1,M.until-S.day),s:M.n,hurt:M.hurt})}</div><div class="btns">${modeOn('perseverance')?'':btn(tr('chaos_monkey.banana',{cost:fmt$(c)}),'mkBanana',{},'sm',S.cash<c)}${M.log&&M.log.length?btn(tr('chaos_monkey.see_report'),'mkReport',{},'ghost sm'):''}</div></div>`;}
+  return `<div class="inc" style="background:#FFF1D6;border:1px solid #FFC56B"><div class="nm">🐒 ${tr('chaos_monkey.loose')} <span class="tag st">${tr(mkLv().n)}</span></div><div class="meta">${tr('chaos_monkey.status',{n:Math.max(1,M.until-S.day),s:M.n,hurt:M.hurt})}</div><div class="btns">${btn(tr('chaos_monkey.banana',{cost:fmt$(c)}),'mkBanana',{},'sm',S.cash<c)}${M.log&&M.log.length?btn(tr('chaos_monkey.see_report'),'mkReport',{},'ghost sm'):''}</div></div>`;}

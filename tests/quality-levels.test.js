@@ -54,7 +54,7 @@ test('level 16: twelve bad days are allowed, the thirteenth ends the year, a ful
   ev(`window.year=bad=>{S.lvl=15;S.ql=qlNew();S.day=1000;S.ql.y={s:1000,b:0,q:4};const r=R;for(let d=1001;d<=1365&&S.ql.y;d++){S.day=d;R={...r,demand:60000,served:bad(d-1000)?59000:60000,cityDem:{},citySrv:{}};qlMorning(d);}R=r;return S.ql;}`);
   assert.equal(ev('year(d=>d<=12).yd'), 1365);
   // Where outages never stop and nobody may repair, the budget is bigger.
-  assert.deepEqual(J(ev, "(()=>{const r=S.rules,o=[qlBad()];S.rules=makeRules('bgp',{});o.push(qlBad());S.rules=makeRules('bgp',{mods:['perseverance']});o.push(qlBad());S.rules=r;return o;})()"), [12, 20, 28]);
+  assert.deepEqual(J(ev, "(()=>{const r=S.rules,o=[qlBad()];S.rules=makeRules('bgp',{});o.push(qlBad());S.rules=r;return o;})()"), [12, 20]);
   assert.equal(ev('qlOk(15)'), true);
   const lost = J(ev, 'year(d=>d%20===0)');
   assert.equal(lost.yd, 0);

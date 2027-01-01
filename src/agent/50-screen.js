@@ -1,7 +1,7 @@
 /* ================= AGENT API: what is on screen =================
    The surfaces a player can read, as text with numbered buttons, by the name screen takes. The left drawer has tabs
    (goals, deals, noc, nets). */
-const API_ROOT={modal:'modal',bank:'bankBox',dash:'dash',panel:'panel',left:'leftBody',puzzle:'pzBox'};
+const API_ROOT={modal:'modal',bank:'bankBox',dash:'dash',panel:'panel',left:'leftBody'};
 const apiShown=w=>{const el=$(API_ROOT[w]);return !!el&&!el.hidden;};
 const apiOpen=()=>Object.keys(API_ROOT).filter(w=>w!=='left'&&apiShown(w));
 const apiModalOpen=()=>apiShown('modal');
@@ -26,14 +26,13 @@ function apiScreen(where,offset=0){
   if(where===null)where=undefined;
   if(where!==undefined&&!API_ROOT[where])apiFail(`where is one of ${Object.keys(API_ROOT).join(', ')}.`);
   const open=apiOpen();
-  const w=where||['modal','bank','dash','panel','puzzle'].find(apiShown)||'panel';
+  const w=where||['modal','bank','dash','panel'].find(apiShown)||'panel';
   const root=$(API_ROOT[w]),player=w==='modal'&&apiPlayerWin();
   API_LAST=root?apiControls(root,player):[];
   const all=root?apiFullText(root):'',from=Math.max(0,Math.floor(+offset)||0),more=all.length-from-API_MAX_TEXT;
   const out={where:w,open,selected:UI.sel,tab:UI.tab};
   if(w==='left')out.leftTab=UI.left||'goals';
   if(w==='modal'){out.question=!!apiDecision();if(player)out.playerWindow='the player opened this window: read it, but its buttons are theirs to press';}
-  if(apiWrOpen())out.warRoom=apiWrOpen().note;
   out.text=all.slice(from,from+API_MAX_TEXT);
   if(from)out.textFrom=from;
   if(more>0)out.textMore=`${more} more characters: call screen with where "${w}" and offset ${from+API_MAX_TEXT}`;
@@ -69,9 +68,7 @@ function apiHold(){const m=$('modal'),c=$('modalCard');
 function apiRestore(h){const m=$('modal'),c=$('modalCard');
   if(!m.hidden&&m.className===h.cls&&c.childNodes.length===h.nodes.length&&h.nodes.every((n,i)=>c.childNodes[i]===n)){API_MODAL.hand=true;return;}
   m.className=h.cls;if(h.aria!==null)c.setAttribute('aria-modal',h.aria);c.replaceChildren(...h.nodes);
-  if(m.hidden)markLayer();m.hidden=false;UI.setOpen=h.setOpen;UI.pending=h.pending;API_MODAL.hand=true;API_SHEET=null;
-  // Closing the tool's own window stopped the globe of the player's Pie Control: it turns again on its canvas.
-  const cv=c.querySelector('.pgcv');if(cv)pieGlobeOpen(cv,pieGlobeData);}
+  if(m.hidden)markLayer();m.hidden=false;UI.setOpen=h.setOpen;UI.pending=h.pending;API_MODAL.hand=true;API_SHEET=null;}
 
 function apiPanel({city:c,link,network:q,tab,left}={}){
   if(left!==undefined){if(!['goals','deals','noc','nets'].includes(left))apiFail('left is one of goals, deals, noc, nets.');ACT.leftTab({t:left});return apiScreen('left');}

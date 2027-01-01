@@ -7,7 +7,7 @@
 const POP_TIERS=['micro','medium','hub'];
 const POP_TIER_L={micro:N_('pop_tiers.micro'),medium:N_('pop_tiers.medium'),hub:N_('pop_tiers.hub')};
 const ptNew=()=>({def:{micro:null,medium:null,hub:null},at:{}});
-const ptOn=()=>!!S&&opsCanHire()&&!pzOn();
+const ptOn=()=>!!S&&opsCanHire()&&true;
 const ptO=()=>S.popTiers||(S.popTiers=ptNew());
 // Saves are untrusted: known kinds, router models that exist, POPs that still exist.
 function ptSanitize(s){const o=s.popTiers&&typeof s.popTiers==='object'&&!Array.isArray(s.popTiers)?s.popTiers:{},n=ptNew(),d=o.def&&typeof o.def==='object'?o.def:{},at=o.at&&typeof o.at==='object'&&!Array.isArray(o.at)?o.at:{};

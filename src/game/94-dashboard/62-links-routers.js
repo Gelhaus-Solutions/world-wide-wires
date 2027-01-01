@@ -21,7 +21,7 @@ const hotSeg=(w,all,f)=>{const b=Object.keys(LH).filter(k=>w==='links'||k!=='dow
 function quickOpt(l){if(l.kind!=='df'||l.ready>S.day)return null;const last=(l.ch||[]).at(-1);if(last&&OPT[last]&&!chWhy(l,last))return last;
   let best=null,bg=0;for(const k of Object.keys(OPT))if(!chWhy(l,k)){const g=(optMode(k,l)||{}).g||0;if(g>bg){bg=g;best=k;}}return best;}
 // The next wave size this route sells right now, as the link panel offers it; null when there is none to buy.
-function quickWave(l){if(modeOn('autarky')||l.kind!=='wave'||fedWaveDeal(l))return null;for(let i=l.tier+1;i<LT.length;i++)if(waveShown(i)){
+function quickWave(l){if(l.kind!=='wave')return null;for(let i=l.tier+1;i<LT.length;i++)if(waveShown(i)){
   if(subWaveWhy(i,l.km,l.sub)||soldOut(l.a,l.b,i,l.cable)||!waveOk(l.a,l.b,i))return null;return {i,mo:Math.round(waveMo(l.km,l.sub,i)*(l.mult||1))};}return null;}
 const optBtn=(l,o,cls='sm')=>{const c=chCost(l,o);return btn(`+ ${OPT[o].n} <small>${fmt$(c)}</small>`,'addCh',{id:l.id,o},cls,S.cash<c);};
 // Each optic type lit here gets − (to the spares shelf) and + (one more, if it fits); fiber with none lit offers quickOpt's.
@@ -39,7 +39,7 @@ const linkMeta=l=>[tr(LK_L[lkOf(l)]),capName(l),`${linkLat(l).toFixed(1)} ms`].f
 // channels rented out as alien waves and capacity sold as managed waves, which come out of your own lit capacity (dfCap0).
 // With managed waves sold, also everything the fiber lights (dfLit), as the dark fiber's side panel does.
 const linkUse=(l,c)=>{const df=l.kind==='df'&&!(l.ready>S.day),mw=df?mwG(l):0,used=fmtG(R.load[l.id]||0),m=[mw?tr('dashboard.used_of_lit',{used,cap:fmtG(c),lit:fmtG(dfLit(l))}):tr('dashboard.used_of',{used,cap:fmtG(c)})];
-  if(df){const sold=soldSlots(l);m.push(optRw()?tr('dashboard.ghz_lit_sold_free',{lit:ghzUsed(l).toLocaleString(),sold:(sold*WW_GHZ).toLocaleString(),free:Math.max(0,ghzFree(l)).toLocaleString(),max:ghzMax(l).toLocaleString()}):tr('dashboard.ch_lit_sold_free',{lit:(l.ch||[]).length,sold,free:Math.max(0,chLeft(l)),max:chMax(l)}));if(mw)m.push(tr('market.g_sold_as_managed',{g:fmtCap(mw)}));}
+  if(df){const sold=soldSlots(l);m.push(tr('dashboard.ch_lit_sold_free',{lit:(l.ch||[]).length,sold,free:Math.max(0,chLeft(l)),max:chMax(l)}));if(mw)m.push(tr('market.g_sold_as_managed',{g:fmtCap(mw)}));}
   if(l.kind==='spec')m.push(tr('spectrum.ghz_of_blocks',{x:rsUsed(l).toLocaleString(),y:rsGhz(l).toLocaleString()}));
   return `<div class="meta">${m.map(x=>`<span class="optn">${x}</span>`).join(' · ')}</div>`;};
 // Sorted by route, parallel links sit together under one line with the route's total: links up, their load and
@@ -71,7 +71,7 @@ function rtrActs(c,pu){const p=S.pops[c];if(p.rupDay===S.day)return `<span class
 const dashMeter=(txt,f)=>`<div class="optn">${txt}</div><div class="bar ${barCls(f)}"><i style="width:${Math.min(100,f*100)}%"></i></div>`;
 const fsTxt=r=>r.fsC?tr('ddos.fs_used',{used:r.fsU,cap:r.fsC}):tr('ddos.fs_no_tcam');
 function asBox(){const kv=(k,v)=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`;
-  return `<div class="panel2" id="asSec" style="margin-top:12px"><h3>${tr('common.your_as')}</h3><div class="askv">${kv(tr('common.as_number'),'AS'+S.asn)}${kv(tr('common.prefixes'),`${Math.max(1,Math.ceil(Object.keys(S.pops).length/3))} × /22 IPv4, 1 × /32 IPv6`)}${kv(tr('common.bgp_sessions'),R.sessions)}${kv(tr('common.upstreams'),new Set(S.transit.map(t=>t.net)).size)}${kv(tr('common.reach'),pct(reachSolo()))}${fedLostOn()?kv(tr('dashboard.reach_with_players'),pct(R.reach)):''}${kv(tr('common.customers'),tr('dashboard.n_businesses',{n:S.biz.length}))}</div></div>`;}
+  return `<div class="panel2" id="asSec" style="margin-top:12px"><h3>${tr('common.your_as')}</h3><div class="askv">${kv(tr('common.as_number'),'AS'+S.asn)}${kv(tr('common.prefixes'),`${Math.max(1,Math.ceil(Object.keys(S.pops).length/3))} × /22 IPv4, 1 × /32 IPv6`)}${kv(tr('common.bgp_sessions'),R.sessions)}${kv(tr('common.upstreams'),new Set(S.transit.map(t=>t.net)).size)}${kv(tr('common.reach'),pct(reachSolo()))}${kv(tr('common.customers'),tr('dashboard.n_businesses',{n:S.biz.length}))}</div></div>`;}
 // Your AS first, then every POP: router type and count, capacity, forwarding load, router ports and Flowspec rules in use,
 // and the intern's next step. Filtered by city or region; a table on a wide screen, one row per POP on a phone.
 function routersTab(){const cs=Object.keys(S.pops),pu=portsAt(cs),F=UI.rtrF||{};

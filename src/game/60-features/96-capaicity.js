@@ -72,7 +72,7 @@ function caiCust(){const cpg=caiCpg();return S.biz.filter(b=>!BIZ_T[b.type].even
 // Per kind of customer, and home broadband: {k, l, n, g, rev, cost, m}, by margin.
 function caiServices(){const cpg=caiCpg(),by=new Map();
   for(const x of caiCust()){const k=x.b.type;let o=by.get(k);if(!o)by.set(k,o={k,l:BIZ_T[k].l,n:0,g:0,rev:0,cost:0});o.n++;o.g+=x.b.bw;o.rev+=x.rev;o.cost+=x.cost;}
-  if(!hyper()){let g=0,rev=0,n=0;for(const c in S.pops){if(!S.pops[c].bb)continue;const sf=sfOf(R,c)*(R.bbF[c]??1),e=(R.cityEye[c]||0)*sf;n++;g+=e;rev+=e*EYE_RATE*arpuOf(c);}
+  {let g=0,rev=0,n=0;for(const c in S.pops){if(!S.pops[c].bb)continue;const sf=sfOf(R,c)*(R.bbF[c]??1),e=(R.cityEye[c]||0)*sf;n++;g+=e;rev+=e*EYE_RATE*arpuOf(c);}
     if(n)by.set('bb',{k:'bb',l:tr('common.home_broadband'),n,g,rev,cost:g*cpg});}
   return [...by.values()].map(o=>({...o,m:o.rev-o.cost})).sort((a,b)=>b.m-a.m);}
 // Saves are untrusted.

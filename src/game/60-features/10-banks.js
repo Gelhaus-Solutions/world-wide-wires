@@ -18,8 +18,6 @@ const BANKS={
  ppp:{name:'Peer Pressure Partners',col:'#00897B',min:'B',amt:[2,5],term:[24,36],covs:['nocache'],model:'transit',blurb:tr('banks.you_repay_with_30_of_your')},
  astro:{name:'Horoscope Holdings',col:'#5E35B1',min:'CCC',apr:[.02,.3],amt:[1,4],term:[12,24],covs:['friday','nobude'],model:'astro',blurb:tr('banks.your_rate_is_set_by_the')},
  pizza:{name:'Papa Pizza Capital',col:'#FF7043',min:'BB',apr:[.03,.05],amt:[1,3],term:[12,24],covs:['pizza'],blurb:tr('banks.the_cheapest_money_in_town_there')},
- // The rocket company's state lender: never calls on its own, offered in Pie Control (99-pie-subsidies.js), sized there.
- exim:{name:'Ex-Im Pie Bank',col:'#1565C0',min:'C',apr:[.015,.025],amt:[0,0],term:[60,60],covs:['pielaunch','piedish'],pie:true,blurb:tr('banks.exim_blurb')},
  shark:{name:'Loan Shark Telecom Finance',col:'#37474F',min:'C',apr:[.6,.9],amt:[1,2],term:[4,8],covs:[],shark:true,blurb:tr('banks.always_open_ask_no_questions_do')},
 };
 const RATINGS=['C','CCC','B','BB','BBB','A','AA','AAA'];
@@ -36,11 +34,11 @@ const COVS={
  cash50:{l:tr('banks.never_let_cash_drop_below_50k'),ok:()=>S.cash>=50000},
  nochina:{l:tr('banks.stay_out_of_mainland_china'),ok:()=>!Object.keys(S.pops).some(cnCity)},
  nosub:{l:tr('banks.no_new_subsea_links_while_this'),ok:l=>S.links.filter(x=>x.sub).length<=(l.base&&l.base.sub||0)},
- spaetzle:{l:tr('banks.peer_at_the_spatzle_ix_in'),ok:()=>S.ixp.stg!==undefined,no:()=>modeOn('outcast')},
+ spaetzle:{l:tr('banks.peer_at_the_spatzle_ix_in'),ok:()=>S.ixp.stg!==undefined},
  kehrwoche:{l:tr('banks.do_the_kehrwoche_keep_your_noc'),ok:()=>!S.inc.some(i=>S.day-i.start>7)},
  app:{l:tr('banks.download_our_app_and_enable_all'),ok:()=>true},
  // A Hyperscaler sells no home broadband (M7): it serves users in such a country instead (#627).
- rural:{l:()=>hyper()?tr('banks.serve_cloud_users_somewhere'):tr('banks.run_home_broadband_somewhere'),ok:()=>hyper()?Object.keys(S.hs.cc).some(cc=>RURAL_REG.includes(ccInfo(cc)?.reg)&&hsQ(R,cc)>0):Object.keys(S.pops).some(c=>S.pops[c].bb&&RURAL_REG.includes(CITY[c].reg))},
+ rural:{l:()=>tr('banks.run_home_broadband_somewhere'),ok:()=>Object.keys(S.pops).some(c=>S.pops[c].bb&&RURAL_REG.includes(CITY[c].reg))},
  forms:{l:tr('banks.fill_in_form_t_17b_in'),ok:()=>true},
  hodl:{l:tr('banks.never_sell_your_tubecoin_diamond'),ok:()=>true},
  oddpops:{l:tr('banks.always_run_an_odd_number_of'),ok:()=>Object.keys(S.pops).length%2===1},
@@ -53,9 +51,6 @@ const COVS={
  nephew:{l:tr('banks.give_our_ceo_s_nephew_a'),fee:3000,ok:()=>true},
  yacht:{l:tr('banks.our_chairman_needs_a_yacht_for'),fee:8000,ok:()=>true},
  pizza:{l:tr('banks.pizza_for_the_whole_noc_after'),each:400,ok:()=>true},
- // The Ex-Im Pie Bank's space covenants: their numbers live on the loan (l.pie).
- pielaunch:{l:l=>l&&l.pie?tr('banks.exim_launch_n_pies_by',{n:l.pie.n,d:dateStr(l.pie.by),f:Math.min(l.pie.flown,l.pie.n)}):tr('banks.exim_launch_pies'),ok:l=>pieEximLaunchOk(l)},
- piedish:{l:l=>tr('banks.exim_keep_a_dish_in',{a:l&&l.pie?pieLicCountry(l.pie.cc):'?'}),ok:l=>pieEximDishOk(l)},
  blitz:{l:tr('banks.open_a_new_pop_at_least'),ok:l=>S.day-Math.max(l.start,...Object.values(S.pops).map(p=>p.day||0))<=90},
 };
 // A condition this game's rules make impossible (no: Outcast has no public IX ports, #574) keeps its bank from calling.
@@ -80,7 +75,7 @@ const STRIKE_HEAL=180;
 function strikeHeal(l,d){if(!S.loanStrikes||BANKS[l.bank].equity||d-l.start<STRIKE_HEAL)return '';S.loanStrikes--;return '<br>'+tr('banks.one_penalty_off_your_record');}
 function annuity(P,apr,n){const r=apr/12;return r?P*r/(1-Math.pow(1+r,-n)):P/n;}
 function spawnLoanOffer(emergency){
-  const rt=rating(),keys=Object.keys(BANKS).filter(k=>rIdx(rt)>=rIdx(BANKS[k].min)&&!S.loanOffers.some(o=>o.bank===k)&&!(BANKS[k].equity&&S.loans.some(l=>l.bank===k))&&!BANKS[k].pie&&!BANKS[k].covs.some(covNo));
+  const rt=rating(),keys=Object.keys(BANKS).filter(k=>rIdx(rt)>=rIdx(BANKS[k].min)&&!S.loanOffers.some(o=>o.bank===k)&&!(BANKS[k].equity&&S.loans.some(l=>l.bank===k))&&!BANKS[k].covs.some(covNo));
   let pool=emergency?keys.filter(k=>['shark','gov','crypto','vult','rev','spk','astro','balloon'].includes(k)):keys.filter(k=>k!=='shark');if(!pool.length)pool=keys;if(!pool.length)return;
   const k=pick(pool),B=BANKS[k],base=Math.max(60000,R.revMo||0),ra=(a)=>a[0]+Math.random()*(a[1]-a[0]);
   const amount=niceAmt(base*ra(B.amt)*(emergency?0.6:1)),o={id:uid(),bank:k,amount,exp:S.day+(emergency?10:25),covs:B.covs.slice()};
@@ -110,8 +105,7 @@ function callOffer(amount){const T=CALL_TERMS[rating()];if(!T||!CALL_AMTS.includ
 const RESCUE_APR=0.02,RESCUE_TERM=60;
 function rescueLoan(){const amount=niceAmt(Math.max(250000,-S.cash+Math.max(150000,(R.costMo||0)*2)));
   S.cash+=amount;S.stats.rescues=(S.stats.rescues||0)+1;S.neg=0;
-  S.loans.push({id:uid(),bank:'gov',start:S.day,amount,got:amount,bal:amount,apr:RESCUE_APR,apr0:RESCUE_APR,pay:Math.round(annuity(amount,RESCUE_APR,RESCUE_TERM)),left:RESCUE_TERM,term:RESCUE_TERM,share:0,covs:[],base:{sub:S.links.filter(x=>x.sub).length}});
-  track('rescue');toast(`<b>${tr('banks.bank_stepped_in',{bank:esc(BANKS.gov.name)})}</b><br>${tr('banks.a_rescue_loan_of_amount_keeps',{amount:fmt$(amount),pay:fmt$(Math.round(annuity(amount,RESCUE_APR,RESCUE_TERM)))})}`,'bad',[{l:tr('common.open_bank'),act:'bank',args:{}}]);sfx('coin');}
+  S.loans.push({id:uid(),bank:'gov',start:S.day,amount,got:amount,bal:amount,apr:RESCUE_APR,apr0:RESCUE_APR,pay:Math.round(annuity(amount,RESCUE_APR,RESCUE_TERM)),left:RESCUE_TERM,term:RESCUE_TERM,share:0,covs:[],base:{sub:S.links.filter(x=>x.sub).length}});toast(`<b>${tr('banks.bank_stepped_in',{bank:esc(BANKS.gov.name)})}</b><br>${tr('banks.a_rescue_loan_of_amount_keeps',{amount:fmt$(amount),pay:fmt$(Math.round(annuity(amount,RESCUE_APR,RESCUE_TERM)))})}`,'bad',[{l:tr('common.open_bank'),act:'bank',args:{}}]);sfx('coin');}
 // What the balloon will take on its last statement: the balance after the payments still to come (a transit loan: all of it).
 function balloonDue(l){if(l.model==='transit')return Math.round(l.bal);let b=l.bal;for(let i=0;i<l.left;i++)b=Math.max(0,b*(1+l.apr/12)-l.pay);return Math.round(b);}
 function loanTick(d){
@@ -126,8 +120,7 @@ function loanTick(d){
       // A balloon or transit loan has no monthly payment (#531): the fee only grows what is due at the end.
       else{const fee=Math.round(l.bal*0.05),lump=l.model==='balloon'||l.model==='transit';l.bal+=fee;S.loanStrikes=(S.loanStrikes||0)+1;
         if(lump)toast(tr('banks.penalty_from_bank_added_to_balloon',{bank:esc(B.name),fee:fmt$(fee),price:fmt$(l.bal)}),'bad');
-        else{l.pay=Math.round(annuity(l.bal,l.apr,Math.max(1,l.left)));toast(tr('banks.penalty_from_bank_fee_added_to',{bank:esc(B.name),fee:fmt$(fee),pay:fmt$(l.pay)}),'bad');}
-        if(B.pie)pieEximBreach(l,broken);}
+        else{l.pay=Math.round(annuity(l.bal,l.apr,Math.max(1,l.left)));toast(tr('banks.penalty_from_bank_fee_added_to',{bank:esc(B.name),fee:fmt$(fee),pay:fmt$(l.pay)}),'bad');}}
       sfx('err');}}
   /* A balloon is due all at once, and with it the bankruptcy check the same evening: the bank writes about two months,
      one month and a week ahead, with what it will take and whether that would sink you. A statement with left===1 is
@@ -143,7 +136,7 @@ function loanTick(d){
     if(l.left<=0&&l.bal>=1&&(l.model==='balloon'||l.model==='transit')){S.cash-=Math.round(l.bal);toast(tr('banks.bank_the_balloon_popped_the',{bank:esc(B0.name),price:fmt$(l.bal)}),'bad');sfx('err');l.bal=0;}
     if(l.left>0&&l.bal>=1){if(l.model==='storm'){l.apr=+((l.apr0||0)+0.02*S.inc.length).toFixed(3);l.pay=Math.round(annuity(l.bal,l.apr,l.left));}
       else if(l.model==='astro'){const a=+(0.02+Math.random()*0.28).toFixed(3);if(Math.abs(a-l.apr)>=0.08)toast(tr('banks.bank_sign_is_in_retrograde_your',{bank:esc(B0.name),sign:tr(pick(STAR_SIGNS)),apr:(a*100).toFixed(1)}),a>l.apr?'bad':'good');l.apr=a;l.pay=Math.round(annuity(l.bal,l.apr,l.left));}}
-    if(l.left<=0||l.bal<1){S.loans=S.loans.filter(x=>x!==l);track('loan_repaid');toast(tr('banks.loan_from_bank_paid_off_they',{bank:esc(BANKS[l.bank].name)})+strikeHeal(l,d),'good');sfx('coin');}}
+    if(l.left<=0||l.bal<1){S.loans=S.loans.filter(x=>x!==l);toast(tr('banks.loan_from_bank_paid_off_they',{bank:esc(BANKS[l.bank].name)})+strikeHeal(l,d),'good');sfx('coin');}}
   // the shark's collectors come by when you are broke
   if(S.cash<0&&S.loans.some(l=>BANKS[l.bank].shark)&&Math.random()<0.03){const c=pick(Object.keys(S.pops));const p=S.pops[c];p.down=Math.max(p.down||0,d+1);const en=N_('banks.two_very_large_gentlemen_from_loan');addInc({type:'shutdown',ref:c,until:d+1,msg:tr(en,{city:CITY[c].name}),cost:0},en);toast(tr('banks.the_loan_shark_sent_a_reminder',{city:CITY[c].name}),'bad');sfx('alert');}
   // offers: now and then, and much more often when you are in trouble

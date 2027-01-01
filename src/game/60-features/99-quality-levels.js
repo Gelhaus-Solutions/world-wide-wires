@@ -10,11 +10,11 @@
    Each needs QL_G0 carried that day, so nobody shrinks a network to pass. S.ql: m {city: {d: the day of its last test,
    b: the cities that suffered}}, h (the six POPs), y {s: start, b: bad days, q: blackouts so far, c, cd: the dark metro
    and the day it is dark}, last {d, b, n: days it lasted}, yd (the day the year was passed). Routing never reads it. */
-const QL_LV=13,QL_G0=50000,QL_TOP=10,QL_KEEP=0.95,QL_OLD=30,QL_AGAIN=20,QL_LAT=1.2,QL_LAT_OWN=1.35,QL_G=800,QL_YEAR=365,QL_SRV=0.995,QL_BAD=12,QL_BAD_HARD=8,QL_Q=4;
+const QL_LV=13,QL_G0=50000,QL_TOP=10,QL_KEEP=0.95,QL_OLD=30,QL_AGAIN=20,QL_LAT=1.2,QL_G=800,QL_YEAR=365,QL_SRV=0.995,QL_BAD=12,QL_BAD_HARD=8,QL_Q=4;
 const qlNew=()=>({m:{},h:[],y:null,last:null,yd:0});
 // A classic ladder only: the Hyperscaler has its own (LV_X), puzzles have no days.
-const qlOn=()=>!!S&&!!S.ql&&(S.lvl||1)>=QL_LV&&!lvX()&&!pzOn()&&!!rule('clock');
-const qlKind=()=>{const q=qlOn()&&LV_REQ[S.lvl];return q&&q.ql&&!(S.scn&&QX_KINDS.includes(q.ql))?q.ql:null;};// scenarios end at 16// the test the next level asks for
+const qlOn=()=>!!S&&!!S.ql&&(S.lvl||1)>=QL_LV&&!!rule('clock');
+const qlKind=()=>{const q=qlOn()&&LV_REQ[S.lvl];return q&&q.ql?q.ql:null;};// scenarios end at 16// the test the next level asks for
 const qlBig=()=>R.served+LV_EPS>=QL_G0;
 const qlTop=()=>Object.keys(S.pops).filter(c=>(R.cityDem[c]||0)>1).sort((a,b)=>R.cityDem[b]-R.cityDem[a]||(a<b?-1:1)).slice(0,QL_TOP);
 // --- losing a metro
@@ -55,14 +55,11 @@ function qlHubs(){const h=S.ql.h;for(const r of QL_REG){if(h.some(c=>S.pops[c]&&
    a carrier leases at most 18% slower, so QL_LAT can always be met. Worked out per city, for the map as it is. */
 const QL_FL=new Map();let QL_FK='',QL_LD=null;
 // How much slower than that floor is fine. Your own cable is up to a third longer than the ones waves are leased on.
-const qlLat=()=>modeOn('autarky')?QL_LAT_OWN:QL_LAT;
+const qlLat=()=>QL_LAT;
 // The land routes of LANDG; under Autarky only those you may dig yourself.
-function qlLand(){const G=LANDG;if(!modeOn('autarky'))return G;if(QL_LD)return QL_LD;
-  const off=new Int32Array(G.off.length),nb=[],km=[];
-  for(let u=0;u<CITIES.length;u++){off[u]=nb.length;for(let e=G.off[u];e<G.off[u+1];e++)if(dfAllowed(CITIES[u].id,CITIES[G.nb[e]].id)){nb.push(G.nb[e]);km.push(G.km[e]);}}
-  off[CITIES.length]=nb.length;return QL_LD={off,nb:Int32Array.from(nb),km:Float64Array.from(km)};}
-const qlShut=c=>!!c.cn||!!c.off||!!c.ixOnly||!bizCity(c.id)||!!isleOf(c.id);
-function qlFloors(a){const k=S.asn+'|'+geoOn()+'|'+modeOn('autarky');if(k!==QL_FK){QL_FL.clear();QL_LD=null;QL_FK=k;}
+function qlLand(){const G=LANDG;return G;}
+const qlShut=c=>!!c.cn||!!c.off||!!c.ixOnly||!bizCity(c.id);
+function qlFloors(a){const k=S.asn+'|'+false+'|'+false;if(k!==QL_FK){QL_FL.clear();QL_LD=null;QL_FK=k;}
   let D=QL_FL.get(a);if(D)return D;latFloor(a,a);
   const n=CITIES.length,H={D:new Float64Array(n).fill(Infinity),hp:new Int32Array(n),pos:new Int32Array(n).fill(-1),n:0},C=latCables(),L=qlLand();
   // A closed city starts out closer than any path could bring it, so none runs through it.
@@ -90,7 +87,7 @@ function qlVia(a,b){const D=qlFloors(a),C=latCables(),G=qlLand(),s=CIDX[a],P=[];
 const qlFast=()=>{const L=qlRoutes();return L.length===15&&L.every(x=>x.ok);};
 // --- the year
 // More bad days where more breaks: with outages all the time (spicy), and where nobody may repair anything (Perseverance).
-const qlBad=()=>QL_BAD+(rule('chaos')==='spicy'?QL_BAD_HARD:0)+(modeOn('perseverance')?QL_BAD_HARD:0);
+const qlBad=()=>QL_BAD+(rule('chaos')==='spicy'?QL_BAD_HARD:0)+0;
 const qlYearCan=()=>qlKind()==='year'&&!S.ql.y&&!S.lost;
 // The day of blackout k (0 to 3): anywhere in the middle of its quarter, set by the ASN and the start so luck stays as it was.
 const qlDarkDay=(y,k)=>y.s+Math.floor(QL_YEAR/QL_Q)*k+15+hstr(S.asn+'|qlday|'+y.s+'|'+k)%60;

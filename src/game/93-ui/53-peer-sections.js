@@ -5,8 +5,8 @@
    to ask for). Inside, every exchange, PNI and cache you have is one short row with its controls behind "Change". */
 const ixBare=h=>h.replace(/^<section><h3>.*?<\/h3>/,'').replace(/<\/section>$/,'');
 // Outcast (#555): public exchanges are never yours to join, so only the ones you founded are counted.
-function peerIx(c){const all=ixIdsIn(c),out=modeOn('outcast'),ids=out?all.filter(x=>S.myIx[x]):all,v=pnVet(),multi=ids.length>1;
-  if(!ids.length||!ixName(ids[0]))return {sum:out&&all.length?tr('peer_sections.outcast_off_limits'):tr('common.none'),tot:0,body:()=>ixBare(ixBlock(c,false))};
+function peerIx(c){const all=ixIdsIn(c),out=false,ids=out?all.filter(x=>S.myIx[x]):all,v=pnVet(),multi=ids.length>1;
+  if(!ids.length||!ixName(ids[0]))return {sum:tr('common.none'),tot:0,body:()=>ixBare(ixBlock(c,false))};
   const X=ids.map(x=>{const on=S.ixp[x]!==undefined,mine=!!S.myIx[x],u=on?R.useIx[x]||0:0,cap=on?ixCap(x):0,set=on?ixSessions(x):null,ms=ixMembers(x),down=!!(on&&S.ev.ixdown&&S.ev.ixdown[x]>S.day),
     ask=on&&!mine?ms.filter(id=>!set.has(id)&&peerOk(id,'ix',x).ok).length:0,hot=on&&cap>0&&u/cap>=0.9;
     return {x,on,mine,u,cap,set,ms,down,ask:ask>1?ask:0,hot,flag:hot||down||ask>1,match:!netFiltered()||ms.some(id=>netKeep(NET[id],!!set&&set.has(id)))};});
@@ -42,5 +42,5 @@ function peerCache(c){const bx=S.caches.filter(x=>x.city===c),cHas=n=>bx.some(x=
 // Short titles once the summaries say the rest.
 // A search that finds nothing in any section says so above them.
 // A Hyperscaler is the content: other networks' cache boxes have nothing to cache for it, so it never sees them.
-function peerTabHtml(c){const one=ixIdsIn(c).length<2,v=pnVet(),hc=!hyper(),S3=[peerIx(c),peerPni(c)].concat(hc?[peerCache(c)]:[]);
-  return netFilterHtml()+(netFiltered()&&S3.every(s=>!s.hit)?netNone():'')+portNote(c)+pnSec('ix',one?tr('common.internet_exchange'):tr('common.internet_exchanges'),S3[0])+pnSec('pni',v?tr('common.pnis'):tr('city_panel.private_interconnects_pni'),S3[1])+(hc?pnSec('cache',v?tr('common.caches'):tr('common.embedded_caches'),S3[2]):'');}
+function peerTabHtml(c){const one=ixIdsIn(c).length<2,v=pnVet(),hc=true,S3=[peerIx(c),peerPni(c)].concat(hc?[peerCache(c)]:[]);
+  return netFilterHtml()+(netFiltered()&&S3.every(s=>!s.hit)?netNone():'')+portNote(c)+pnSec('ix',one?tr('common.internet_exchange'):tr('common.internet_exchanges'),S3[0])+pnSec('pni',v?tr('common.pnis'):tr('city_panel.private_interconnects_pni'),S3[1])+(pnSec('cache',v?tr('common.caches'):tr('common.embedded_caches'),S3[2]));}

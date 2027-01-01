@@ -8,7 +8,7 @@ const swapOpt=(k,up,omo,days,mo)=>{const save=mo-omo;return {k,up,omo,days,save,
 // Lighting leased capacity on a fiber you already have (#72 review): needs free channels, and optics cost money.
 function litOn(L,cap){const free=chMax(L)-(L.ch||[]).length-soldSlots(L);let b=null;
   for(const o in OPT){const O=OPT[o];if(O.lvl>glassLvl()||!optOk(o)||(O.sys==='roadm'&&!isRdm(L.sys))||[L.a,L.b].some(c=>S.pops[c]&&RG[S.pops[c].rgen||0].cls<O.rg))continue;const g=optG(o,L),c=chCost(L,o);if(g&&(!b||c/g<b.c/b.g))b={o,g,c};}
-  if(!b)return {free,n:0,fits:false};const n=Math.ceil(cap/b.g);return {free,n,up:n*b.c,fits:n<=(optRw()?ghzFit(L,b.o):free)};}
+  if(!b)return {free,n:0,fits:false};const n=Math.ceil(cap/b.g);return {free,n,up:n*b.c,fits:n<=(free)};}
 function leaseSwaps(){const by={};
   for(const l of S.links){if(l.kind==='spec'||l.kind==='df'&&l.own||!S.pops[l.a]||!S.pops[l.b])continue;const k=[l.a,l.b].sort().join('|');(by[k]=by[k]||[]).push(l);}
   return Object.entries(by).map(([k,ls])=>{const [a,b]=k.split('|'),sub=isSub(a,b),mo=ls.reduce((s,l)=>s+(l.mo||0),0),cap=leaseCap(ls);
@@ -17,13 +17,13 @@ function leaseSwaps(){const by={};
     const ws=ls.filter(l=>l.kind!=='df'),wmo=ws.reduce((s,l)=>s+(l.mo||0),0),sc=sub?subDfCable(a,b):null;x.iru=ls.find(l=>l.kind==='df');
     if(ws.length&&x.iru){x.fit=litOn(x.iru,leaseCap(ws));if(x.fit.fits)x.lit=wmo;}
     else if(ws.length&&glassLvl()>=2&&(sub?sc:dfAllowed(a,b))){const km=sc?sc.km:landKm(a,b),sys=glassLvl()>=3?'roadm':'lite',wc=leaseCap(ws),op=swapOptics(km,wc,sub,sys);
-      if(!modeOn('autarky')&&op&&op.n<=(optRw()?Math.floor(DF_SYS[sys].ghz/optGhz(op.o)):DF_SYS[sys].max))x.opts.push(swapOpt('iru',DF_SYS[sys].cost+ampCount(km)*AMP_COST+op.up,dfLeaseAB(a,b,km)+ampCount(km)*AMP_MO+op.mo,leadDays(IRU_DAYS),wmo));}
+      if(op&&op.n<=(DF_SYS[sys].max))x.opts.push(swapOpt('iru',DF_SYS[sys].cost+ampCount(km)*AMP_COST+op.up,dfLeaseAB(a,b,km)+ampCount(km)*AMP_MO+op.mo,leadDays(IRU_DAYS),wmo));}
     // Dig on land, lay a cable between landing stations (even ones that share a landmass), or both.
     const whys=[];for(const cab of [false,true]){if(cab?!seaCab(a,b):sub)continue;
       const why=cab?ownCabWhy(a,b):!dfAllowed(a,b)?tr('lease_swaps.nobody_lets_you_dig_on_this'):glassLvl()<2?tr('lease_swaps.digging_your_own_fiber_unlocks_at'):'';
       if(why){whys.push(why);continue;}const km=cab?ownCabKm(a,b):landKm(a,b),op=swapOptics(km,cap,cab,'roadm');
       if(!op){whys.push(tr('lease_swaps.no_optic_you_can_buy_reaches',{km:km.toLocaleString()}));continue;}
-      x.opts.push(swapOpt(cab?'cab':'own',(cab?ownCabCost(km):digCost(km)+DF_SYS.roadm.cost+ampCount(km)*ampUp(true))+op.up,(cab?ownCabMo(km):Math.round(km*0.15)+ampCount(km)*(optRw()?HUT_MO:AMP_MO))+op.mo,cab?ownCabDays(km):dfBuildDays(km),mo));}
+      x.opts.push(swapOpt(cab?'cab':'own',(cab?ownCabCost(km):digCost(km)+DF_SYS.roadm.cost+ampCount(km)*ampUp(true))+op.up,(cab?ownCabMo(km):Math.round(km*0.15)+ampCount(km)*(AMP_MO))+op.mo,cab?ownCabDays(km):dfBuildDays(km),mo));}
     x.why=x.opts.some(o=>o.k!=='iru')?'':whys.join(' ');
     const sv=[...x.opts.map(o=>o.save),x.lit].filter(v=>v!==undefined);if(sv.length)x.best=Math.max(...sv);return x;})
   .sort((p,q)=>((p.best===undefined)-(q.best===undefined))||(q.best||0)-(p.best||0)||q.mo-p.mo);}

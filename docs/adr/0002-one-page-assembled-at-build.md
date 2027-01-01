@@ -10,8 +10,8 @@ in one file, edited by many contributors at once. Nearly every pull request touc
 pull requests conflicted with each other all the time, reviews meant scrolling a 900 KB file, and
 nobody could tell from a diff's file list what a change was about.
 
-What had to stay: hosting on GitHub Pages ([ADR 0001](0001-github-pages-only.md)), load time and in-game
-speed (most players are on phones), saves, the tests that reach into the page's globals (`S`, `R`,
+What had to stay: static hosting ([ADR 0001](0001-static-files-one-origin.md)), load time and in-game
+speed, saves, the tests that reach into the page's globals (`S`, `R`,
 `ACT`, `compute()`), and no new runtime dependencies.
 
 ## Decision
@@ -36,7 +36,7 @@ speed (most players are on phones), saves, the tests that reach into the page's 
 - **Tests keep working.** jsdom loads the assembled page, and tests still call into its globals and
   patch functions by their source text.
 - **No dependencies.** The assembler is about a hundred lines of Node with nothing to install, so it
-  runs anywhere `npm test` does, including GitHub Actions.
+  runs anywhere `npm test` does, including CI.
 - **It is reversible.** If a bundler is ever worth it, the partials are already the modules it needs.
 
 ## Rules that come with it
@@ -51,10 +51,10 @@ speed (most players are on phones), saves, the tests that reach into the page's 
   example `src/game/70-rules/85-my-feature.js`), its actions go in the matching
   `src/game/90-actions/*.js`, its panel in `src/game/93-ui/` or `src/game/94-dashboard/`. Small files
   that own one topic are what keep pull requests apart.
-- **Keep lists one entry per line.** Tables people add to (cities, cables, networks, dictionaries) have
+- **Keep lists one entry per line.** Tables people add to (cities, cables, networks, the dictionary) have
   one entry per line, and the id-keyed ones are sorted, so additions land in different places.
-- **The CHANGELOG is the one shared file every change touches**, on purpose: one bullet per change under
-  `## [Unreleased]`. A conflict there is expected and easy: keep both bullets.
+- **The CHANGELOG is the one shared file every change touches**, on purpose: one bullet per change. A
+  conflict there is expected and easy: keep both bullets.
 
 ## Consequences
 
@@ -62,7 +62,5 @@ speed (most players are on phones), saves, the tests that reach into the page's 
   the browser on save. Opening a file straight from disk no longer runs the game.
 - Error line numbers in the browser refer to the assembled page; the dev server prints the matching
   `src/` file and line in the console.
-- Branches started before the split are carried over with `scripts/legacy/port-branch.js`
-  (see CONTRIBUTING.md).
-- The performance workflow builds the base's page from git with that commit's own assembler
+- The speed benchmark builds the base's page from git with that commit's own assembler
   (`node scripts/lib/page.js --ref REF`), so base and head are always compared as players get them.

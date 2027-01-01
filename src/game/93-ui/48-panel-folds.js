@@ -14,7 +14,7 @@ const PN_STEP=20;
    kinds: the traffic, metric, selling and line-system sections and the folds under the optics. Left out on purpose: a list's
    page ("+N more") and Decommission (a button that shuts a POP down is opened on purpose). From the fourth POP on (pnVet):
    before that every section is open anyway. */
-const PN_KEYS=['s:ix','s:pni','s:cache','s:metro','s:power','s:scrub','s:nni','rtc','std','s:traf','s:met','s:sell','s:ls','tr','ox','su','sp'],PN_LS='sot-folds';
+const PN_KEYS=['s:ix','s:pni','s:cache','s:metro','s:power','s:scrub','s:nni','rtc','std','s:traf','s:met','s:sell','s:ls','tr','ox','su','sp'],PN_LS='ww-folds';
 // "x0": the port controls of a city's first exchange, "x1" of its second. One kind whether you have joined it ("Change") or not
 // ("Get a port"), so what you opened on an exchange you are in is open on the one you have yet to join, and the other way round.
 // "t0", "p0": the Change of the first transit port, the first PNI you hold in a city.
@@ -35,7 +35,7 @@ const pnN=(k,tot,first=6)=>tot<=first+2?tot:pnState().n[k]||first;
 const pnMore=(k,tot,lab,first=6)=>tot>pnN(k,tot,first)?`<div class="btns pnmore">${btn(lab(tot-pnN(k,tot,first)),'panelMore',{k,n:pnN(k,tot,first)},'ghost sm')}</div>`:'';
 const pnOpen=k=>{const v=pnState().open[k];return v!==undefined?!!v:pnStuck(k);};
 // Past the early game: four POPs. Puzzles and the architect keep every explanation.
-const pnVet=()=>!!S&&!pzOn()&&!S.ar&&Object.keys(S.pops).length>=4;
+const pnVet=()=>!!S&&Object.keys(S.pops).length>=4;
 // A section heading and its explanation. `lead` is the finished HTML of the paragraph(s).
 const pnQ=k=>{const o=pnOpen('h:'+k);return `<button class="hb${o?' on':''}" data-act="panelFold" data-args='{"k":"h:${k}"}' aria-expanded="${o}" aria-label="${esc(tr('panel_folds.what_is_this'))}" title="${esc(tr('panel_folds.what_is_this'))}">?</button>`;};
 function pnHead(k,title,lead){const v=pnVet(),o=v&&pnOpen('h:'+k);

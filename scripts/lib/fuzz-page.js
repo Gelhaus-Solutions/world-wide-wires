@@ -27,23 +27,18 @@
   const homes = () => CITIES.filter((c) => homeOk(c.id)).map((c) => c.id);
   // Home cities with rules of their own: China, Korea, Russia, Australia, the Philippines, islands and far places.
   const special = () => CITIES.filter((c) => homeOk(c.id) && (c.cn || c.kr || c.ru || ['AU', 'PH', 'NZ', 'JP', 'ID', 'IS', 'FJ', 'PF', 'MU', 'MV', 'CL', 'ZA', 'BR', 'IN', 'SG', 'HK', 'TW', 'KR', 'CN'].includes(c.cc))).map((c) => c.id);
-  const lists = () => ({ homes: homes(), special: special(), scn: SCN.map((s) => s.id), pz: PZ.map((p) => p.id), ar: AR_RUNS.map((r) => r.id) });
-  const settle = () => { UI.started = true; UI.pitched = true; UI.speed = 0; if (UI.pendGame) ACT.pitchSkip(); closeModal(); if (S && !pzOn()) compute(); renderAll(); };
-  const start = ({ kind, id, city, preset, seed, name }) => {
+  const lists = () => ({ homes: homes(), special: special() });
+  const settle = () => { UI.started = true; UI.pitched = true; UI.speed = 0; if (UI.pendGame) ACT.pitchSkip(); closeModal(); if (S) compute(); renderAll(); };
+  const start = ({ kind, city, preset, seed, name }) => {
     if (window.__reseed) window.__reseed(seed);
     fixClock(1.7e12 + seed * 1000);
     UI.pitched = true; UI.pendGame = null;
-    if (pzOn()) pzLeave();
     if (kind === 'normal') beginGame(name, city, { mode: 'normal', preset });
     else if (kind === 'sandbox') beginGame(name, city, { mode: 'sandbox', rules: { chaos: preset } });
-    else if (kind === 'scenario') { const sc = SCN.find((x) => x.id === id); beginGame(name, sc.city, { scn: sc }); }
-    else if (kind === 'weekly') { const wk = weekly(); beginGame(name, wk.city, { scn: wk, seed: wk.seed }); }
-    else if (kind === 'puzzle') pzBegin(pzDef(id));
-    else if (kind === 'architect') arBegin(arRunDef(id));
     // A saved network (the big fixture): loaded and migrated as an import is, with its incidents and events still on.
     else if (kind === 'save') { S = migrate(JSON.parse(window.__fzSave)); }
     settle();
-    return { mode: S.mode, home: S.home, puzzle: pzOn() };
+    return { mode: S.mode, home: S.home };
   };
 
   // ---------- what a player could do now ----------
@@ -53,7 +48,7 @@
   const state = () => {
     const pops = Object.keys(S.pops), nb = new Set();
     for (const p of pops.slice(0, 12)) for (const c of near(p, 8)) if (!S.pops[c]) nb.add(c);
-    return { pops, near: [...nb], cities: CITIES.length, links: S.links.map((l) => l.id), day: S.day, puzzle: pzOn(), modal: modalOpen(), lost: !!S.lost,
+    return { pops, near: [...nb], cities: CITIES.length, links: S.links.map((l) => l.id), day: S.day, modal: modalOpen(), lost: !!S.lost,
       clock: !!rule('clock'), core: S.core ? S.core.lv : 0, nets: NET_IDS.length, transit: S.transit.map((t) => t.id), pni: S.pni.map((p) => p.id), biz: S.biz.map((b) => b.id), offers: (S.offers || []).map((o) => o.id) };
   };
   // Long lists open on a short first page, and panels fold their rarer buttons away (finished goals, a row's "Change",
@@ -205,7 +200,7 @@
     if (!R) return 'noR';
     const r = JSON.stringify(R), fl = R.fl ? JSON.stringify(R.fl) : '';
     let pf = '';
-    if (typeof pniFlows === 'function' && S && !pzOn()) for (const c of Object.keys(S.pops).slice(0, 4)) try { pf += c + JSON.stringify(pniFlows(c)); } catch (e) { pf += c + 'E' + e.message; }
+    if (typeof pniFlows === 'function' && S) for (const c of Object.keys(S.pops).slice(0, 4)) try { pf += c + JSON.stringify(pniFlows(c)); } catch (e) { pf += c + 'E' + e.message; }
     return r + '\n' + fl + '\n' + pf;
   };
   const parts = () => { const o = {}; if (!R) return o; for (const k of Object.keys(R)) o[k] = JSON.stringify(R[k]); o.fl = R.fl ? JSON.stringify(R.fl) : ''; return o; };
@@ -231,7 +226,7 @@
      tables are used), and routing from that state with the cache off (c: RC.on=false where there is an RC). b and c
      route from the same previous R; c's R is kept, as a plain compute would. */
   const check = () => {
-    if (!S || pzOn() && !R) return { a: routing() };
+    if (!S) return { a: routing() };
     const a = routing(), prior = R, keep = UI.rkR === prior;
     compute(); const b = routing();
     R = prior; const rc = typeof RC !== 'undefined';

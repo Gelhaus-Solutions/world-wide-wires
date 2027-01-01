@@ -29,85 +29,6 @@ test('money and bandwidth keep a readable unit past a billion dollars and a peta
 });
 })();
 
-// ─── dark-mode ─────────────────────────────────────────────────────────────────────────────────────────────────────
-(() => {
-// Dark mode (#80): never the default; a Settings choice per device (Light, Dark, or Auto following the device), applied
-// to the panels (.dark on <html>, 98-dark.css and the generated 99-dark-auto.css) and the map's sea, land and clouds.
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { load: load0 } = require('./harness');
-const { generate, OUT } = require('../scripts/dark-css');
-
-const load = (t, o) => { const h = load0(o); t.after(() => h.dom.window.close()); return h; };
-const dark = ev => ev("document.documentElement.classList.contains('dark')");
-
-test('the generated dark stylesheet is up to date with the others (node scripts/dark-css.js)', () => {
-  assert.ok(fs.readFileSync(OUT, 'utf8') === generate(), 'src/styles/99-dark-auto.css is out of date: run node scripts/dark-css.js');
-});
-
-test('light by default: no dark class, the light map, and Settings offers the choice', t => {
-  const { ev, dom, errors } = load(t);
-  assert.equal(dark(ev), false);
-  assert.equal(ev('UI.theme'), 'light');
-  assert.equal(ev('MAPC.k'), 'l');
-  ev('ACT.settings({})');
-  const row = [...dom.window.document.querySelectorAll('#modal [data-act="themeSet"]')].map(b => JSON.parse(b.dataset.args).v);
-  assert.deepEqual(row, ['light', 'dark', 'auto']);
-  assert.deepEqual(errors, []);
-});
-
-test('picking Dark switches the panels and the map at once, and is kept on this device', t => {
-  const { ev, errors } = load(t);
-  ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();WL.key='x';ACT.themeSet({v:'dark'})");
-  assert.equal(dark(ev), true);
-  assert.equal(ev("localStorage.getItem('sot-theme')"), 'dark');
-  assert.equal(ev('MAPC.k'), 'd');
-  assert.equal(ev('WL.key'), null, 'the land painted again in the dark colours');
-  assert.equal(ev("glPal().k"), 'd', 'the card paints with the same palette');
-  assert.equal(ev("document.querySelector('meta[name=\"theme-color\"]').getAttribute('content')"), ev('MAP_PAL.dark.bar'));
-  ev("ACT.themeSet({v:'neon'})");
-  assert.equal(ev('UI.theme'), 'dark', 'only the three choices');
-  ev("ACT.themeSet({v:'light'})");
-  assert.equal(dark(ev), false);
-  assert.equal(ev('MAPC.k'), 'l');
-  // A reload keeps the choice.
-  const { ev: ev2 } = load(t, { storage: { 'sot-theme': 'dark' } });
-  assert.equal(dark(ev2), true);
-  assert.deepEqual(errors, []);
-});
-
-test('Auto follows the device, now and when it switches', t => {
-  const { ev, errors } = load(t);
-  ev("window.__dm=[];window.matchMedia=q=>({matches:/dark/.test(q)&&!!window.__darkOS,addEventListener:(k,f)=>__dm.push(f)});window.__darkOS=true;themeBoot();ACT.themeSet({v:'auto'})");
-  assert.equal(dark(ev), true);
-  ev("window.__darkOS=false;for(const f of __dm)f()");
-  assert.equal(dark(ev), false, 'the device went light');
-  ev("ACT.themeSet({v:'light'});window.__darkOS=true;for(const f of __dm)f()");
-  assert.equal(dark(ev), false, 'Light stays light whatever the device says');
-  assert.deepEqual(errors, []);
-});
-
-})();
-
-// ─── dialog-names ──────────────────────────────────────────────────────────────────────────────────────────────────
-(() => {
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { load } = require('./harness');
-
-test('every window is a dialog with a name: its own title', () => {
-  const { ev, errors } = load();
-  assert.equal(ev("$('modalCard').getAttribute('aria-label')"), 'Series of Tubes', 'the start screen is named by its title');
-  ev("ACT.start({});S.nextFail=1e9;S.nextEvent=1e9;ACT.help()");
-  const help = ev("$('modalCard').getAttribute('aria-label')");
-  assert.ok(help && help === ev("$('modalCard').querySelector('h1,h2,h3,.eyebrow,.mhead').textContent.replace(/\\s+/g,' ').trim()"), `help is named after its heading (${help})`);
-  ev("openModal('<p>no title here</p>')");
-  assert.equal(ev("$('modalCard').hasAttribute('aria-label')"), false, 'an untitled window drops the old name instead of keeping a wrong one');
-  assert.deepEqual(errors, []);
-});
-})();
-
 // ─── help-search ───────────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 // How to play (95-modals/60-help.js): the glossary is an index of closed topics under a search box that filters them
@@ -164,25 +85,6 @@ test('How to play: typing filters by heading or text, a short list opens itself,
   assert.deepEqual(p.errors, []);
 });
 
-test('How to play in German: the search finds translated headings', () => {
-  const p = load({ lang: 'de' });
-  p.ev('ACT.start({});ACT.help()');
-  type(p, 'privatk');
-  assert.ok(shown(p).includes('Privatkunden'));
-  assert.doesNotMatch(p.ev("$('helpQ').placeholder+$('modalCard').textContent"), /\bhelp\.[a-z0-9_]+/);
-  assert.deepEqual(p.errors, []);
-});
-
-test('network menu: How to play and Export save are tiles, nothing was dropped', () => {
-  const p = load();
-  p.ev('ACT.start({});closeModal();ACT.menu()');
-  const acts = JSON.parse(p.ev("JSON.stringify([...document.querySelectorAll('#modalCard [data-act]')].map(b=>b.dataset.act))"));
-  for (const a of ['closeModal', 'toTitle', 'puzzleMenu', 'scenarios', 'opsOpen', 'share', 'settings', 'help', 'exportSave', 'importPick', 'xfer', 'resetAsk', 'rename']) assert.ok(acts.includes(a), a);
-  const tiles = JSON.parse(p.ev("JSON.stringify([...document.querySelectorAll('#modalCard .mtile')].map(b=>b.dataset.act))"));
-  assert.ok(tiles.includes('help') && tiles.includes('exportSave') && tiles.includes('settings') && tiles.includes('mute'));
-  assert.equal(acts.filter(a => a === 'exportSave').length, 1);
-  assert.deepEqual(p.errors, []);
-});
 })();
 
 // ─── landscape-layout ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -205,21 +107,6 @@ test('which screens get side sheets', () => {
   assert.deepEqual(at(390, 844, true), [true, false], 'a phone upright keeps bottom sheets');
   assert.deepEqual(at(1440, 900, false), [false, false], 'a desktop');
   assert.deepEqual(at(1024, 768, true), [false, false], 'a tablet');
-  assert.deepEqual(errors, []);
-});
-
-test('the rail class follows the tab bar: on in a phone game, off on desktops and in puzzles', () => {
-  const { ev, errors } = load();
-  ev('ACT.start({});S.cash=1e8;UI.started=true');
-  size(ev, 844, 390);
-  ev('renderAll()');
-  assert.equal(ev("document.body.classList.contains('tb-on')&&!$('tabbar').hidden"), true);
-  size(ev, 1440, 900, false);
-  ev('renderAll()');
-  assert.equal(ev("document.body.classList.contains('tb-on')||!$('tabbar').hidden"), false);
-  size(ev, 844, 390);
-  ev("pzBegin(pzDef('baltic'));renderAll()");
-  assert.equal(ev("document.body.classList.contains('tb-on')"), false, 'puzzles have no tab bar');
   assert.deepEqual(errors, []);
 });
 
@@ -271,89 +158,6 @@ test('the side handle: tap puts the sheet away, drag left widens, drag right nar
   assert.equal(ev("!!UI.sel&&$('panel').classList.contains('full')"), true, 'portrait tap: taller, still open');
   drag('#panel>.grab', 0, 60);
   assert.equal(ev("!!UI.sel&&!$('panel').classList.contains('full')"), true, 'portrait: drag down shrinks first');
-  assert.deepEqual(errors, []);
-});
-})();
-
-// ─── language-picker ───────────────────────────────────────────────────────────────────────────────────────────────
-(() => {
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { load } = require('./harness');
-
-const pick = (ev, id) => JSON.parse(ev(`(()=>{const s=document.getElementById('${id}');return JSON.stringify(s&&{tag:s.tagName,value:s.value,chg:s.dataset.chg,
-  opts:[...s.options].map(o=>[o.value,o.textContent,o.lang]),label:(document.querySelector('label[for=${id}]')||{}).textContent});})()`));
-
-test('language is one dropdown on the title screen and in Settings, in every language, with the current one selected', () => {
-  for (const lang of ['en', 'ja']) {
-    const { ev, errors } = load(lang === 'en' ? {} : { lang });
-    const langs = JSON.parse(ev('JSON.stringify(Object.entries(LANGS))'));
-    const title = pick(ev, 'langTitle');
-    assert.equal(title.tag, 'SELECT', `${lang}: title screen`);
-    assert.equal(title.value, lang);
-    assert.deepEqual(title.opts, langs.map(([v, l]) => [v, l, v]), `${lang}: every language, named in itself`);
-    assert.equal(title.label, ev("tr('common.language')"), `${lang}: labelled`);
-    assert.equal(ev("document.querySelectorAll('#modalCard [data-act=langSet]').length"), 0, `${lang}: no language buttons left`);
-    ev("ACT.start({});ACT.settings()");
-    const set = pick(ev, 'langSel');
-    assert.equal(set.value, lang, `${lang}: settings`);
-    assert.equal(set.label, ev("tr('common.language')"));
-    assert.deepEqual(errors, []);
-  }
-});
-
-test('changing the dropdown in Settings switches language and keeps the game', () => {
-  const { ev, errors } = load();
-  ev("ACT.start({});dayTick();ACT.settings();const s=document.getElementById('langSel');s.value='fr';s.dispatchEvent(new Event('change',{bubbles:true}))");
-  assert.equal(ev("localStorage.getItem('sot-lang')"), 'fr');
-  assert.ok(ev("slotRaw(UI.slot)"), 'saved before reloading');
-  ev("ACT.langSet({v:'klingon'})");
-  assert.equal(ev("localStorage.getItem('sot-lang')"), 'fr', 'an unknown language is ignored');
-  assert.deepEqual(errors, []);
-});
-
-test('the dropdown fits a phone', () => {
-  const { ev, errors } = load();
-  ev('window.innerWidth=360;showTitle()');
-  assert.ok(ev("document.getElementById('langTitle').classList.contains('pick')"));
-  // and works on the title screen before any game exists
-  assert.equal(ev('S'), null);
-  ev("const s=document.getElementById('langTitle');s.value='it';s.dispatchEvent(new Event('change',{bubbles:true}))");
-  assert.equal(ev("localStorage.getItem('sot-lang')"), 'it');
-  assert.deepEqual(errors, []);
-});
-})();
-
-// ─── report-link ───────────────────────────────────────────────────────────────────────────────────────────────────
-(() => {
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { load } = require('./harness');
-
-const ISSUES = 'https://github.com/fjaeckel/seriesoftubes/issues/new/choose';
-
-test('bugs and ideas point to GitHub from the menu and How to play, and the chat no longer asks for bug reports', () => {
-  for (const lang of ['en', 'it']) {
-    const { ev, errors } = load(lang === 'en' ? {} : { lang });
-    ev('ACT.start({})');
-    for (const [where, setup] of [['menu', 'ACT.menu()'], ['help', 'showHelp()']]) {
-      const cards = JSON.parse(ev(`(()=>{${setup};return JSON.stringify([...document.querySelectorAll('#modal a[href="${ISSUES}"]')].map(a=>[a.target,a.rel,a.textContent.trim()]));})()`));
-      assert.equal(cards.length, 1, `${lang}: one GitHub card in ${where}`);
-      assert.deepEqual(cards[0].slice(0, 2), ['_blank', 'noopener'], `${lang}: opens in a new tab`);
-      if (lang !== 'en') assert.doesNotMatch(cards[0][2], /Found a bug/, `${lang}: translated`);
-      const chat = ev(`[...document.querySelectorAll('#modal a.chat')].map(a=>a.textContent).join(' ')`);
-      assert.doesNotMatch(chat, /report bugs|segnala bug|reporte bugs|signale des bugs|informa de fallos/, `${lang}: the chat card is for chatting`);
-    }
-    assert.deepEqual(errors, []);
-  }
-});
-
-test('the GitHub link fits a phone: a small link next to the chat link in the menu', () => {
-  const { ev, errors } = load();
-  ev("ACT.start({});window.innerWidth=360;ACT.menu()");
-  assert.ok(ev('isPhone()'));
-  assert.ok(ev(`!!document.querySelector('#modal .menu-plugs a.mplug[href="${ISSUES}"]')`), 'bug link in the menu');
-  assert.ok(ev(`!!document.querySelector('#modal .menu-plugs a.mplug[href="'+SIGNAL+'"]')`), 'chat link beside it');
   assert.deepEqual(errors, []);
 });
 })();

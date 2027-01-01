@@ -65,7 +65,7 @@ function sysEndAt(o,e,k,d){const P=o.pts,n=P.length,at=i=>{const p=P[e?n-1-i:i];
 /* The branching units of your systems (a small diamond close in, hollow on a spare one, no branch yet) and a round dot
    at each landing in its system's colour, both from BU_Z in. The system on show (sysSel) has its own at any zoom, its
    BUs filled in its colour; the selected route's BUs on top, larger and in the selection's pink. SL: mapLinks().sys. */
-function sysDrawBus(ks,selId,SL){if(!S||!S.cabsys)return;const z=cam.z,box=(q,m)=>q[0]<-m||q[0]>CW+m||q[1]<-m||q[1]>CH+m,near=z>=BU_Z&&!arOn(),sid=sysSel(),M=SL&&SL.by;
+function sysDrawBus(ks,selId,SL){if(!S||!S.cabsys)return;const z=cam.z,box=(q,m)=>q[0]<-m||q[0]>CW+m||q[1]<-m||q[1]>CH+m,near=z>=BU_Z,sid=sysSel(),M=SL&&SL.by;
   if(near){const B=sysBus();if(B.length)for(const stub of [false,true]){ctx.beginPath();let n=0;
     for(const u of B)if(u.stub===stub)for(const k of ks){const q=toS(u.x,u.y,k);if(box(q,6))continue;buPath(ctx,q,4);n++;}
     if(n){ctx.globalAlpha=0.9;ctx.strokeStyle='#1E2640';ctx.lineWidth=1.2;if(!stub){ctx.fillStyle='#fff';ctx.fill();}ctx.stroke();ctx.globalAlpha=1;}}}

@@ -74,17 +74,17 @@ test('the carry setting is saved, repaired and optional', () => {
   const { ev, errors } = twoPops();
   ev(`ACT.setCarry({id:'${port(ev, 'lvl')}',on:1});save(true)`);
   const saved = ev('slotRaw(UI.slot)');
-  const again = load({ storage: { 'sot-save-v1': saved } });
+  const again = load({ storage: { 'ww-save-v1:main': saved } });
   assert.equal(again.ev("S.transit.find(t=>t.net==='lvl').carry"), true, 'survives a reload');
   assert.equal(again.ev("S.transit.find(t=>t.net==='tly').carry"), undefined, 'and is off for the others');
   // Hand-edited or imported garbage is dropped; an old save without the field just loads.
   const bad = JSON.parse(saved);
   bad.transit.forEach((t, i) => { t.carry = i ? 'yes' : 1; });
-  const fixed = load({ storage: { 'sot-save-v1': JSON.stringify(bad) } });
+  const fixed = load({ storage: { 'ww-save-v1:main': JSON.stringify(bad) } });
   assert.equal(fixed.ev("S.transit.some(t=>'carry' in t)"), false);
   const old = JSON.parse(saved);
   old.transit.forEach((t) => { delete t.carry; });
-  assert.equal(load({ storage: { 'sot-save-v1': JSON.stringify(old) } }).ev("S.transit.length"), 2);
+  assert.equal(load({ storage: { 'ww-save-v1:main': JSON.stringify(old) } }).ev("S.transit.length"), 2);
   assert.deepEqual([...errors, ...again.errors, ...fixed.errors], []);
 });
 })();
@@ -97,18 +97,6 @@ test('the carry setting is saved, repaired and optional', () => {
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
-
-test('new games need Gin & Transit for Tier 1; saves from before keep their nine', () => {
-  const { ev, errors } = load();
-  ev("ACT.start({})");
-  assert.equal(ev("S.t1v"), 5);
-  assert.equal(ev("t1Need().some(n=>n.id==='gnt')"), true);
-  ev("S.t1v=4;S=migrate(JSON.parse(JSON.stringify(S)))");
-  assert.equal(ev("S.t1v"), 4, 'an older save keeps its version through a load');
-  assert.equal(ev("t1Need().some(n=>n.id==='gnt')"), false);
-  assert.equal(ev("t1Need().length"), 9);
-  assert.deepEqual(errors, []);
-});
 
 test('Gin & Transit sells transit and a clean pipe at half the usual price', () => {
   const { ev, errors } = load();
@@ -157,7 +145,7 @@ test('it takes a PNI and open peering at an exchange, and carries its own traffi
 test('a game saved before it existed gets the courtesy route to it', () => {
   const a = load();
   a.ev("ACT.start({});S.day=40;S.seen=S.seen.filter(x=>x!=='gsl');save(true)");
-  const b = load({ storage: { 'sot-save-v1': a.ev("slotRaw(UI.slot)") } });
+  const b = load({ storage: { 'ww-save-v1:main': a.ev("slotRaw(UI.slot)") } });
   assert.equal(b.ev("S.grace.nets.includes('gsl')"), true);
   assert.equal(b.ev("S.seen.includes('gsl')"), true);
   assert.equal(b.ev("R.reachable.gsl"), true, 'reachable through the courtesy route until you find your own way');
@@ -334,38 +322,6 @@ test('peering requests are answered by policy: Open accepts all, Selective the w
   assert.deepEqual(errors, []);
 });
 
-test('old saves with inbox, max-prefix and Large Peering Model state load and play', () => {
-  const { ev, errors } = load();
-  setup(ev);
-  const net = ev("ixMembers('ams').find(id=>{const n=NET[id];return n.type!=='cdn'&&n.type!=='t1'&&n.pol!=='paid'&&n.share<=0.006;})");
-  ev(`S.peers['${net}@ams']=true;delete S.ppol;delete S.pdesk;delete S.pdeskRep;
-    S.inbox={items:[{id:1,k:'mp',key:'${net}@ams',net:'${net}',ix:'ams',day:S.day,lim:50,got:999999,leak:true,yrs:3},{id:2,k:'req',ix:'ams',nm:'D',asn:4,day:S.day,say:0,yrs:1}],
-      down:{'${net}@ams':S.day+30},tiny:{'4':{nm:'D',ix:'ams'}},rep:-8,bot:true,pol:'selective',log:[{d:1,m:'peering_inbox.fire_the_ai',a:{}}],seq:2};
-    S.rules={...S.rules,inbox:true};S.ev.ixdown={ams:S.day+2};
-    S.inc.push({id:'m1',type:'maxpfx',ref:'ams',until:S.day+2,msg:'A member leaked the table.',cost:0,start:S.day});
-    S.log.unshift({id:'l1',t:'Peering request',h:'Peering request',k:'',o:{a:'inbox'},ts:Date.now()})`);
-  ev('S=migrate(JSON.parse(JSON.stringify(S)));compute()');
-  assert.equal(ev('S.inbox'), undefined, 'the inbox is gone');
-  assert.equal(ev('ppol()'), 'selective', 'the policy is kept');
-  assert.equal(ev("'inbox' in S.rules"), false);
-  assert.equal(ev("S.inc.find(i=>i.id==='m1').type"), 'ixloop', 'a max-prefix outage in flight becomes an ordinary IX outage');
-  assert.equal(ev("S.inc.some(i=>i.type==='maxpfx')"), false);
-  assert.deepEqual(JSON.parse(ev("JSON.stringify(S.log.find(e=>e.id==='l1').o)")), { a: 'tab', v: 'nets' });
-  assert.equal(ev(`ixSessions('ams').has('${net}')`), true, 'no session stays down on an old max-prefix limit');
-  const extras = ev('R.cost.extras');
-  assert.ok(extras < 20e6 / 12, 'the Large Peering Model no longer bills');
-  ev("ACT.logOpen({id:'l1'})");
-  assert.equal(ev('UI.left'), 'nets');
-  ev('for(let i=0;i<40;i++)dayTick()');
-  assert.ok(ev('S.inc.every(i=>i.type!=="maxpfx")'));
-  assert.ok(ev('S.pdesk&&S.pdesk.w>=0'));
-  // garbage in the new fields is repaired
-  ev("const o=JSON.parse(JSON.stringify(S));o.ppol='weird';o.pdesk={w:'x',a:-5,d:1e9,ix:['ams','ams','nowhere',3]};o.pdeskRep=[1];sanitize(o);window.__o=o");
-  assert.equal(ev('__o.ppol'), 'open');
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(__o.pdesk)')), { w: 0, a: 0, d: 1e5, ix: ['ams'] });
-  assert.equal(ev('__o.pdeskRep'), null);
-  assert.deepEqual(errors, []);
-});
 })();
 
 // ─── pni-global ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -546,25 +502,6 @@ test('a network in nobody\'s cone still needs reaching directly', () => {
   assert.deepEqual(errors, []);
 });
 
-test('players you cannot reach do not cost you customers, covenants or the reach you see', () => {
-  const { ev, errors } = load();
-  t1Club(ev);
-  ev("for(const n of NETS)if(!R.reachable[n.id]){if(!S.pops[n.pops[0]])S.pops[n.pops[0]]={day:0,bb:null,boost:0,down:0,routers:1,gen:false};S.pni.push({id:'i'+n.id,net:n.id,city:n.pops[0],tier:0});}compute()");
-  // Two player Tier 1s: in nobody's cone, so together they take the reach the rules see below 99%.
-  const net = (k, name) => `{k:${JSON.stringify(k)},name:'${name}',asn:64512,home:'FR',pops:['par'],ix:[],mix:[300,300,400],tr:5e6,cust:3,pol:'open',q:1000,st:'active',ai:false,t1:true,bid:'',at:1}`;
-  ev(`S.fedn=fednClean({nets:[${net('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ', 'Alice Net')},${net('bbcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ', 'Bob Net')}]});compute()`);
-  assert.ok(ev("R.reach") < 0.99, 'the players carry demand you cannot reach');
-  assert.ok(ev("reachSolo()") > 0.999, 'without them you still reach everyone');
-  ev("S.biz.push({id:'h',name:'Host',type:'host',city:'fra',bw:1,rate:100,reqs:[],mood:0.5,day:0});compute()");
-  assert.doesNotMatch(ev("bizWhy(S.biz.find(b=>b.id==='h')).join(' ')"), /whole internet/, 'no reach complaint');
-  ev("renderAll()");
-  assert.notEqual(ev("document.getElementById('hReach').style.color"), 'var(--bad)', 'the HUD is not red');
-  assert.equal(ev("document.getElementById('hReach').textContent"), '100%', 'nor does it show the reach drop');
-  ev("S.loans=[{id:'l',bank:'b',start:0,amount:1,got:1,bal:1,apr:0.05,apr0:0.05,pay:1,left:12,term:12,share:0,covs:['reach99']}]");
-  assert.equal(ev("COVS.reach99.ok(S.loans[0])"), true, 'the bank covenant holds');
-  assert.deepEqual(errors, []);
-});
-
 test('a peer\'s cone comes after direct peering and before transit, so peering widely still pays', () => {
   const { ev, errors } = load();
   t1Club(ev);
@@ -605,76 +542,6 @@ test('old saves keep their win: cones only ever add reach', () => {
 });
 })();
 
-// ─── tier1-incumbents ──────────────────────────────────────────────────────────────────────────────────────────────
-(() => {
-// #194: Doitsche Telekomm and Tangerine Telecom are Tier 1s, as in real life. They count for the Tier 1 goal
-// in games started after the change; older saves keep the Tier 1s they were playing for.
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { load } = require('./harness');
-
-test('#194 new games need both for Tier 1, old saves keep their set', () => {
-  const { ev, errors } = load();
-  ev("ACT.start({})");
-  const need = () => ev("t1Need().map(n=>n.id).sort().join()");
-  assert.equal(need(), 'att,cog,dtk,gnt,lvl,ntt,skl,tat,tly,tng', 'new games need all ten, Gin & Transit included');
-  ev("S.t1v=4");
-  assert.equal(need(), 'att,cog,dtk,lvl,ntt,skl,tat,tly,tng', 'saves from before Gin & Transit keep nine');
-  ev("S.t1v=3");
-  assert.equal(need(), 'att,cog,lvl,ntt,skl,tat,tly', 'saves from 1.x and 2.x keep seven');
-  ev("S.t1v=4;const o=JSON.parse(JSON.stringify(S));S=migrate(o)");
-  assert.equal(ev("S.t1v"), 4, 'the version survives a save');
-  ev("delete S.t1v");
-  assert.equal(ev("t1Need().length"), 5, 'the oldest saves keep five');
-  assert.deepEqual(errors, []);
-});
-})();
-
-// ─── supplier-terms ────────────────────────────────────────────────────────────────────────────────────────────────
-(() => {
-// Supplier contracts have terms (#561): transit is signed for 12, 24 or 36 months (cheaper a month the longer), and
-// leaving before the term ends owes an early termination fee, shown before the second tap.
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { load } = require('./harness');
-
-const start = "UI.mods=['contracts'];ACT.start({});S.cash=1e8;S.nextFail=1e9;S.nextEvent=1e9;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})";
-
-test('cancelling transit mid-term owes the rest of the term, said on the button before the second tap', () => {
-  const { ev, errors } = load();
-  ev(start + ";ACT.buyTransit({city:'fra',net:'cog',tier:1});compute()");
-  const id = ev("S.transit[0].id");
-  for (let i = 0; i < 61; i++) ev('dayTick()');
-  const fee = ev(`etfT(S.transit[0])`);
-  // Ten months left of twelve, 60% of the committed bill.
-  assert.equal(fee, Math.round(10 * ev("transitMo({...S.transit[0],clean:false},0)") * 0.6));
-  ev("UI.sel={type:'city',id:'fra'};UI.tab='up';renderPanel()");
-  ev(`ACT.cancelTransit({id:'${id}'})`);
-  assert.equal(ev(`S.transit.some(t=>t.id==='${id}')`), true, 'a fee asks first');
-  assert.ok(ev("$('panel').textContent").includes(ev(`fmt$(${fee})`)), 'and says what it costs');
-  const cash = ev('S.cash');
-  ev(`ACT.cancelTransit({id:'${id}'})`);
-  assert.equal(ev(`S.transit.some(t=>t.id==='${id}')`), false);
-  assert.equal(ev('S.cash'), cash - fee, 'the fee is paid');
-  assert.equal(ev('UI.undo||null'), null, 'money moved: no Undo');
-  assert.deepEqual(errors, []);
-});
-
-test('a longer transit term is cheaper a month; a game without Fine Print signs no terms at all', () => {
-  const { ev, errors } = load();
-  ev(start + ";ACT.buyTransit({city:'fra',net:'cog',tier:1,term:12});ACT.buyTransit({city:'fra',net:'ntt',tier:1,term:36});S.transit[1].net='cog';compute()");
-  const [a, b] = JSON.parse(ev("JSON.stringify(S.transit.map(t=>transitMo(t,50)))"));
-  assert.ok(Math.abs(b - a * 0.8) < 1, '36 months: 20% off');
-  const B = load();
-  B.ev("ACT.start({});S.cash=1e8;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1,term:36});compute()");
-  assert.equal(B.ev("modeOn('contracts')"), false);
-  assert.equal(B.ev("etfT(S.transit[0])"), 0, 'no fee to leave');
-  assert.equal(B.ev("tmX(S.transit[0])"), 1, 'and no discount for a term that binds nothing');
-  assert.deepEqual(errors, []);
-  assert.deepEqual(B.errors, []);
-});
-})();
-
 // ─── transit-contracts ─────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 const test = require('node:test');
@@ -688,67 +555,6 @@ function italy(rome, mods = ['economics']) {
     ACT.buildPop({city:'rom'});ACT.launchBB({city:'rom'});ACT.buyTransit({city:'rom',net:'${rome}',tier:1});compute()`);
   return g;
 }
-
-test('every port with one carrier is one contract, and a port in it pays less than it would alone', () => {
-  const { ev, errors } = italy('cog');
-  assert.equal(ev('Object.keys(R.txc.cog.qs).length'), 2);
-  assert.ok(Math.abs(ev('R.txc.cog.q') - ev('S.transit.reduce((a,t)=>a+R.p95[t.id],0)')) < 1e-6, 'its volume is what its ports bill');
-  assert.ok(Math.abs(ev('R.cost.transit') - ev('S.transit.reduce((a,t)=>a+transitMo(t,R.p95[t.id]),0)')) < 1e-6, 'the bill is the sum of its ports');
-  // Alone, Rome would carry its own commit at a small contract's price.
-  assert.ok(ev("(t=>transitMo(t,R.p95[t.id],null)-transitMo(t,R.p95[t.id]))(S.transit.find(t=>t.city==='rom'))") > 0);
-  assert.deepEqual(errors, []);
-});
-
-test('a small contract pays more per Gbps than a big one', () => {
-  const { ev, errors } = italy('tly');
-  assert.ok(ev('R.txc.cog.q') > 0 && ev('R.txc.tly.q') > 0);
-  ev('S.pops.mil.bb.d*=4;compute()');
-  assert.ok(ev('R.txc.cog.q') > ev('R.txc.tly.q'));
-  assert.ok(ev('R.txc.tly.vd') > ev('R.txc.cog.vd'), 'Tell-Ya carries less of your traffic, so each Gbps costs more');
-  assert.deepEqual(errors, []);
-});
-
-test('the commit sits on the cheapest of the biggest ports whichever was bought first, and the bill before traffic counts it', () => {
-  const { ev, errors } = load({ agent: true });
-  ev(`UI.mods=['economics'];ACT.pickStart({city:'fra'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;ACT.buildPop({city:'sao'});
-    ACT.buyTransit({city:'sao',net:'cog',tier:1});ACT.buyTransit({city:'fra',net:'cog',tier:1});compute()`);
-  const holds = () => ev('S.transit.find(t=>t.id===R.txc.cog.big).city'), bill = ev('R.cost.transit'), ops = ev('opsMoNow()');
-  assert.equal(holds(), 'fra');
-  ev('S.transit.reverse();compute()');
-  assert.equal(holds(), 'fra');
-  assert.equal(ev('R.cost.transit'), bill);
-  ev("for(const c of ['fra','sao']){ACT.launchBB({city:c});S.pops[c].bb.d=60;}compute()");
-  assert.ok(ev('R.txc.cog.q>R.txc.cog.cm'), 'traffic past the commit');
-  assert.ok(Math.abs(ev('opsMoNow()') - ops) < 1e-6, 'traffic does not hide the commit');
-  assert.equal(ev("apiNetwork('cog').transitPerGbps"), ev('TX_MUL*NET.cog.price'), 'and agents read the price of this game');
-  assert.deepEqual(errors, []);
-});
-
-test('moving traffic off transit saves what the re-priced contract says, for one port or several', () => {
-  const { ev, errors } = italy('cog');
-  ev('for(const c in S.pops)S.pops[c].bb.d=60;compute()');
-  const f = ev('R.cost.transit'), saved = ev("txSaved(S.transit.map(t=>[t,R.p95[t.id],20]))");
-  const q = "Object.fromEntries(S.transit.map(t=>[t.id,R.p95[t.id]-20]))";
-  assert.ok(Math.abs(saved - (f - ev(`(q=>{const K=txDeals(q);return S.transit.reduce((a,t)=>a+transitMo(t,q[t.id],K[txKey(t)]),0);})(${q})`))) < 1e-6);
-  assert.ok(saved < ev("S.transit.reduce((a,t)=>a+transitMo(t,R.p95[t.id])-transitMo(t,R.p95[t.id]-20),0)"), 'the rest of the contract gets dearer');
-  assert.deepEqual(errors, []);
-});
-
-test('with Fine Print, giving up every port of a contract owes its whole commitment, one at a time or at once', () => {
-  const { ev, errors } = italy('cog', ['contracts', 'economics']);
-  const all = Math.round(12 * 0.6 * ev('txBill(S.transit)')), near = (a, b, m) => assert.ok(Math.abs(a - b) <= 2, `${m}: ${a}, not ${b}`);
-  assert.equal(ev("decomImpact(['mil','rom']).sup"), all, 'both POPs shut down');
-  // A bigger port carries a bigger commit, and a downgrade gives that up.
-  ev("S.transit[0].tier=2;compute()");
-  const down = ev('etfTo(S.transit[0],{tier:1})');
-  near(down, 12 * 0.6 * ev('txBill(S.transit)') - all, 'the downgrade');
-  ev('ACT.downT({id:S.transit[0].id})');
-  const cash = ev('S.cash');
-  ev('for(const t of S.transit.slice())ACT.cancelTransit({id:t.id,ok:1})');
-  assert.equal(ev('S.transit.length'), 0);
-  near(cash - ev('S.cash'), all, 'one after another');
-  assert.deepEqual(errors, []);
-});
 
 test('without Real economics every port bills alone at the classic price', () => {
   const { ev, errors } = italy('cog', []);
@@ -787,62 +593,6 @@ test('the NOC blames a full port only on cities whose traffic can get to it', ()
   assert.deepEqual([st('zrh'), st('hnl')], [['mil'], []], 'Honolulu has no link at all');
   ev('S.links[0].cut=S.day+5;compute()');
   assert.deepEqual(st('zrh'), [], 'nor does Zurich once its only link is cut');
-  assert.deepEqual(errors, []);
-});
-})();
-
-// ─── transit-and-content ─────────────────────────────────────────────────────────────────────────
-(() => {
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { load } = require('./harness');
-
-test('in Real economics content reached through transit is handed over at the nearest hub, and peering here fixes it', () => {
-  const g = load(), { ev, errors } = g;
-  ev(`UI.mods=['economics'];ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;
-    ACT.buildPop({city:'hnl'});ACT.launchBB({city:'hnl'});ACT.buyTransit({city:'hnl',net:'lvl',tier:1});compute()`);
-  // Honolulu is no hub: Level Tree hands Akamaybe over in San Jose, though Akamaybe is in Honolulu too.
-  assert.equal(ev("handoff('hnl','lvl','akm').to"), 'sjc');
-  assert.equal(ev("handoff('mil','lvl','akm')"), null, 'in a hub the carrier meets it right there');
-  assert.equal(ev('R.latFar.hnl.ho'), true);
-  assert.equal(ev('R.latFar.hnl.to'), 'sjc');
-  const f0 = ev('R.latF.hnl');
-  assert.ok(f0 < 0.97, `${f0}: the detour is slow service`);
-  ev("UI.sel={type:'city',id:'hnl'};UI.tab='up';renderPanel()");
-  assert.match(ev("document.getElementById('panelBody').textContent"), /San Jose/);
-  // Peering at Poke-IX through its route server meets the open content networks in Honolulu.
-  ev("ACT.buyIx({city:'hnl',tier:1,signed:true});ACT.rs({city:'hnl'});compute()");
-  assert.ok((ev('R.latF.hnl') ?? 1) > f0);
-  assert.deepEqual(errors, []);
-});
-
-test('in Real economics content in town never makes transit worse, and the detour alone never drives homes away', () => {
-  const g = load(), { ev, errors } = g;
-  ev(`UI.mods=['economics'];ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e12;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'mil'});
-    window.serve=(c,t,ix)=>{const p=S.pops.mil||Object.values(S.pops)[0];S.pops={[c]:p};S.home=c;p.bb.d=8;S.transit=[{id:'t',city:c,net:t,tier:2,down:0}];S.ixp=ix?{[c]:2}:{};S.rs=ix?{[c]:true}:{};compute();return sfOf(R,c);}`);
-  const bad = JSON.parse(ev(`(()=>{const bad=[],cd=NETS.filter(n=>n.type==='cdn'),all=cd.map(n=>n.pops);
-    // Remote cities, one near a hub (Berlin), and Vladivostok, where most traffic is content.
-    for(const c of ['dxb','khi','hnl','lag','vvo','ber'])for(const n of NETS.filter(n=>sellsAt(n,c))){
-      const here=serve(c,n.id),ix=isIx(c)&&serve(c,n.id,1);
-      cd.forEach((x,i)=>x.pops=all[i].filter(p=>p!==c));hoReset();const none=serve(c,n.id);cd.forEach((x,i)=>x.pops=all[i]);hoReset();
-      if(here<none-1e-9||here<0.9||(ix!==false&&ix<=here))bad.push([c,n.id,none,here,ix]);}
-    return JSON.stringify(bad);})()`));
-  assert.deepEqual(bad, []);
-  assert.ok(ev("serve('dxb','ntt')") < ev("serve('ber','ntt')") - 0.02, 'far from every hub it still shows');
-  assert.deepEqual(errors, []);
-});
-
-test('in Real economics transit to the big content networks is congested at peak, Cogentle most, and peering skips it', () => {
-  const g = load(), { ev, errors } = g;
-  ev(`ACT.pickStart({city:'mil'});ACT.start({});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9;ACT.launchBB({city:'mil'});ACT.buyTransit({city:'mil',net:'cog',tier:1});
-    ACT.buildPop({city:'rom'});ACT.launchBB({city:'rom'});ACT.buyTransit({city:'rom',net:'lvl',tier:1});compute()`);
-  assert.equal(ev('R.eve'), undefined, 'not without the challenge');
-  ev("S.rules.mods=['economics'];compute()");
-  const m = ev('R.eve.mil'), r = ev('R.eve.rom');
-  assert.ok(r > 0 && m > 2 * r, `Cogentle ${m}, Level Tree ${r}`);
-  assert.ok(ev("sfOf(R,'mil')") < 1 - m + 1e-9, 'it is lost service');
-  ev("ACT.buyIx({city:'mil',tier:1,signed:true});ACT.rs({city:'mil'});compute()");
-  assert.ok((ev('R.eve&&R.eve.mil') || 0) < m, 'content over the exchange skips the queue');
   assert.deepEqual(errors, []);
 });
 })();

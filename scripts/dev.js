@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Development server: http://127.0.0.1:8080 (--host/--port, or SOT_DEV_HOST=/PORT=, to change; --https for a phone on the LAN). The page is assembled from
+// Development server: http://127.0.0.1:8080 (--host/--port, or WW_DEV_HOST=/PORT=, to change; --https for a phone on the LAN). The page is assembled from
 // src/ on every request, static files come straight from site/, and the browser reloads itself when you save a file.
 // The page is not version-stamped, so the game runs in dev mode (IS_DEV) like a local copy always has, and it is
 // the development page: with the agent facade (src/agent/, window.TUBES) that the page players get has not.
@@ -7,7 +7,7 @@
 // tools (node scripts/mcp.js --browser) drive the page this server serves.
 // Binds loopback by default (--https too); --host binds wherever the operator chooses, the relay with it. Every run makes
 // a token for the relay: in the page it serves to this machine, in the link it prints, and in a file only this user can
-// read (scripts/agent/relay.js relayTokenFile) for node scripts/mcp.js --browser. Plain node:http and the relay's ws. For the production build as GitHub Pages will serve it: npm run serve.
+// read (scripts/agent/relay.js relayTokenFile) for node scripts/mcp.js --browser. Plain node:http and the relay's ws. For the production build as players get it: npm run serve.
 const fs = require('node:fs');
 const http = require('node:http');
 const https = require('node:https');
@@ -21,10 +21,10 @@ const { lit } = require('./lib/js-literal');
 // --host/--port; a bare --host binds loopback (never undefined, which would listen on every interface).
 const argOf = (k) => { const i = process.argv.indexOf(k); return i >= 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : null; };
 // Not $HOST: some shells (tcsh) export it as the machine's name, which would quietly bind to the LAN.
-// --https: for a phone on the LAN (crypto.subtle, which Multimode needs, exists only on secure pages). It binds loopback
+// --https: for a phone on the LAN (crypto.subtle exists only on secure pages). It binds loopback
 // like everything else: a phone needs --host 0.0.0.0 (or the LAN address), the operator's choice, said in the banner.
 const HTTPS = process.argv.includes('--https');
-const HOST = argOf('--host') || process.env.SOT_DEV_HOST || '127.0.0.1';
+const HOST = argOf('--host') || process.env.WW_DEV_HOST || '127.0.0.1';
 const PORT = (() => { const p = +argOf('--port'); return Number.isInteger(p) && p > 0 && p < 65536 ? p : (+process.env.PORT || 8080); })();
 const SITE = path.join(ROOT, 'site');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json',
@@ -44,7 +44,7 @@ function page(req) {
   // Errors report a line of the assembled page; the console also says which file under src/ that is.
   const hint = `<script>addEventListener('error',e=>{const n=e.lineno,m=n&&(${lit(map)}).find(m=>n>=m.from&&n<=m.to);if(m)console.warn('↑ src/'+m.file+':'+(n-m.from+1))});</script>`;
   // The relay's token goes only to a browser on this machine; another device opens the link with #agent= (the banner).
-  const tok = fromHere(req) ? `<meta name="sot-agent-token" content="${TOKEN}">` : '';
+  const tok = fromHere(req) ? `<meta name="ww-agent-token" content="${TOKEN}">` : '';
   return html.replace('</head>', `${tok}</head>`).replace('</body>', `${hint}${RELOAD}</body>`);
 }
 
@@ -73,14 +73,14 @@ function devCerts() {
   if (!fs.existsSync(f('ca.crt')) || !fs.existsSync(f('ca.key')) || !constrained() || !fresh('ca.crt')) {
     fs.writeFileSync(f('ca.cnf'), `[req]\ndistinguished_name=dn\n[dn]\n[ca]\nbasicConstraints=critical,CA:TRUE,pathlen:0\nkeyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\nnameConstraints=critical,${CA_LIMITS}\n`);
     run('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', String(CA_DAYS), '-keyout', 'ca.key', '-out', 'ca.crt',
-      '-subj', '/CN=Series of Tubes dev CA', '-config', 'ca.cnf', '-extensions', 'ca');
+      '-subj', '/CN=World Wide Wires dev CA', '-config', 'ca.cnf', '-extensions', 'ca');
     newCa = true;
     console.log('  made a new dev certificate authority: a phone that trusted the old one must trust this one (/dev-ca.crt)');
   }
   fs.chmodSync(f('ca.key'), 0o600);
   if (newCa || !fs.existsSync(f('cert.pem')) || !fresh('cert.pem') || (fs.existsSync(f('sans.txt')) ? fs.readFileSync(f('sans.txt'), 'utf8') : '') !== sans) {
     fs.writeFileSync(f('leaf.cnf'), `basicConstraints=CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=${sans}\n`);
-    run('req', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-keyout', 'key.pem', '-out', 'leaf.csr', '-subj', '/CN=Series of Tubes dev');
+    run('req', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-keyout', 'key.pem', '-out', 'leaf.csr', '-subj', '/CN=World Wide Wires dev');
     run('x509', '-req', '-sha256', '-days', String(LEAF_DAYS), '-in', 'leaf.csr', '-CA', 'ca.crt', '-CAkey', 'ca.key', '-CAcreateserial', '-out', 'cert.pem', '-extfile', 'leaf.cnf');
     fs.writeFileSync(f('sans.txt'), sans);
   }
@@ -93,7 +93,7 @@ const server = (HTTPS ? (h) => https.createServer({ key: TLS.key, cert: TLS.cert
   const url = new URL(req.url, 'http://localhost');
   // The authority's certificate, for a phone to install (iPhone: then Settings → General → About → Certificate Trust Settings).
   if (TLS && url.pathname === '/dev-ca.crt') {
-    res.writeHead(200, { 'content-type': 'application/x-x509-ca-cert', 'content-disposition': 'attachment; filename="series-of-tubes-dev-ca.crt"' });
+    res.writeHead(200, { 'content-type': 'application/x-x509-ca-cert', 'content-disposition': 'attachment; filename="world-wide-wires-dev-ca.crt"' });
     return res.end(TLS.ca);
   }
   if (url.pathname === '/__dev') {
@@ -127,11 +127,11 @@ const TOKEN_FILE = relayTokenFile(PORT);
 server.on('error', (e) => { console.error(`error: could not listen on ${HOST}:${PORT}: ${e.message}`); process.exit(1); });
 server.listen(PORT, HOST, () => {
   // Only once the port is ours: a second dev server that failed to bind must not overwrite the first one's token.
-  try { writeRelayToken(TOKEN_FILE, TOKEN); } catch (e) { console.error(`[series-of-tubes] could not write the relay token to ${TOKEN_FILE}: ${e.message} (set SOT_RELAY_TOKEN_DIR)`); }
+  try { writeRelayToken(TOKEN_FILE, TOKEN); } catch (e) { console.error(`[world-wide-wires] could not write the relay token to ${TOKEN_FILE}: ${e.message} (set WW_RELAY_TOKEN_DIR)`); }
   // The banner reports the socket's real address, not the flag it was asked for.
   const ad = server.address(), at = `${ad.family === 'IPv6' ? `[${ad.address}]` : ad.address}:${ad.port}`;
   const local = /^(127\.|::1$|localhost$)/.test(ad.address);
-  console.log(`Series of Tubes (dev): ${HTTPS ? 'https' : 'http'}://${at}/  — edits in src/ and site/ reload the page`);
+  console.log(`World Wide Wires (dev): ${HTTPS ? 'https' : 'http'}://${at}/  (edits in src/ and site/ reload the page)`);
   if (TLS && local) console.log('  for a phone on the same Wi-Fi: npm run dev -- --https --host 0.0.0.0 (it binds this machine only otherwise)');
   if (TLS && !local) {
     // The LAN addresses, Wi-Fi first (the order the system lists them); loopback is no use to a phone.
@@ -139,13 +139,13 @@ server.listen(PORT, HOST, () => {
     const u = urls[0] || `https://localhost:${ad.port}/`;
     console.log(`  on your phone (same Wi-Fi): ${urls.join('  ')}`);
     console.log(`  first time on a phone: open ${u}dev-ca.crt (accept the warning once), install the profile,`);
-    console.log('  then iPhone: Settings → General → About → Certificate Trust Settings → turn on "Series of Tubes dev CA"');
+    console.log('  then iPhone: Settings → General → About → Certificate Trust Settings → turn on "World Wide Wires dev CA"');
     console.log(`  play against a server: ${u}#join=wss://your.server/fed`);
   }
-  console.error(`[series-of-tubes] agent relay on ws://${at}${relay.path} (token in ${TOKEN_FILE})${local ? '' : `: bound to ${ad.address}, so anything that can reach this address can try it (the token keeps it out)`}`);
-  console.error('[series-of-tubes] to let an agent play: Settings → Agent API in the game, then node scripts/mcp.js --browser');
+  console.error(`[world-wide-wires] agent relay on ws://${at}${relay.path} (token in ${TOKEN_FILE})${local ? '' : `: bound to ${ad.address}, so anything that can reach this address can try it (the token keeps it out)`}`);
+  console.error('[world-wide-wires] to let an agent play: Settings → Agent API in the game, then node scripts/mcp.js --browser');
   // Pages served to this machine carry the token; a browser elsewhere (another device, a container's host) gets it here.
-  if (!local && !HTTPS) console.error(`[series-of-tubes] a browser not on this machine: open http://ADDRESS:${ad.port}/#agent=${TOKEN} (from a container's host: http://localhost:${ad.port}/#agent=${TOKEN})`);
+  if (!local && !HTTPS) console.error(`[world-wide-wires] a browser not on this machine: open http://ADDRESS:${ad.port}/#agent=${TOKEN} (from a container's host: http://localhost:${ad.port}/#agent=${TOKEN})`);
 });
 // The token dies with the run; a file left behind would only point the MCP server at a relay that is gone.
 const shutdown = () => { relay.close(); try { if (fs.readFileSync(TOKEN_FILE, 'utf8').trim() === TOKEN) fs.unlinkSync(TOKEN_FILE); } catch {} process.exit(0); };

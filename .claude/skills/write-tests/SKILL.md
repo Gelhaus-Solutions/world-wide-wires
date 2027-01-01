@@ -1,6 +1,6 @@
 ---
 name: write-tests
-description: Write deterministic jsdom tests for Series of Tubes features and fixes in tests/*.test.js.
+description: Write deterministic jsdom tests for World Wide Wires features and fixes in tests/*.test.js.
 ---
 
 # Writing tests
@@ -28,15 +28,11 @@ test('what the player should see happen', () => {
 
 ## Where to put it
 
-Tests live in topic suites, each a few dozen seconds long: `customers`, `dashboard`, `ddos`,
-`federation`, `hyperscaler`, `intern`, `map`, `modes`, `optics`, `peering`, `persist`, `pie`,
-`puzzles`, `routing`, `site`, `subsea`, `tooling`, `ui`, `world` (as `tests/<topic>.test.js` or
-`tests/<topic>-N.test.js` when a topic is split), plus `game`, `issues`, `regions`, `i18n` and
-`gameplay-rules`. Inside a suite, each area is one block, `// ─── area ───` and then
-`(() => { … })();`, with its own requires and helpers: add your test to the area it belongs to, or a
-new block at the end of the right suite. A new file only for a genuinely new system, and never more
-than one per pull request: each file costs its process a second of start-up, which is why the suite
-is not one file per feature. Run one suite with `npm test -- tests/peering-2.test.js`.
+A test exists where breaking the code has a real consequence: saves (`saves.test.js`), requests to
+another origin (`no-outside.test.js`), the pop-up rule and the game rules (`gameplay-rules.test.js`).
+The older topic suites (`customers`, `dashboard`, `ddos`, `map`, `modes`, `optics`, `peering`,
+`persist`, `routing`, `ui`, `world`, …) stay while they pass; one that breaks and guards none of these
+is deleted. Run one suite with `npm test -- tests/peering-2.test.js`.
 
 The harness closes the pages a test opens when it ends, and pages opened at the top of a file once
 the file is done, so keep a page you share between tests at the top of its block, not in a variable
@@ -44,26 +40,22 @@ a test fills in. A server, socket or child process a test leaves open fails its 
 (`tests/helpers/no-leaks.js`).
 
 Write few tests: one that shows the behaviour works, one for the save it must survive, one for the
-edge that broke before. Don't add variants of a test you already have (more languages, more widths,
+edge that broke before. Don't add variants of a test you already have (more widths,
 more cities) unless they exercise different code; don't pin wording, layout or CSS; never assert
 on timing (that is `npm run perf`'s job, and it flakes on busy CI machines).
 
 ### The slow tier
 
-`tests/*.slow.test.js` are the expensive ones: whole played games (`pie-balance`,
-`scenarios-playtest`, `day-steps`), differential fuzzing (`route-fuzz`), routing equivalence
-(`speed`, `routing-reference`, `route-cache`), timing (`load-time`, `frame-pacing`, `perf`), the
-relay over real sockets (`agent-relay`) and the weekly puzzles' verifier (`weekly-puzzle`).
-`npm test` leaves them out; CI runs them nightly and before every release (`npm test -- --slow`, or
-`--all` for both). Run the ones that cover what you changed before you push: routing or the
-day loop → the equivalence and day-steps suites; balance → `pie-balance`, `scenarios-playtest`.
-A new test belongs here only if it plays long stretches of game or measures time.
+`tests/*.slow.test.js` are the expensive ones: whole played games (`day-steps`), differential
+fuzzing (`route-fuzz`), routing equivalence (`speed`, `routing-reference`, `route-cache`), timing
+(`load-time`, `frame-pacing`, `perf`) and the agent relay over real sockets (`agent-relay`).
+`npm test` leaves them out (`npm test -- --slow`, or `--all` for both). Run the ones that cover what
+you changed: routing or the day loop → the equivalence and day-steps suites.
 
 ## Rules
 
 - **Text in assertions:** match what the player sees (`/Ready in about 3 days/`), or compare with
-  `ev("tr('pnis.ready_in_about_n_days',{n:3})")`. Tests run the source page, where labels are readable;
-  the shipped page (ids instead of labels) is covered by `tests/site.test.js`.
+  `ev("tr('pnis.ready_in_about_n_days',{n:3})")`. Tests run the source page, where labels are readable.
 - **Deterministic.** Never rely on luck. Use the default seed, `window.__reseed(n)`,
   or set state directly (`S.day=…`, `S.ev.x=…`).
 - **Force a specific random failure or event** by patching the picker:
@@ -73,10 +65,9 @@ A new test belongs here only if it plays long stretches of game or measures time
   `failureRun()` is a generator (its yield is the routing): play it with `runNow()`. Check the current source for the
   exact line first (`grep -rn "function\* failureRun" src/game`); it may differ. Or simply `fireFailure('crash')`.
 - **Drive the game through `ACT`** like a player would, then `compute()` or `dayTick()`.
-- **Saves:** for persistence changes, round-trip `JSON.stringify(S)` through
-  `parseSave()`/`migrate()`, and test that an *old* save without the new field still loads.
-- **UI:** render with `renderAll()` and query `dom.window.document`; check phone
-  layouts by setting `window.innerWidth = 390` before rendering.
+- **Saves:** for persistence changes, round-trip through `parseSave()`/`migrate()`, and check that a save
+  without the new field still loads. Never regenerate `tests/fixtures/save-v1.json`.
+- **UI:** render with `renderAll()` and query `dom.window.document`.
 - Run `npm test`; the whole suite must pass, not just the new test.
 
 ## Servers, sockets and anything async

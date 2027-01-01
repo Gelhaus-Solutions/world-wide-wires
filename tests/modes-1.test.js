@@ -12,12 +12,12 @@ const { lit } = require('../scripts/lib/js-literal');
 
 // The preset is read from S.rules.preset until the ruleset feature lands with rulePreset().
 const start = (ev, preset) => {
-  ev("localStorage.removeItem('sot-badges');ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e8;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})");
+  ev("localStorage.removeItem('ww-badges');ACT.start({});if(UI.pendGame)ACT.pitchSkip();S.cash=1e8;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})");
   if (preset) ev(`S.rules={preset:'${preset}'}`);
   ev("S.ach={};S.achP={};compute()");
 };
 const earnHello = (ev) => ev("S.pni.push({id:'x',net:'nfx',city:'fra',tier:0});compute();checkBadges()");
-const hof = (ev) => JSON.parse(ev("localStorage.getItem('sot-badges')||'{}'"));
+const hof = (ev) => JSON.parse(ev("localStorage.getItem('ww-badges')||'{}'"));
 
 test('Change Freeze earns frosted badges and BGP at 3 a.m. fiery ones, shown in the toast and the list', () => {
   for (const [p, name, cls] of [['freeze', /Freeze-dried/, 'v-freeze'], ['bgp', /Forged at 3 a\.m\./, 'v-bgp']]) {
@@ -61,7 +61,7 @@ test('old saves and old halls of fame keep loading, as standard badges', () => {
   const { ev, errors } = load();
   start(ev);
   // a 1.x save: S.ach holds days, no S.achP; a 1.x hall of fame: {d, n} per badge
-  ev("localStorage.setItem('sot-badges',JSON.stringify({hello:{d:'2025-01-02',n:'Old'},t1:{d:'2025-03-04',n:'Old'},junk:5}))");
+  ev("localStorage.setItem('ww-badges',JSON.stringify({hello:{d:'2025-01-02',n:'Old'},t1:{d:'2025-03-04',n:'Old'},junk:5}))");
   ev("const o=JSON.parse(JSON.stringify(S));o.ach={hello:12,t1:'400'};delete o.achP;S=migrate(o)");
   assert.equal(ev('S.achP.hello'), 'oncall');
   assert.equal(ev('S.ach.t1'), 400, 'days are numbers');
@@ -74,7 +74,7 @@ test('old saves and old halls of fame keep loading, as standard badges', () => {
   ev("const o=JSON.parse(JSON.stringify(S));o.achP={hello:'lava',t1:'bgp'};S=migrate(o)");
   assert.equal(ev('S.achP.hello'), 'oncall');
   assert.equal(ev('S.achP.t1'), 'bgp');
-  ev("localStorage.setItem('sot-badges','[1,2]')");
+  ev("localStorage.setItem('ww-badges','[1,2]')");
   assert.equal(ev('JSON.stringify(hof())'), '{}');
   ev("UI.left='goals';UI.leftOpen=true;renderLeft()");
   // new games start with an empty variant map
@@ -151,18 +151,6 @@ test('a penalty on a balloon grows the balloon and never starts monthly payments
   assert.deepEqual(errors, []);
 });
 
-test('a young cloud\'s lost data costs at most a month of its revenue', () => {
-  const { ev, errors } = load({ seed: 3 });
-  ev("ACT.start({});ACT.charter({k:'hyper'});S.cash=5e6;compute()");
-  ev('R.revMo=40000');
-  assert.equal(ev('hsLossFee(500)'), 40000, 'a month of revenue, not the $250k base');
-  ev('R.revMo=5e6');
-  assert.equal(ev('hsLossFee(500)'), ev('HS_LOSS_FEE+500*HS_LOSS_TB'), 'a big cloud pays the base and the TB price');
-  assert.equal(ev('hsLossFee(1e6)'), ev('HS_LOSS_MAX'));
-  ev('S.cash=100000');
-  assert.equal(ev('hsLossFee(1e6)'), 150000, 'never more than leaves $50k in the red');
-  assert.deepEqual(errors, []);
-});
 })();
 
 // ─── call-the-bank ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -367,42 +355,6 @@ test('sandbox: endless money, every unlock, nothing breaks, no badges', () => {
   assert.deepEqual(errors, []);
 });
 
-test('scenarios: rules apply, goals complete, deadlines fail, seeds repeat', () => {
-  const { ev, errors } = load();
-  ev("ACT.scenarios()");
-  assert.match(ev("document.getElementById('modalCard').textContent"), /Weekly challenge/);
-  ev("ACT.startScn({id:'stg'})");
-  assert.equal(ev("S.home"), 'stg');
-  ev("ACT.buyTransit({city:'stg',net:'drz',tier:1})");
-  assert.equal(ev("S.transit.length"), 0, 'no transit in the Spätzle-IX scenario');
-  ev("ACT.startScn({id:'redsea',sure:1})");
-  assert.equal(ev("cablesOk('mrs','sin').length"), 0, 'Red Sea routes are gone');
-  assert.ok(ev("cablesFor('mrs','sin').length") > 0);
-  ev("ACT.startScn({id:'carnaval',sure:1})");
-  assert.ok(ev("S.biz.some(b=>b.type==='event'&&b.start===90)"), 'Carnaval is pre-booked');
-  ev("S.day=99;S.scn.done=0;dayTick()");
-  assert.ok(ev("!!S.scn.failed"), 'deadline passes');
-  assert.match(ev("document.getElementById('modalCard').textContent"), /Time's up/);
-  // weekly: same seed gives the same first random numbers
-  ev("ACT.startWeekly({sure:1})");const a = ev("[Math.random(),Math.random()].join()");
-  ev("ACT.startWeekly({sure:1})");const b = ev("[Math.random(),Math.random()].join()");
-  assert.equal(a, b);
-  ev("S.stats.peak=1234;S.day=364;dayTick()");
-  assert.match(ev("document.getElementById('modalCard').textContent"), /score/i);
-  assert.ok(ev("!!JSON.parse(localStorage.getItem('sot-scn')).weekly"));
-  assert.deepEqual(errors, []);
-});
-
-test('completing a scenario records it and unlocks a badge', () => {
-  const { ev, errors } = load();
-  ev("localStorage.removeItem('sot-scn');ACT.startScn({id:'spat'});R.reach=1;R.served=200;scnTick(10)");
-  assert.equal(ev("S.scn.done"), 10);
-  assert.ok(ev("!!JSON.parse(localStorage.getItem('sot-scn')).spat"));
-  ev("checkBadges()");
-  assert.ok(ev("S.ach.scen1!==undefined"));
-  assert.deepEqual(errors, []);
-});
-
 test('traceroute shows hops, the exit and the AS path', () => {
   const { ev, errors } = load();
   ev("ACT.start({});S.cash=1e9;S.lvl=4;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})");
@@ -444,14 +396,14 @@ test('conferences: register, attend, and selective peers get easier for a while'
 test('the guided tutorial walks through the first steps and can be skipped', () => {
   const { ev, dom, errors } = load();
   dom.window.__TUBES_TUT__ = true;
-  ev("localStorage.removeItem('sot-tut');ACT.start({})");
+  ev("localStorage.removeItem('ww-tut');ACT.start({})");
   assert.equal(ev("document.getElementById('coach').hidden"), false);
   assert.match(ev("document.getElementById('coach').textContent"), /Launch broadband/);
   ev("ACT.launchBB({city:S.home});renderAll()");
   assert.match(ev("document.getElementById('coach').textContent"), /Step 2/);
   ev("ACT.tutSkip()");
   assert.equal(ev("document.getElementById('coach').hidden"), true);
-  assert.equal(ev("localStorage.getItem('sot-tut')"), '1');
+  assert.equal(ev("localStorage.getItem('ww-tut')"), '1');
   assert.deepEqual(errors, []);
 });
 
@@ -466,7 +418,7 @@ test('animations can be switched off, on or follow the system, and the choice st
   assert.equal(ev("animOn()"), false);
   ev("floater(0,0,'x','#000')");
   assert.equal(ev("FLOATS.length"), 0, 'no floating text when off');
-  assert.equal(ev("localStorage.getItem('sot-anim')"), 'off');
+  assert.equal(ev("localStorage.getItem('ww-anim')"), 'off');
   ev("ACT.animSet({v:'on'})");
   assert.equal(ev("document.documentElement.classList.contains('anim-force')"), true);
   assert.equal(ev("animOn()"), true);
@@ -481,39 +433,6 @@ test('the map draws at every zoom, with and without animations, without throwing
   for (const z of [0.35, 0.8, 1.4, 3, 6]) ev(`cam.z=${z};draw(performance.now());draw(0)`);
   ev("ACT.animSet({v:'off'});frame(performance.now()+16)");
   assert.ok(ev("ctx&&ctx.calls.n") > 100, 'the canvas was actually drawn on');
-  assert.deepEqual(errors, []);
-});
-
-test('RouteScript: parses safely, reports errors helpfully, and changes routing', () => {
-  const { ev, errors } = load();
-  ev("ACT.start({});S.cash=1e9;S.lvl=4;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})");
-  ev("ACT.buyTransit({city:'fra',net:'cog',tier:1});ACT.buyTransit({city:'fra',net:'lvl',tier:1});ACT.coreUp();ACT.coreUp();ACT.buyTE();compute()");
-  let p = JSON.parse(ev("JSON.stringify(teParse('spill at 80%\\ncap transit cogentle at 3 gbps\\nprefer ix for goggle\\nnonsense here\\navoid transit for gogle'))"));
-  assert.equal(p.errors.length, 2, 'the nonsense line and the typo fail');
-  assert.match(p.errors[1], /Did you mean Goggle/, 'typos get a suggestion');
-  p = JSON.parse(ev("JSON.stringify(teParse('avoid transit for zzzzqqq').errors)"));
-  assert.match(p[0], /unknown network/);
-  assert.match(ev("teParse('drain pariss').errors[0]"), /Did you mean Paris/);
-  // A short name several cities share means the one where you have a POP (Mexico City, Medan and Medellín).
-  assert.match(ev("teParse('drain med').errors[0]"), /unknown city/);
-  assert.deepEqual(JSON.parse(ev("(()=>{S.pops.mde=S.pops.fra;const d=[...teParse('drain med').drain];delete S.pops.mde;return JSON.stringify(d)})()")), ['mde']);
-  // Deployed, a name keeps its city whatever POPs come and go, and a script from before Charlotte was on the map still means Charlottetown.
-  assert.deepEqual(JSON.parse(ev("(()=>{const te=S.te;S.te={on:true};const o=[],r=()=>o.push([...teRules().drain]);S.pops.mea=S.pops.fra;teSet('drain med');r();S.pops.mde=S.pops.fra;r();delete S.pops.mea;r();teSet('drain med\\nspill at 80%');r();delete S.pops.mde;S.te=te;return JSON.stringify(o)})()")), [['mea'], ['mea'], ['mea'], ['mea']]);
-  assert.deepEqual(JSON.parse(ev("(()=>{const s=JSON.parse(JSON.stringify(S));s.te={on:true,script:'drain charlotte\\navoid link med-paris'};sanitize(s);const a=s.te.at;s.te.at={med:'mea',x:'nowhere'};sanitize(s);return JSON.stringify([a,s.te.at])})()")), [{ charlotte: 'yyg', med: 'mde', paris: 'par' }, { med: 'mea' }]);
-  assert.equal(ev("teParse('alert(1)').n"), 0, 'nothing is ever evaluated');
-  const cog = "R.useT[S.transit.find(t=>t.net==='cog').id]||0";
-  const before = ev(cog);
-  ev("ACT.teEdit();document.getElementById('teSrc').value='cap transit cogentle at 3 gbps';ACT.teDeploy()");
-  assert.ok(ev(cog) <= 3.0001 && before > 3, `Cogentle capped (${before} -> ${ev(cog)})`);
-  assert.ok(ev("R.useT[S.transit.find(t=>t.net==='lvl').id]") > 0, 'overflow went to the other upstream');
-  // a fat-fingered deploy earns its badge
-  ev("ACT.teEdit();document.getElementById('teSrc').value='drain frankfurt\\ncap transit level tree at 0 gbps\\ncap transit cogentle at 0 gbps';ACT.teDeploy();checkGoals()");
-  assert.ok(ev("S.ach.fat!==undefined"));
-  // errors block a deploy
-  ev("ACT.teEdit();document.getElementById('teSrc').value='spill at 5%';ACT.teDeploy()");
-  assert.match(ev("document.getElementById('modalCard').textContent"), /commit failed/);
-  ev("ACT.teClear()");
-  assert.equal(ev("S.te.script"), '');
   assert.deepEqual(errors, []);
 });
 
@@ -601,122 +520,6 @@ test('iPhone home-screen app fills the screen when iOS reports a short viewport'
   assert.deepEqual(errors, []);
 });
 
-test('phones in the browser get the install pitch before a new game, then can still play', () => {
-  const { ev, dom, errors } = load();
-  const w = dom.window;
-  const set = (o, k, v) => Object.defineProperty(o, k, { value: v, configurable: true });
-  set(w.navigator, 'userAgent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1');
-  set(w, 'innerWidth', 390); set(w, 'innerHeight', 760);
-  ev('showTitle()');
-  assert.match(ev("document.getElementById('modal').textContent"), /Get the free app/, 'title screen card: on iPhone, the App Store app');
-  ev('ACT.start({})');
-  const modal = () => ev("document.getElementById('modal').textContent");
-  assert.equal(ev('!!S&&UI.started'), false, 'the game waits for the pitch');
-  assert.match(modal(), /Get the free app/);
-  assert.match(modal(), /does not carry over/, 'iPhone players learn to install first');
-  assert.match(modal(), /Add to Home Screen/);
-  ev('ACT.pitchSkip()');
-  assert.equal(ev('UI.started&&!!S.pops[S.home]'), true, 'playing in the browser still works');
-  // only once per session
-  ev('ACT.newgame();ACT.start({})');
-  assert.equal(ev('UI.started'), true);
-  // Other phones have no App Store app: they still get the home-screen install card.
-  set(w.navigator, 'userAgent', 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36');
-  ev('closeModal();showTitle()');
-  assert.match(ev("document.getElementById('modal').textContent"), /Best played as an app/, 'Android: the install card');
-  assert.deepEqual(errors, []);
-});
-
-test('#34 scenario goal, progress and customer level are always in view', () => {
-  const { ev, dom, errors } = load();
-  ev("ACT.startScn({id:'darien',sure:1})");
-  ev("UI.left='goals';UI.leftOpen=true;UI.sel=null;renderAll()");
-  const left = () => dom.window.document.getElementById('leftBody').textContent;
-  assert.match(left(), /Mind the Gap/);
-  assert.match(left(), /Bogotá on your network/);
-  assert.match(left(), /days left/);
-  assert.match(left(), /Customer level 1 of 16/);
-  assert.equal(ev("$('hScn').hidden"), false, 'scenario chip in the top bar');
-  const f0 = ev('scnProg().f');
-  // Bogotá's cables land in Cartagena: across the sea, then overland.
-  ev("S.cash=1e8;UI.via='pccs';openLinkModal('pan','ctg');ACT.buildLink({tier:1});closeModal();UI.via=null;openLinkModal('ctg','bog');ACT.buildLink({tier:1});closeModal();compute();renderAll()");
-  assert.ok(ev('scnProg().f') > f0, 'progress moves when a goal step is reached');
-  assert.match(ev("$('hScnVal').textContent"), /%/);
-  assert.match(ev("$('hTier').textContent"), /Lv 1/);
-  // every scenario has measurable progress
-  for (const id of JSON.parse(ev("JSON.stringify(SCN.filter(s=>s.ok).map(s=>s.id))"))) {
-    ev(`ACT.startScn({id:'${id}',sure:1})`);
-    const P = JSON.parse(ev('JSON.stringify(scnProg())'));
-    assert.ok(P && P.items.length > 0, `${id} shows progress`);
-  }
-  ev('ACT.startWeekly({sure:1})');
-  assert.match(ev('scnCard()'), /score/);
-  assert.deepEqual(errors, []);
-});
-
-test('Flood Season: attacks keep coming, grow, and only count when service held', () => {
-  const { ev, errors } = load();
-  ev("ACT.startScn({id:'flood',sure:1})");
-  assert.equal(ev("S.scn.id"), 'flood');
-  assert.ok(ev('S.lvl') >= 4, 'starts with bigger gear unlocked: a 10T scrubbing center');
-  // a few weeks in: several attacks start on their own schedule
-  let n = 0;
-  for (let i = 0; i < 40; i++) { ev('dayTick()'); if (ev('ddosAll().some(a=>a.start===S.day)')) n++; }
-  assert.ok(n >= 4, `attacks keep coming (${n} in 40 days)`);
-  assert.ok(ev('(S.stats.ddosOk||0)+(S.stats.ddosLost||0)') >= 3, 'finished attacks are scored');
-  // Scoring: held only if the target got 97% and nobody else lost 1%; a flood you blackhole is sacrificed, not held.
-  ev("S.stats.ddosOk=0;S.stats.ddosOkBig=0;S.stats.ddosLost=0;S.stats.ddosSac=0;ddosDone({city:'ams',gbps:1500,worst:0.99});ddosDone({city:'ams',gbps:20,worst:0.5});ddosDone({city:'ams',gbps:30,worst:1,colMax:0.05});ddosDone({city:'ams',gbps:40,worst:0,sac:1})");
-  assert.equal(ev('S.stats.ddosOk'), 1);
-  assert.equal(ev('S.stats.ddosOkBig'), 1, 'a terabit flood held counts as terabit');
-  assert.equal(ev('S.stats.ddosLost'), 2, 'the target down, or everyone else hurt');
-  assert.equal(ev('S.stats.ddosSac'), 1);
-  const P = JSON.parse(ev('JSON.stringify(scnProg())'));
-  assert.match(P.items.map((x) => x.l).join(' '), /Floods held.*Terabit floods held/);
-  ev('S.stats.ddosOk=20;S.stats.ddosOkBig=5;scnTick(S.day)');
-  assert.ok(ev('!!S.scn.done'), 'the goal completes');
-  assert.deepEqual(errors, []);
-});
-
-test('#114 Only Spätzle-IX can be won by peering alone', () => {
-  const { ev, errors } = load();
-  ev("ACT.startScn({id:'stg',sure:1})");
-  assert.equal(ev("scnRule('local')&&scnRule('noTransit')"), true);
-  assert.match(ev("SCN.find(x=>x.id==='stg').goal"), /50%.*300 Gbps/);
-  assert.deepEqual(JSON.parse(ev("JSON.stringify(scnProg().items.map(x=>x.max))")), [0.5, 300]);
-  // a game saved before the fix picks the rule up on load
-  ev("const o=JSON.parse(JSON.stringify(S));delete o.scn.rules.local;migrate(o);window.__mig=o.scn.rules.local");
-  assert.equal(ev('window.__mig'), true);
-  // the rule stays inside this scenario
-  ev("ACT.start({})");
-  assert.equal(ev("scnRule('local')"), false);
-  assert.deepEqual(errors, []);
-});
-
-
-test('Flood Season keeps attacking and escalating after both success and timeout', () => {
-  for (const outcome of ['done', 'failed']) {
-    const { ev, errors, dom } = load();
-    ev("ACT.startScn({id:'flood',sure:1});S.cash=1e9;S.nextFail=1e9;S.nextEvent=1e9");
-    if (outcome === 'done') ev('S.stats.ddosOk=20;S.stats.ddosOkBig=5;S.day=100');
-    else ev('S.day=365');
-    ev('scnTick(S.day)');
-    assert.ok(ev(`!!S.scn.${outcome}`));
-    assert.ok([...dom.window.document.querySelectorAll('#modal [data-act="closeModal"]')].some(b=>b.textContent==='Keep playing'));
-    ev('ACT.closeModal();S.scn.nextDdos=S.day+1;dayTick()');
-    assert.equal(ev('S.ev.ddos.start'), ev('S.day'), 'Keep playing still spawns attacks');
-    const before = ev('S.day');
-    ev('S.scn.nextDdos=S.day+1;S.day+=8;dayTick()');
-    assert.ok(ev('ddosAll().at(-1).start') > before, 'subsequent attacks keep coming');
-    // Escalating frequency belongs to spicy chaos; calmer games keep the old 3 to 7 days.
-    ev("S.rules.chaos='spicy'");
-    const gaps = JSON.parse(ev('const old=Math.random;Math.random=()=>0.5;S.day=0;const early=floodGap();S.day=1000;const late=floodGap();Math.random=old;JSON.stringify([early,late])'));
-    assert.ok(gaps[1] < gaps[0], 'frequency keeps increasing with scenario age');
-    const sizes = JSON.parse(ev('const old=Math.random;Math.random=()=>0.2;S.day=0;ddosAttack();const early=ddosAll().at(-1).gbps;S.day=1000;ddosAttack();const late=ddosAll().at(-1).gbps;Math.random=old;JSON.stringify([early,late])'));
-    assert.ok(sizes[1] > sizes[0], 'intensity keeps increasing with scenario age');
-    assert.deepEqual(errors, []);
-    dom.window.close();
-  }
-});
 })();
 
 // ─── new-game-speed ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -725,177 +528,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
 
-test('#186 a new network starts at half speed, even after a game at 8×', () => {
-  const { ev, dom, errors } = load();
-  ev("ACT.start({});ACT.speed({v:8})");
-  assert.equal(ev('UI.speed'), 8);
-  ev("ACT.newgame();ACT.start({})");
-  assert.equal(ev('UI.speed'), 0.5, 'normal game');
-  assert.ok(dom.window.document.getElementById('sp0.5').classList.contains('on'), 'the HUD shows ½×');
-  ev("ACT.speed({v:0});ACT.newgame();UI.mode='sandbox';ACT.start({})");
-  assert.equal(ev('UI.speed'), 0.5, 'sandbox, and a paused game does not stay paused');
-  ev("ACT.speed({v:4});ACT.startScn({id:SCN[0].id,sure:1})");
-  assert.equal(ev('UI.speed'), 0.5, 'scenario');
-  ev("ACT.speed({v:2});ACT.startWeekly({sure:1})");
-  assert.equal(ev('UI.speed'), 0.5, 'weekly challenge');
-  assert.deepEqual(errors, []);
-});
-
 test('#186 a saved game still continues at the speed it was saved at', () => {
   const a = load();
   a.ev("ACT.start({});ACT.speed({v:4});save(true)");
-  const b = load({ storage: { 'sot-save-v1': a.ev("slotRaw(UI.slot)") } });
+  const b = load({ storage: { 'ww-save-v1:main': a.ev("slotRaw(UI.slot)") } });
   assert.equal(b.ev('UI.speed'), 4);
   assert.deepEqual(a.errors, []);
   assert.deepEqual(b.errors, []);
-});
-})();
-
-// ─── outcast-mode ──────────────────────────────────────────────────────────────────────────────────────────────────
-(() => {
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { load } = require('./harness');
-
-const start = ev => ev("beginGame('Outcast','fra',{mode:'normal',preset:'oncall',rules:{mods:['outcast']}});if(UI.pendGame)ACT.pitchSkip()");
-
-test('Outcast blocks built-in IX ports and additions without blocking own IXes or PNIs', () => {
-  const { ev, errors } = load();
-  start(ev);
-  assert.equal(ev("peerOk('cog','ix','fra').why"), ev("tr('sold_out.outcast_blocks_public_ix_peering')"), 'public IX refusals use their own short reason');
-  ev("S.cash=1e12;ACT.buyIx({city:'fra',tier:1,signed:true})");
-  assert.equal(ev('S.ixp.fra'), undefined, 'even a signed purchase cannot add a public IX port');
-  ev("S.ixp.fra=0;S.ixn={fra:1};ACT.lagIx({city:'fra',d:1})");
-  assert.equal(ev('S.ixn.fra'), 1, 'a direct action cannot add a public IX LAG member');
-  assert.doesNotMatch(ev("ixBlock('fra',false)"), /data-act="buyIx"/, 'the POP panel hides public port purchases');
-  assert.doesNotMatch(ev("connUp({k:'ix',id:'fra'})"), /data-act="buyIx"|data-act="lagIx"[^>]+d&amp;quot;?:1/, 'the connections dashboard hides upgrades and LAG additions');
-  assert.equal(ev("opsTplQuote('ams').ix"), null, 'the POP template does not include a public IX port');
-
-  const city = ev("CITIES.find(c=>!c.ix&&!c.cn&&!c.off).id");
-  ev(`S.lvl=LEVELS.length;ACT.buildPop({city:'${city}'});ACT.foundIx({city:'${city}'})`);
-  assert.equal(ev(`!!S.myIx['${city}']`), true, 'founding your own exchange remains available');
-  assert.notEqual(ev(`peerOk('cog','ix','${city}').why`), ev("tr('sold_out.outcast_blocks_public_ix_peering')"), 'peering at your own IX is not refused');
-  ev("window.__pni=NETS.filter(n=>!n.fed&&n.pol==='open'&&n.pops.includes('fra')).map(n=>pniQuote('fra',n.id,1)).find(q=>q&&!q.why);if(window.__pni)ACT.pni({city:'fra',net:window.__pni.net,tier:1})");
-  assert.ok(ev('window.__pni'), 'a valid PNI quote remains available');
-  assert.equal(ev("S.pni.some(p=>p.net===window.__pni.net&&p.city==='fra')"), true);
-  assert.deepEqual(errors, []);
-});
-
-test('Outcast is never offered a loan that asks for public IX peering (#574)', () => {
-  const { ev, errors } = load();
-  const covs = () => JSON.parse(ev("rating=()=>'AAA';const seen=new Set();for(let i=0;i<300;i++){S.loanOffers=[];spawnLoanOffer(false);for(const o of S.loanOffers)o.covs.forEach(c=>seen.add(c));}JSON.stringify([...seen])"));
-  ev('ACT.start({})');
-  assert.ok(covs().includes('spaetzle'), 'a normal game does get the Spätzle-IX condition');
-  start(ev);
-  assert.ok(!covs().includes('spaetzle'), 'Outcast cannot buy a public IX port, so no lender asks for one');
-  assert.deepEqual(errors, []);
-});
-
-test('additional modifiers survive Normal saves and are cleared from Sandbox and scenarios', () => {
-  const { ev, errors } = load();
-  start(ev);
-  ev('S=migrate(JSON.parse(JSON.stringify(S)))');
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.rules.mods)')), ['outcast']);
-  assert.equal(ev("modeOn('outcast')"), true);
-  ev("S.mode='sandbox';S.rules.mods=['outcast'];sanitize(S)");
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.rules.mods)')), []);
-  assert.equal(ev("modeOn('outcast')"), false);
-  ev("beginGame('Scenario','stg',{scn:SCN.find(x=>x.id==='stg')});S.rules.mods=['outcast'];sanitize(S)");
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(S.rules.mods)')), []);
-  assert.equal(ev("modeOn('outcast')"), false);
-  assert.deepEqual(errors, []);
-});
-
-test('Outcast and Multimode cannot be selected or joined together', () => {
-  const { ev, dom, errors } = load();
-  ev("FU.can=true;UI.mode='normal';UI.mods=[];UI.fs={on:false,url:null,typed:'',inv:null,note:null};showTitle();ACT.titleStep({s:'co'});ACT.titleStep({s:'lvl'});ACT.titleLv({l:'normal'});ACT.titleLv({l:'custom'})");
-  const doc=dom.window.document;
-  assert.ok(doc.querySelector('#fsTog'), 'Multimode is available before a challenge option is selected');
-  doc.querySelector('[data-mode-id=outcast]').click();
-  assert.equal(doc.querySelector('#fsTog'), null, 'selecting Outcast hides the Multimode switch');
-  ev("UI.fs.on=true;UI.fs.url='wss://s1.seriesoftub.es/fed'");
-  assert.equal(ev('fsChoice()'), undefined, 'a remembered server choice is ignored in challenge mode');
-  ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
-  assert.equal(ev('S.fed'), null, 'a challenge-mode game starts without Multimode');
-  assert.equal(ev('fedEligible(S)'), false);
-  assert.deepEqual(errors, []);
-});
-})();
-
-// ─── perseverance-mode ─────────────────────────────────────────────────────────────────────────────────────────────
-(() => {
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { load } = require('./harness');
-
-const start = (ev, mods) => ev(`beginGame('Perseverance','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e9`);
-const cut = ev => ev("addInc({type:'cut',ref:'x',until:S.day+5,msg:'Snip',cost:5000,fix:'Rush it'});const i=S.inc[S.inc.length-1];i.id");
-
-test('Perseverance: outages carry no rush repair, and the intern has no repair order', () => {
-  const { ev, errors } = load();
-  start(ev, ['perseverance']);
-  const id = cut(ev);
-  assert.equal(ev(`S.inc.find(i=>i.id===${JSON.stringify(id)}).cost`), 0, 'no price on the repair');
-  const cash = ev('S.cash');
-  ev(`S.inc.find(i=>i.id===${JSON.stringify(id)}).cost=5000;ACT.fixInc({id:${JSON.stringify(id)}})`);
-  assert.equal(ev('S.cash'), cash, 'a direct fixInc is refused');
-  assert.equal(ev("opsCtl('repair')"), false);
-  assert.equal(ev("opsUse('repair')"), false, 'the order neither shows nor runs');
-
-  start(ev, []);
-  const id2 = cut(ev);
-  assert.equal(ev(`S.inc.find(i=>i.id===${JSON.stringify(id2)}).cost`), 5000, 'other games keep the rush repair');
-  assert.equal(ev("opsUse('repair')"), true);
-  assert.deepEqual(errors, []);
-});
-
-})();
-
-// ─── outcast-advice ────────────────────────────────────────────────────────────────────────────────────────────────
-(() => {
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { load } = require('./harness');
-
-// What a Frankfurt start offers about public exchanges (#555). With Outcast none of it could be followed.
-function offers(mods) {
-  const { ev, dom, errors } = load();
-  ev(`beginGame('Advice','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();S.cash=1e12;S.lvl=LEVELS.length;S.ops.tpl.ix=true;compute()`);
-  const own = ev("CITIES.find(c=>!c.ix&&!c.cn&&!c.off&&!c.ru).id");
-  ev(`ACT.buildPop({city:'${own}'});ACT.foundIx({city:'${own}'});ACT.foundIx({city:'fra'});compute()`);
-  const net = ev("ixMembers('fra').find(id=>NET[id].pol==='open'&&!NET[id].fed&&!NET[id].tail)");
-  const far = ev("CITIES.find(c=>c.ix&&!S.pops[c.id]&&FABS.some(f=>f.cities.includes(c.id)&&f.cities.includes('fra'))).id");
-  const fab = ev(`FABS.find(f=>f.cities.includes('${far}')&&f.cities.includes('fra')).id`);
-  const remoteBlock = /data-act="openVxc"/.test(ev(`cityPanel('${far}')`));
-  ev(`window.__t=[];const t0=toast;toast=(h,...a)=>{__t.push(h);return t0(h,...a);};ACT.buyNni({city:'fra',prov:'${fab}',tier:0});ACT.buyVxc({a:'fra',b:'${far}',prov:'${fab}',t:0})`);
-  ev("ACT.opsHire({id:'annie'});closeModal();opsModal()");
-  const tpl = [...dom.window.document.querySelectorAll('#modalCard [data-act="opsTpl"]')].map(b => JSON.parse(b.dataset.args).k);
-  const r = {
-    ownIx: ev(`!!S.myIx['${own}']`),
-    foundInPublicCity: ev('!!S.myIx.fra'),
-    circuit: ev("S.links.some(l=>l.kind==='vxc')"),
-    tplShown: tpl.length > 0,
-    rivalIx: ev("!!S.myIx['fra~you']"),
-    lagTip: ev(`(R.useIx['${own}']=ixCap('${own}'),hotPorts().some(h=>h.k==='ix'&&h.tip===tr('hot_ports_and_rank.upgrade_the_ix_port_or_add')))`),
-    routeServerHint: ev(`offTransitHint('${net}','fra')===tr('link_panels.open_peer_join_the_route_server',{ix:ixName('fra')})`),
-    publicIxCounted: ev("peerIx('fra').tot>0"),
-    joinAllRs: /data-act="utilityRouteServers"/.test(ev('pmBulkHtml([])')),
-    tplIx: tpl.includes('ix'),
-    remoteBlock,
-    remoteIx: ev(`cityPanel('${far}').includes(tr('city_panel.remote_peering_at_the_ix'))`),
-    ixPortToast: ev("__t.some(h=>h.includes(tr('links.now_grab_an_ix_port_there')))"),
-  };
-  assert.deepEqual(errors, []);
-  return r;
-}
-
-test('Outcast gives no advice about public IX ports, route servers or LAGs, and plain games are unchanged', () => {
-  const advice = ['rivalIx', 'lagTip', 'routeServerHint', 'publicIxCounted', 'joinAllRs', 'tplIx', 'remoteBlock', 'remoteIx', 'ixPortToast'];
-  const plain = offers([]), out = offers(['outcast']);
-  for (const k of advice) assert.equal(plain[k], true, `a plain game still offers ${k}`);
-  for (const k of advice) assert.equal(out[k], false, `Outcast offers no ${k}`);
-  // The rules stay as they are: your own exchange and the circuit work, and Frankfurt's public IX keeps its city id (a rival is 'fra~you', #422).
-  // An Outcast template saved with the IX port on (set above) still opens, with the other parts.
-  for (const r of [plain, out]) assert.deepEqual([r.ownIx, r.foundInPublicCity, r.circuit, r.tplShown], [true, false, true, true]);
 });
 })();

@@ -8,7 +8,7 @@ const DIAG={on:false,el:null,t:null,fr:[],dr:[],last:0,dms:-1};
 function diagFrame(now){const D=DIAG;if(D.last)D.fr.push(now-D.last);D.last=now;if(D.dms>=0){D.dr.push(D.dms);D.dms=-1;}
   if(D.fr.length>600)D.fr.splice(0,300);if(D.dr.length>600)D.dr.splice(0,300);}
 // What draws the map, and why it is the 2D canvas when it is.
-function diagMap(){if(!S)return 'map: none (title screen)';if(pzOn())return 'map: 2D (puzzle)';if(!GLX.want)return 'map: 2D (Always 2D)';
+function diagMap(){if(!S)return 'map: none (title screen)';if(!GLX.want)return 'map: 2D (Always 2D)';
   if(GLX.dead)return 'map: 2D ('+(GLX.why||'no WebGL2')+')';if(GLX.lost)return 'map: 2D (graphics context lost, waiting for it back)';return GLX.gl&&GLX.shown?'map: WebGL2 · '+(GLX.gpu||'unknown GPU'):'map: WebGL2 (starting)';}
 // Frames since the last readout: per second, the 95th percentile and the slowest, and draw()'s mean. The loop runs at
 // the screen's rate even when a still map is not drawn again (mapStill()), so how often it was drawn is shown too.
@@ -23,7 +23,7 @@ function diagShow(){const D=DIAG;let el=D.el;
     D.txt=document.createTextNode('');el.appendChild(D.txt);document.body.appendChild(el);}
   const cs=getComputedStyle(document.getElementById('diagprobe')),vv=window.visualViewport,de=document.documentElement,tb=document.getElementById('tabbar').getBoundingClientRect(),
     sa=navigator.standalone===true||!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
-  D.txt.data=`Series of Tubes ${APP_VERSION} · ${LANG}\n`+
+  D.txt.data=`World Wide Wires ${APP_VERSION} · ${LANG}\n`+
     `inner ${innerWidth}×${innerHeight} · screen ${screen.width}×${screen.height} · dpr ${window.devicePixelRatio||1}\n`+
     `vv ${vv?Math.round(vv.width)+'×'+Math.round(vv.height)+' top '+Math.round(vv.offsetTop):'-'} · client ${de.clientHeight}\nsafe top ${cs.paddingTop} bottom ${cs.paddingBottom}\n`+
     `standalone ${sa} · iosfix ${de.classList.contains('iosfix')} · CH ${CH}\nbody ${Math.round(document.body.getBoundingClientRect().height)} · tabbar ${Math.round(tb.top)}–${Math.round(tb.bottom)}\n`+
@@ -31,7 +31,7 @@ function diagShow(){const D=DIAG;let el=D.el;
 // Shows or hides the readout, and remembers it on this device.
 function diagOn(on){const D=DIAG;clearInterval(D.t);D.t=null;if(D.el){D.el.remove();D.el=null;}D.on=!!on;D.fr.length=D.dr.length=0;D.last=0;D.dms=-1;
   if(on){D.t=setInterval(diagShow,500);diagShow();}
-  try{on?localStorage.setItem('sot-vp','1'):localStorage.removeItem('sot-vp');}catch(e){}}
-{const q=location.search;let on=false;try{on=localStorage.getItem('sot-vp')==='1';}catch(e){}
+  try{on?localStorage.setItem('ww-vp','1'):localStorage.removeItem('ww-vp');}catch(e){}}
+{const q=location.search;let on=false;try{on=localStorage.getItem('ww-vp')==='1';}catch(e){}
   if(/[?&](vp|fps)\b/.test(q))on=true;else if(/[?&]no(vp|fps)\b/.test(q))on=false;diagOn(on);}
 {let taps=[];document.getElementById('hDate').closest('.chip,div').addEventListener('click',()=>{const t=performance.now();taps=taps.filter(x=>t-x<1500).concat(t);if(taps.length>=5){taps=[];diagOn(!DIAG.on);}});}

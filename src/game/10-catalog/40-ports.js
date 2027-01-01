@@ -24,16 +24,14 @@ const cachePortsAdd=(c,adds)=>cachePorts(c,adds)-cachePorts(c);
    in one port, but a 1.6T transponder shelf hands off to an 800G router as two 800G clients.
    Real optics (optRw(), given the fiber l): a pluggable is the port, and a transponder hands over what it runs at,
    less sold: the Gbps of its channel sold as managed waves (on rented spectrum, a noisy neighbour's slower mode). */
-const chPorts=(o,c,g,l,sold=0)=>{const p=S.pops[c];if(!p||!OPT[o])return 1;const k=portG(g===undefined?(p.rgen||0):g);
-  if(l&&optRw())return OPT[o].sys!=='roadm'?1:Math.max(sold?0:1,Math.ceil(((l.kind==='spec'?rsOptG(o,l):optG(o,l))-sold)/k-1e-9));return Math.max(1,Math.ceil(OPT[o].g/k-1e-9));};
+const chPorts=(o,c,g,l,sold=0)=>{const p=S.pops[c];if(!p||!OPT[o])return 1;const k=portG(g===undefined?(p.rgen||0):g);return Math.max(1,Math.ceil(OPT[o].g/k-1e-9));};
 /* Managed waves sold on a fiber (mwG()) hand off to the buyer at the transponder, not on your router (#519): the channels
    they fill whole, biggest first, take no router ports. A channel only partly sold still feeds your router.
    Returns optic -> channels sold whole. Real optics: waves ride transponders only (a pluggable sold in an old save keeps
    its port), and m.part = {o, g} is the channel partly sold and its Gbps sold. */
-function mwChans(l){let w=mwG(l);const n=new Map(),m=new Map(),rw=optRw();if(!w)return m;for(const o of l.ch||[])if(!rw||OPT[o]&&OPT[o].sys==='roadm')n.set(o,(n.get(o)||0)+1);
+function mwChans(l){let w=mwG(l);const n=new Map(),m=new Map();if(!w)return m;for(const o of l.ch||[])n.set(o,(n.get(o)||0)+1);
   const os=[...n.keys()].sort((a,b)=>optG(b,l)-optG(a,l));
   for(const o of os){const x=optG(o,l);if(x<=0)continue;const k=Math.min(n.get(o),Math.floor(w/x+1e-9));if(k>0){m.set(o,k);w-=k*x;}}
-  if(rw&&w>1e-9){const o=os.find(o=>optG(o,l)>0&&n.get(o)>(m.get(o)||0));if(o)m.part={o,g:w};}
   return m;}
 function portsUsed(c,g){return portsAt([c],g).get(c);}
 /* The router ports in use at each of the cities cs, in one pass over the network: the intern sizes every POP each day,
@@ -53,8 +51,6 @@ function portsAt(cs,g){const u=new Map(),box=new Map();for(const c of cs){u.set(
   if(cs.length<=8)for(const [c,n] of box)for(const x of cachesAt(c))n[x.site||'a']+=cacheG(x);
   else for(const x of S.caches){const n=box.get(x.city);if(n)n[x.site||'a']+=cacheG(x);}
   for(const x of S.nni||[])add(x.city,PORT_SLOT(x.tier)*(x.n||1));
-  // Wholesale: a transit customer's port (49-transit-sales.js).
-  if(txOn())for(const b of txCusts())if(b.pt)add(b.city,txPortSlots(b.pt));
   for(const c of u.keys())add(c,cachePortsOf(c,box.get(c),g)+(lpOn()?lpPortsAt(c,g):0));
   return u;}
 function portsMax(c,g,rt){const p=S.pops[c];if(!p)return 0;return RG[g===undefined?(p.rgen||0):g].ports*(rt||p.routers||1);}
@@ -67,6 +63,6 @@ const popIdle=c=>{const p=S.pops[c];return !!p&&!p.bb&&portsUsed(c)===0&&!S.biz.
 const fmtPorts=u=>Number.isInteger(u)?String(u):u.toFixed(2).replace(/0+$/,'');
 function modelFits(c,g){const G=RG[g],p=S.pops[c];if(!p)return '';
   if(S.links.some(l=>(l.a===c||l.b===c)&&l.kind==='wave'&&l.tier>G.maxLT))return tr('ports.a_wave_here_is_faster_than',{pn:G.pn});
-  if([...S.transit,...S.pni,...(S.nni||[])].some(t=>t.city===c&&!t.pz&&t.tier>G.maxP)||ixIdsIn(c).some(x=>S.ixp[x]!==undefined&&!S.myIx[x]&&S.ixp[x]>G.maxP)||txOn()&&txCusts().some(b=>b.city===c&&b.pt&&b.pt[0]>G.maxP))return tr('ports.a_port_here_is_bigger_than',{pn:G.pn});
+  if([...S.transit,...S.pni,...(S.nni||[])].some(t=>t.city===c&&!t.pz&&t.tier>G.maxP)||ixIdsIn(c).some(x=>S.ixp[x]!==undefined&&!S.myIx[x]&&S.ixp[x]>G.maxP))return tr('ports.a_port_here_is_bigger_than',{pn:G.pn});
   if(S.links.some(l=>(l.a===c||l.b===c)&&(l.kind==='df'||l.kind==='spec')&&(l.ch||[]).some(o=>OPT[o]&&OPT[o].rg>G.cls))||lpOn()&&(lpIx().ends.get(c)||[]).some(k=>OPT[k.x.o].rg>G.cls))return tr('ports.a_fibre_here_uses_optics_this');
   if(portsUsed(c,g)>portsMax(c,g))return tr('ports.you_use_u_ports_here_and',{u:fmtPorts(portsUsed(c,g)),r:p.routers||1,model:G.n,max:portsMax(c,g)});return '';}

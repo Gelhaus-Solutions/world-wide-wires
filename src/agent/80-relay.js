@@ -5,7 +5,7 @@
 
    No endpoint to configure: the relay rides the server that served the page, same port, path API_RELAY_PATH, so the
    endpoint is where the page already is. The relay wants this run's token (scripts/dev.js makes one per run): the dev
-   server writes it into the page it serves to its own machine (<meta name="sot-agent-token">), and a browser elsewhere
+   server writes it into the page it serves to its own machine (<meta name="ww-agent-token">), and a browser elsewhere
    gets it from the link the server prints (#agent=TOKEN, kept for the tab in sessionStorage and taken off the URL). The relay refuses a page from any other origin and a
    Host that is a name, so no website can reach it through the player's browser; who else can reach it is the
    operator's choice of bind address. No eval ever: a message is JSON with a tool name from TUBES.tools, a fixed list,
@@ -17,9 +17,9 @@
 var API_RELAY_HOST='';                   // tests: '127.0.0.1:<port>'; live pages use their own host
 var API_RELAY_TOKEN=(()=>{try{
   const m=/^#agent=([A-Za-z0-9_-]{16,128})$/.exec(location.hash||'');
-  if(m){sessionStorage.setItem('sot-agent-token',m[1]);history.replaceState(null,'',location.pathname+location.search);}
-  const e=document.querySelector('meta[name="sot-agent-token"]');
-  return e&&e.content||sessionStorage.getItem('sot-agent-token')||'';}catch(e){return '';}})();
+  if(m){sessionStorage.setItem('ww-agent-token',m[1]);history.replaceState(null,'',location.pathname+location.search);}
+  const e=document.querySelector('meta[name="ww-agent-token"]');
+  return e&&e.content||sessionStorage.getItem('ww-agent-token')||'';}catch(e){return '';}})();
 const API_RELAY={ws:null,on:false,timer:null,tries:0,said:false,tools:0,host:null,queue:null};
 const API_RELAY_PATH='/agent';
 const apiRelayUrl=()=>`ws://${API_RELAY_HOST||location.host}${API_RELAY_PATH}`;

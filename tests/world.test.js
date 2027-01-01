@@ -310,52 +310,13 @@ function game(t) {
 }
 const wave = (ev, a, b) => ev(`UI.pending={a:'${a}',b:'${b}'};UI.via='';UI.cnPrem=false;UI.route='';ACT.buildLink({tier:0})`);
 
-test('a wave into mainland China is leased only from Hong Kong or Seoul', (t) => {
-  const { ev, errors } = game(t);
-  for (const [a, b] of [['fra', 'pek'], ['tok', 'sha'], ['sin', 'sha'], ['mos', 'pek'], ['pek', 'fra']]) {
-    wave(ev, a, b);
-    assert.equal(links(ev, a, b), 0, `${a}–${b} is refused`);
-  }
-  ev("openLinkModal('fra','pek')");
-  assert.match(modal(ev), /only in Hong Kong and Seoul/);
-  wave(ev, 'hkg', 'pek');
-  assert.equal(links(ev, 'hkg', 'pek'), 1, 'Hong Kong–Beijing over land');
-  wave(ev, 'icn', 'sha');
-  assert.equal(links(ev, 'icn', 'sha'), 1, 'Seoul–Shanghai under the sea');
-  wave(ev, 'sin', 'hkg');
-  assert.equal(links(ev, 'sin', 'hkg'), 1, 'Hong Kong itself is open to everyone');
-  // Inside China, from China: no border, no gate needed.
-  wave(ev, 'pek', 'sha');
-  assert.equal(links(ev, 'pek', 'sha'), 1);
-  assert.equal(ev("hsOpsWaveQuote('fra','pek',10)"), null, "the Hyperscaler's wave order never quotes one either");
-  assert.deepEqual(errors, []);
-});
-
-test('the big cities of mainland China open in every game, with the licence and through the gateways like Beijing', (t) => {
-  const { ev, errors } = game(t);
-  assert.equal(ev("hyper()"), false);
-  assert.equal(ev("['gzh','ctu','wuh'].every(cityOn)&&!cityOn('zhy')"), true, 'on the map, and the campus towns are not');
-  ev("S.cnLic={state:'none'};ACT.buildPop({city:'gzh'})");
-  assert.equal(ev("!!S.pops.gzh"), false, 'no POP without a licence');
-  ev("S.cnLic={state:'ok'};ACT.buildPop({city:'gzh'});ACT.buildPop({city:'hak'})");
-  assert.equal(ev("!!S.pops.gzh&&!!S.pops.hak"), true);
-  wave(ev, 'sin', 'gzh');
-  assert.equal(links(ev, 'sin', 'gzh'), 0, 'Singapore is no gateway');
-  wave(ev, 'hkg', 'gzh');
-  assert.equal(links(ev, 'hkg', 'gzh'), 1);
-  wave(ev, 'gzh', 'hak');
-  assert.equal(links(ev, 'gzh', 'hak'), 1, 'Hainan is one cable hop away');
-  assert.equal(ev("dfAllowed('gzh','ctu')||homeOk('gzh')"), false, 'no fiber of your own, and nobody starts there');
-  assert.deepEqual(errors, []);
-});
-
 test('a save with a wave into China from elsewhere keeps it, and it still carries traffic', (t) => {
   const h = load();
   t.after(() => h.dom.window.close());
   const { ev, errors } = h;
   ev(start + "ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1});" + pop('pek') +
     "S.links.push({id:'old1',a:'fra',b:'pek',kind:'wave',border:true,premium:false,tier:0,km:7781,sub:false,mo:1,mult:3,trench:'old1',cut:0,day:0});ACT.launchBB({city:'pek'});compute()");
-  ev("(()=>{const q=parseSave(JSON.stringify(packSave(S)));S=migrate(q.s);compute()})()");
+  ev("(()=>{const q=parseSave(saveWrap(JSON.stringify(packSave(S))));S=migrate(q.s);compute()})()");
   assert.equal(ev("S.links.some(l=>l.id==='old1')"), true);
   assert.ok(ev("(R.load&&R.load.old1)||0") > 0, 'traffic still crosses on it');
   assert.deepEqual(errors, []);
@@ -698,7 +659,7 @@ test('links a save already has keep their length, price and latency, even where 
   ev("S.links.push({id:'old1',a:'bom',b:'sin',kind:'wave',border:false,premium:false,tier:1,km:kmBetween('bom','sin'),sub:false,cable:null,mo:6700,mult:1.7,trench:'old1',cut:0,day:0})");
   ev("S.links.push({id:'old2',a:'sto',b:'hel',kind:'df',own:true,sys:'lite',ch:['zr4'],km:kmBetween('sto','hel'),sub:false,cable:null,mo:59,trench:'old2',cut:0,day:0,ready:0})");
   const before = JSON.parse(ev("JSON.stringify(S.links.map(l=>[l.km,l.mo,linkLat(l)]))"));
-  ev("(()=>{const q=parseSave(JSON.stringify(packSave(S)));S=migrate(q.s);compute()})()");
+  ev("(()=>{const q=parseSave(saveWrap(JSON.stringify(packSave(S))));S=migrate(q.s);compute()})()");
   assert.deepEqual(JSON.parse(ev("JSON.stringify(S.links.map(l=>[l.km,l.mo,linkLat(l)]))")), before, 'nothing moved');
   assert.equal(ev("isSub('sto','hel')"), true, 'a new link there needs a cable');
   assert.ok(ev("R.load.old2>=0&&!linkDown(S.links.find(l=>l.id==='old2'))"), 'the old one still carries traffic');

@@ -2,20 +2,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load, seed } = require('./harness');
 
-test('page boots to the title screen without errors', () => {
-  const { ev, errors } = load();
-  assert.equal(ev("document.getElementById('modal').hidden"), false);
-  assert.match(ev("document.getElementById('modalCard').textContent"), /Series\s*of\s*Tubes/);
-  assert.deepEqual(errors, []);
-});
-
 test('every city sits on its landmass', () => {
   const { ev } = load();
   const off = ev("CITIES.filter(c=>!inPoly(c.x,c.y,LANDS.find(l=>l.id===c.land).pts)).map(c=>c.id).join()");
   assert.equal(off, '');
 });
 
-// Every incident, event, panel, tab and the dashboard: the tour in tests/i18n.test.js.
 test('a year of scripted play stays healthy', () => {
   const { ev, errors } = load();
   seed(ev, 7);
@@ -363,11 +355,6 @@ test('custom metrics survive a save, and broken ones are repaired', () => {
   assert.deepEqual(JSON.parse(ev("JSON.stringify(pmOf())")), { k: 'f', v: 1 });
   ev("S.pairMet[FK]={k:'w',v:1e9};S=migrate(JSON.parse(JSON.stringify(S)))");
   assert.equal(ev("pmOf().v"), 65535);
-  // An old save: a preset metric on the link itself, from before metrics moved to the city pair.
-  ev("delete S.pairMet[FK];S.links.find(l=>l.id===FP).metric='avoid';S=migrate(JSON.parse(JSON.stringify(S)));compute()");
-  assert.equal(ev("pmOf()"), 'avoid');
-  assert.equal(ev("'metric' in S.links.find(l=>l.id===FP)"), false);
-  assert.equal(JSON.parse(ev("hops()")).length, 2, 'the old save still routes, avoiding the direct link');
   assert.deepEqual(errors, []);
 });
 

@@ -12,31 +12,17 @@ const POP_COST=20000, POP_MO=1500, EYE_RATE=150, CACHE_CAP=100, CACHE_MO=400, CA
      blocks themselves: homes pay the usual rate and nothing is kept.
    - A wave over land costs ECO_WAVE of the usual price: Frankfurt-London 100G about $1,150.
    Without the challenge every port bills alone at the classic price. */
-const TX_MUL=10,ECO_ARPU=2,ECO_WAVE=0.6,
-  // Where a region makes transit dearer already (regionMult; China's carriers put it in their list prices, ECO_CN), both the
-  // raise and the access network's share are smaller: at ten times the full regional price transit alone would cost more
-  // than homes there pay.
-  ECO_CN=2.25,ECO_EASE=0.5,ecoEase=c=>CITY[c].cn?ECO_CN:regionMult(c)**ECO_EASE,txMul=c=>realEco()?TX_MUL/(c?ecoEase(c):1):1,
-  txVol=g=>{if(!realEco())return 1;const x=Math.max(g,1)/100;return x<=1?Math.min(1.5,x**-0.15):Math.max(0.75,x**-0.08);};
-// The access network's share in a city. Australia pays it to the wholesale network, or its levy on your own fibre (AU_LEVY).
-const ACCESS_CUT=0.65,accessCut=c=>realEco()&&!CITY[c].kr?ACCESS_CUT/(CITY[c].au?1:ecoEase(c)):0;
+const txMul=c=>1,txVol=g=>{return 1;};
 const DAY_MS=2500, ROUTER_COST=15000, ROUTER_MO=1500, GEN_COST=12000, GEN_MO=600, DIVERSE=1.4;
 const RU_BOX=40000, RU_BOX_MO=2000;
 const UAE_LIC=15000,KSA_LIC=25000;
 // Korea: "sender pays" interconnection makes transit into Seoul about four times the usual price.
 const KR_TRANSIT=4;
-/* Gangnam Style Peering (scenario rule `sender`) turns sender pays all the way up: every Gbps a carrier delivers into
-   Korea is billed again as a sender-pays fee, the incumbents take traffic only over a paid PNI, home gigabit is cheap,
-   and users notice every millisecond of a haul to Tokyo or Hong Kong. */
-const KR_FEE=180,KR_ARPU=0.85,KR_LAT_OK=8,KR_LAT_BAD=40;
 /* Australia: a long way from everywhere. Every gigabit out of the country rides a long, thin subsea
    cable, so transit and waves cost more than almost anywhere else. IX ports are the exception: a
    nonprofit exchange sells 10G for about AUD 350 a month. Retail broadband is dear, but the national
    wholesale network keeps roughly half of every home bill (about AUD 50 a month per home). */
 const AU_TRANSIT=3,AU_WAVE={land:1.8,sub:2.6,ew:1.3},AU_IX=0.8,AU_ARPU=1.8,AU_WHOLESALE=0.45;
-// Fibre to the Basement: on your own fibre you skip the wholesale cut, but competing networks pay the
-// Regional Broadband Scheme levy instead (about $7 a month on a ~$90 bill).
-const AU_LEVY=0.08;
 /* The Philippines: few, thin routes out and an incumbent that owns most of them. 100 GigE transit in Manila
    costs about 1.9 times Jakarta's (TeleGeography, 2026: $2.25 against $1.21 per Mbps), so the islands pay
    1.9 times the Asian rate. Homes pay about ₱1,450 (US$25) a month, the incumbent's own figure (PLDT, 2025).

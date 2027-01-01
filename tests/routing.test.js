@@ -389,23 +389,6 @@ test('#122 a link on standby idles while the others have room and takes over whe
   assert.deepEqual(errors, []);
 });
 
-test('#122 old saves keep routing as before: per-link metrics become the pair metric', () => {
-  const { ev, errors } = load();
-  setup(ev);
-  // Every link on avoid: the pair is on avoid.
-  ev("delete S.pairMet;L1.metric='avoid';L2.metric='avoid';S=migrate(JSON.parse(JSON.stringify(S)))");
-  assert.equal(ev("S.pairMet['ams|fra']"), 'avoid');
-  assert.equal(ev("S.links.some(l=>'metric' in l)"), false);
-  // Mixed metrics routed at the lowest one, all links carrying: no standby, normal.
-  ev("S.pairMet={};S.links[0].metric='backup';S.links[1].standby='yes';S=migrate(JSON.parse(JSON.stringify(S)));compute()");
-  assert.equal(ev("'ams|fra' in S.pairMet"), false);
-  assert.equal(ev("S.links.some(l=>'standby' in l||'metric' in l)"), false);
-  assert.ok(ev("S.links.every(l=>R.load[l.id]>0)"));
-  // Junk in the new field is dropped.
-  ev("S.pairMet={'ams|fra':'warp','fra|lon':'avoid'};S=migrate(JSON.parse(JSON.stringify(S)))");
-  assert.deepEqual(JSON.parse(ev("JSON.stringify(S.pairMet)")), {});
-  assert.deepEqual(errors, []);
-});
 })();
 
 // ─── metric-panel ──────────────────────────────────────────────────────────────────────────────────────────────────

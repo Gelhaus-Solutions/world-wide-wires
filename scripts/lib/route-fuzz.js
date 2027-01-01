@@ -96,12 +96,11 @@ function playGame(pages, seed, opts = {}) {
   };
 
   // The start.
-  const kind = opts.save ? 'save' : r.w({ normal: 44, sandbox: 14, scenario: 20, weekly: 3, puzzle: 11, architect: 8 });
+  const kind = opts.save ? 'save' : r.w({ normal: 75, sandbox: 25 });
   if (opts.save) for (const p of [base, head]) p.dom.window.__fzSave = opts.save;
   const home = r() < 0.4 ? r.pick(L.special) : r.pick(L.homes);
   const st = { kind, seed: (seed % 2147483646) + 1, name: 'Fuzz ' + seed, city: home,
-    preset: kind === 'sandbox' ? r.pick(['none', 'calm', 'normal', 'spicy']) : r.pick(PRESETS),
-    id: kind === 'scenario' ? r.pick(L.scn) : kind === 'puzzle' ? r.pick(L.pz) : kind === 'architect' ? r.pick(L.ar) : undefined };
+    preset: kind === 'sandbox' ? r.pick(['none', 'calm', 'normal', 'spicy']) : r.pick(PRESETS) };
   const [s0, s1] = both('start', st);
   same('start', s0, s1);
   note('start ' + JSON.stringify(st));
@@ -145,7 +144,7 @@ function playGame(pages, seed, opts = {}) {
   for (let i = 0; i < N && !div; i++) {
     const s = base.call('state');
     if (s.lost) { note('bankrupt'); break; }
-    const mv = r.w(s.puzzle ? { city: 40, openLink: 30, link: 15, modal: 5 } : { city: 22, direct: 22, openLink: 13, link: 5, dash: 5, left: 3, poke: 8, day: s.clock ? 20 : 0, build: 4 });
+    const mv = r.w({ city: 22, direct: 22, openLink: 13, link: 5, dash: 5, left: 3, poke: 8, day: s.clock ? 20 : 0, build: 4 });
     if (opts.onMove) opts.onMove(i, mv);
     if (mv === 'city' || mv === 'build') {
       const city = mv === 'build' || !s.pops.length || r() < 0.3 ? (s.near.length ? r.pick(s.near) : r.pick(L.homes)) : r.pick(s.pops);

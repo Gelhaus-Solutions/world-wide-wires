@@ -86,18 +86,6 @@ test('#8 ports can be split across both buildings, so one dark site only halves 
   assert.deepEqual(errors, []);
 });
 
-test('routers: wave and port sizes match what the box can actually take', () => {
-  const { ev } = load();
-  start(ev);
-  assert.equal(ev("LT.map(t=>t.n).join()"), '10G,100G,400G,800G,1.6T,6.4T,12.8T');
-  assert.equal(ev("PORT[RG[3].maxP].n"), '1.6T', 'the 1.6T router has 1.6T ports');
-  assert.equal(ev("LT[RG[2].maxLT].n"), '800G', 'an 800G router stops at 800G waves');
-  assert.equal(ev("LT[RG[3].maxLT].n"), '6.4T');
-  // an old save with a 1.6T wave (old tier 3) keeps its 1.6T wave after migration
-  const old = ev("(()=>{const s=JSON.parse(JSON.stringify(S));delete s.ltv;s.links=[{id:'x',a:'fra',b:'ams',kind:'wave',tier:3,km:364,mo:1,cut:0}];s.pops.ams={day:0,routers:1};return JSON.stringify(s)})()");
-  assert.equal(ev(`LT[migrate(JSON.parse(${lit(old)})).links[0].tier].n`), '1.6T');
-});
-
 test('#10 your own IX fabric can be upgraded, and grows', () => {
   const { ev, errors } = load();
   start(ev);
@@ -172,23 +160,6 @@ test('router ports are finite: plugging in fills them, more routers or bigger mo
   assert.deepEqual(errors, []);
 });
 
-test('Sparkly Seabone is a Tier 1 now, but old saves keep the five they played for', () => {
-  const { ev, errors } = load();
-  ev("ACT.start({})");
-  assert.equal(ev("NET.skl.type"), 't1');
-  assert.ok(ev("NET.skl.pops.includes('nyc')&&NET.skl.pops.includes('sao')&&NET.skl.pops.includes('pmo')"));
-  assert.equal(ev("t1Need().length"), 10, 'new games need all ten, AT&Tease (#155), Doitsche and Tangerine (#194) and Gin & Transit included');
-  ev("S.t1v=4");
-  assert.equal(ev("t1Need().length"), 9, 'saves from before Gin & Transit keep nine');
-  ev("S.t1v=3");
-  assert.equal(ev("t1Need().length"), 7, 'saves from before Doitsche and Tangerine keep seven');
-  ev("S.t1v=2");
-  assert.equal(ev("t1Need().length"), 6, 'saves from before AT&Tease keep six');
-  ev("delete S.t1v");
-  assert.equal(ev("t1Need().length"), 5, 'older saves keep five');
-  assert.deepEqual(errors, []);
-});
-
 test('Australia: hard mode start in Sydney, dear transit and waves, cheap IX ports, NBN takes its cut', () => {
   const { ev, errors } = load();
   ev("showTitle();ACT.titleStep({s:'co'})");
@@ -208,28 +179,6 @@ test('Australia: hard mode start in Sydney, dear transit and waves, cheap IX por
   assert.ok(syd > 0);
   assert.ok(Math.abs(ev('R.cost.wholesale') - syd * ev('AU_WHOLESALE')) < 1e-6, 'the wholesale cut only comes off Australian homes');
   assert.equal(ev("eyeP('syd')"), ev("CITY.syd.P*eraMul()"), 'no extra volume cut on top of city size');
-  assert.deepEqual(errors, []);
-});
-
-test('Fibre to the Basement: own fibre skips the wholesale cut but pays the levy, and the goal needs five cities and two cables out', () => {
-  const { ev, errors } = load();
-  ev("ACT.startScn({id:'fttb',sure:1})");
-  assert.equal(ev('S.scn.id'), 'fttb');
-  assert.equal(ev('S.home'), 'syd');
-  ev("S.cash=1e9;S.lvl=4;ACT.buyTransit({city:'syd',net:'tsy',tier:1});ACT.launchBB({city:'syd'});compute()");
-  const rev = ev("R.cityEye.syd*sfOf(R,'syd')*EYE_RATE*AU_ARPU");
-  assert.ok(rev > 0);
-  assert.equal(ev('R.cost.wholesale'), 0, 'no wholesale cut on your own fibre');
-  assert.ok(Math.abs(ev('R.cost.levy') - rev * ev('AU_LEVY')) < 1e-6, 'the levy instead');
-  assert.equal(ev("SCN.find(s=>s.id==='fttb').ok()"), false);
-  ev("for(const c of ['mel','bne','adl','per']){ACT.buildPop({city:c});ACT.launchBB({city:c});}");
-  assert.equal(ev("SCN.find(s=>s.id==='fttb').ok()"), false, 'still needs cables overseas');
-  ev("S.links.push({id:'x1',a:'syd',b:'tok',km:8000,sub:true,cable:'sushi',kind:'wave',tier:1,mo:1},{id:'x2',a:'per',b:'sin',km:4000,sub:true,cable:'avo',kind:'wave',tier:1,mo:1},{id:'x3',a:'mel',b:'hba',km:600,sub:true,cable:'ferry',kind:'wave',tier:1,mo:1})");
-  assert.equal(ev('auExits()'), 2, 'Bass Strait does not count as overseas');
-  assert.equal(ev("SCN.find(s=>s.id==='fttb').ok()"), false, 'still needs the traffic');
-  ev('R.served=FTTB_G');
-  assert.equal(ev("SCN.find(s=>s.id==='fttb').ok()"), true);
-  assert.equal(ev("SCN_PROG.fttb().length"), 7);
   assert.deepEqual(errors, []);
 });
 
@@ -313,24 +262,6 @@ test('own subsea cables after #78: refunds of what was paid, upgrades a route ne
   // advice about upgrades only on cables you own
   ev("S.links.push({id:'iru',a:'lon',b:'nyc',kind:'df',own:false,sub:true,km:30000,sys:'roadm',ch:[],ready:0,cut:0,mo:1})");
   assert.doesNotMatch(ev("chWhy(S.links.at(-1),'tp16')"), /submarine terminals/);
-  assert.deepEqual(errors, []);
-});
-
-test('an old save with Australian POPs is told once that Australia changed', () => {
-  const a = load();
-  start(a.ev);
-  a.ev("ACT.buildPop({city:'syd'});for(let d=0;d<3;d++)dayTick();delete S.auV;save()");
-  const sv = a.ev("slotRaw(UI.slot)");
-  const { ev, errors } = load({ storage: { 'sot-save-v1': sv } });
-  assert.match(ev("S.log.map(e=>e.t).join(' | ')"), /Australia got more Australian/);
-  assert.equal(ev("S.auV"), 1);
-  assert.equal(ev("S.auNews"), undefined, 'only once');
-  const again = load({ storage: { 'sot-save-v1': ev("save();slotRaw(UI.slot)") } });
-  assert.equal(again.ev("S.log.filter(e=>/Australia got more Australian/.test(e.t)).length"), 1, 'not told twice');
-  // a new game never sees it, and neither does a save without Australia
-  const b = load(); start(b.ev); b.ev("for(let d=0;d<3;d++)dayTick();delete S.auV;save()");
-  const c = load({ storage: { 'sot-save-v1': b.ev("slotRaw(UI.slot)") } });
-  assert.doesNotMatch(c.ev("S.log.map(e=>e.t).join(' | ')"), /Australia got more/);
   assert.deepEqual(errors, []);
 });
 

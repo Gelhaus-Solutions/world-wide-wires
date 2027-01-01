@@ -105,7 +105,7 @@ function glClouds(gl,now,ks){const need=ks.length*CLOUDS.length*12;if(!need)retu
 // architect view changes.
 function glCables(gl,ks,selC,ar){const sc=selCab(),key=[selC,ar,sc];
   if(!GLX.ckey||key.some((v,i)=>v!==GLX.ckey[i])){const A=[];
-    for(const cl of CAB_LINES){const hot=cabHot(cl.pr,selC)||cabSelHot(cl,sc);if(ar&&!hot&&!cl.pr.some(p=>arKind(p[0])&&arKind(p[1])))continue;
+    for(const cl of CAB_LINES){const hot=cabHot(cl.pr,selC)||cabSelHot(cl,sc);if(ar&&!hot&&!cl.pr.some(p=>false))continue;
       const C=CAB[cl.cid],[r,g,b]=glColor(cableCol(C)),col=[r,g,b,hot?.95:.4],s0=A.length/LINE_STRIDE;let cum=0;
       for(let j=0;j+1<cl.pts.length;j++){const p=cl.pts[j],q=cl.pts[j+1];glSeg(A,p,q,cum,hot?3:1.6,C.age==='old'?6:0,0,col);cum+=Math.hypot(q[0]-p[0],q[1]-p[1]);}
       glJoin(A,s0,A.length/LINE_STRIDE,false);}
@@ -125,6 +125,6 @@ function glBegin(now,ks){const gl=GLX.gl,c=GLX.c,f=GLX.f;glShow(true);GLS.frame=
   glWaves(gl,now,ks);
   glClouds(gl,now,ks);
   const selC=UI.drag&&UI.drag.mode==='link'?UI.drag.from:(UI.sel&&UI.sel.type==='city'?UI.sel.id:null);
-  glCables(gl,cabKs(),selC,arOn());
+  glCables(gl,cabKs(),selC,false);
   const fx=GLX.fx;if(GLX.fxUsed){fx.setTransform(1,0,0,1,0,0);fx.clearRect(0,0,f.width,f.height);GLX.fxUsed=false;}
   ctx=fx;ctx.setTransform(DPR,0,0,DPR,0,0);}

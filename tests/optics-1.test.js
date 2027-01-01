@@ -85,25 +85,6 @@ test('the core costs router CPU, less the higher it goes; POPs whose router cann
   assert.deepEqual(errors, []);
 });
 
-test('saves: an old save with Auto-TE keeps it on the old rules, scenarios ignore the core, garbage is repaired', () => {
-  const { ev, errors } = load();
-  ev(start + ";ACT.coreUp();ACT.coreUp();ACT.buyTE()");
-  ev("const s=JSON.parse(JSON.stringify(S));delete s.core;window.__t=migrate(s)");
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(__t.core)')), { lv: 2, run: 2, legacy: true }, 'Auto-TE bought before backbones: legacy RSVP-TE');
-  ev("S=__t;compute()");
-  assert.equal(ev('coreOn()'), false, 'the old rules');
-  assert.equal(ev('coreTE()'), true, 'Auto-TE keeps running');
-  ev('ACT.coreSet({v:2})');
-  assert.equal(ev('coreOn()'), true, 'changing the backbone switches to the new rules');
-  ev("const s=JSON.parse(JSON.stringify(S));delete s.core;delete s.te;window.__t=migrate(s)");
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(__t.core)')), { lv: 0, run: 0 }, 'no Auto-TE: plain IGP');
-  ev("const s=JSON.parse(JSON.stringify(S));s.core={lv:9,run:-3,legacy:'yes'};window.__t=migrate(s)");
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(__t.core)')), { lv: 4, run: 0 });
-  ev("S.scn={id:'x',rules:{},days:9};S.core={lv:0,run:0}");
-  assert.equal(ev('coreOn()'), false, 'scenarios set TE up themselves');
-  assert.deepEqual(errors, []);
-});
-
 test('fast reroute: from RSVP-TE up, customers lose half as much happiness while a link is cut', () => {
   const hit = run => {
     const { ev, errors } = load();
@@ -389,56 +370,6 @@ test('#519 mixed optics: sold waves free the channels they fill, largest first',
 });
 })();
 
-// ─── real-optics-ports ─────────────────────────────────────────────────────────────────────────────────────────────
-(() => {
-// Real optics (optical rework, Proposal 3): a channel takes router ports for what it hands your router. A transponder
-// hands over its running rate less what is sold on it as managed waves; a ZR+ pluggable is the port. Off: as before.
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { load } = require('./harness');
-
-const setup = (ev, mods) => {
-  ev(`beginGame('Optics','fra',{mode:'normal',preset:'oncall',rules:{mods:${JSON.stringify(mods)}}});if(UI.pendGame)ACT.pitchSkip();closeModal();
-    S.cash=1e9;S.lvl=8;S.offers=[];S.biz=[];S.inc=[];for(const c of ['fra','ams'])if(!S.pops[c])ACT.buildPop({city:c});closeModal();`);
-  // The router ports one fiber Frankfurt-Amsterdam takes in Frankfurt, with routers of model rg and waves sold on it.
-  ev(`window.__pp=(ch,km,sold,rg)=>{S.pops.fra.rgen=S.pops.ams.rgen=rg;const u0=portsUsed('fra');
-    const l={id:'t'+uid(),a:'fra',b:'ams',kind:'df',own:true,sys:'cl',ch,km,ready:0,day:0,cut:0,mo:100,trench:'own:t',pairs:1};S.links.push(l);
-    for(const [p,n] of sold)cmSell(l,p,n,1000,0);const r=portsUsed('fra')-u0;S.links.pop();S.biz=S.biz.filter(b=>b.link!==l.id);CM_V++;return r;}`);
-};
-const pp = (ev, ch, km, sold = [], rg = 2) => ev(`__pp(${JSON.stringify(ch)},${km},${JSON.stringify(sold)},${rg})`);
-
-test('Real optics: router ports follow what a channel hands over', () => {
-  const { ev, errors } = load();
-  setup(ev, ['optics']);
-  assert.equal(ev('optRw()'), true);
-  assert.equal(pp(ev, ['tp16'], 600), 2, '1.6T at full rate, 800G router');
-  assert.equal(pp(ev, ['tp16'], 6000), 1, '1.6T running at 800G on a long span');
-  assert.equal(pp(ev, ['tp16'], 600, [['w800', 1]]), 1, '800G of a 1.6T channel sold as a managed wave');
-  assert.equal(pp(ev, ['tp16'], 600, [['w1600', 1]]), 0, '1.6T channel sold whole');
-  assert.equal(pp(ev, ['tp16', 'tp16'], 600, [['w800', 3]]), 1, 'one channel sold whole, half of the other');
-  assert.equal(pp(ev, ['zr4'], 600), 1, '400ZR+ on an 800G router');
-  assert.equal(pp(ev, ['zr8'], 600, [], 1), 1, '800ZR+ on a 400G router: the optic is the port');
-  // A wave sold on pluggables in an old save keeps running and keeps its port; no new one sells there.
-  assert.equal(pp(ev, ['zr8', 'zr8'], 600, [['w800', 1]]), 2, 'a managed wave on a ZR+ channel frees no port');
-  ev(`S.links.push({id:'z',a:'fra',b:'ams',kind:'df',own:true,sys:'cl',ch:['zr8','zr8'],km:600,ready:0,day:0,cut:0,mo:100,trench:'own:z',pairs:1});compute()`);
-  assert.equal(ev("cmSpare(S.links.find(l=>l.id==='z'),'w400',0)"), 0, 'managed waves sell on transponders only');
-  assert.deepEqual(errors, []);
-});
-
-test('without Real optics, ports are counted by the optic as before', () => {
-  const { ev, errors } = load();
-  setup(ev, []);
-  assert.equal(ev('optRw()'), false);
-  assert.equal(pp(ev, ['tp16'], 600), 2);
-  assert.equal(pp(ev, ['tp16'], 6000), 2);
-  assert.equal(pp(ev, ['tp16'], 600, [['w800', 1]]), 2);
-  assert.equal(pp(ev, ['tp16'], 600, [['w1600', 1]]), 0);
-  assert.equal(pp(ev, ['zr8'], 600, [], 1), 2);
-  assert.equal(pp(ev, ['zr8', 'zr8'], 600, [['w800', 1]]), 1);
-  assert.deepEqual(errors, []);
-});
-})();
-
 // ─── real-optics-reach ─────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 // Real optics (optical rework, Proposal 5): reach closer to what ships, so long routes need regens again and the Atlantic
@@ -453,67 +384,6 @@ const fiber = (ev, id, b, km, more = '') => ev(`S.links.push({id:'${id}',a:'fra'
 const lit = (ev, id) => ev(`dfLit(S.links.find(l=>l.id==='${id}'))`);
 // The game saved and loaded again (sanitize() and the migrations), with S.reachGrace dropped as a save from before has it.
 const reload = (ev, drop) => ev(`S=migrate((s=>{${drop ? 'delete s.reachGrace;' : ''}return s;})(JSON.parse(JSON.stringify(S))));compute()`);
-
-test('Real optics: a 2,000 km land route needs a regen for full 1.6T, and the Atlantic runs 800G per carrier', () => {
-  const { ev, errors } = load();
-  setup(ev, ['optics']);
-  assert.equal(ev('S.reachGrace'), 0, 'a new game starts on the new reach');
-  fiber(ev, 'land', 'ams', 2000);
-  assert.equal(lit(ev, 'land'), 8 * 1200);
-  assert.equal(ev("regenNeed('tp16',S.links.find(l=>l.id==='land'))"), 1);
-  ev("S.links.find(l=>l.id==='land').regen=1");
-  assert.equal(lit(ev, 'land'), 8 * 1600);
-  // An own transatlantic cable: 800G per carrier, 1.2T with Premium submarine terminals.
-  fiber(ev, 'sea', 'nyc', 6000, ',sub:true');
-  assert.equal(lit(ev, 'sea'), 8 * 800);
-  ev("S.links.find(l=>l.id==='sea').subterminal=0");
-  assert.equal(lit(ev, 'sea'), 8 * 1200);
-  // A leased wave rides the carriers that make it across: 6.4T over 7,000 km of sea is 800G carriers, not refused.
-  assert.equal(ev("subCarrier(7000)"), 800);
-  assert.equal(ev("waveCar(5,7000)"), 800);
-  assert.equal(ev("subWaveWhy(5,7000,true)"), '');
-  assert.notEqual(ev("subWaveWhy(0,20000,true)"), '', 'nothing gets across 20,000 km');
-  assert.deepEqual(errors, []);
-});
-
-test('Real optics: a save from before keeps its reach for 90 days, then drops', () => {
-  const { ev, errors } = load();
-  setup(ev, ['optics']);
-  fiber(ev, 'old', 'ams', 2000);
-  ev('S.day++');
-  reload(ev, true);
-  const d0 = ev('S.day');
-  assert.equal(ev('S.reachGrace'), d0 + 90);
-  assert.equal(lit(ev, 'old'), 8 * 1600, 'the old table for now');
-  fiber(ev, 'today', 'ams', 2000);
-  assert.equal(lit(ev, 'today'), 8 * 1200, 'one bought on the day of the load is on the new table');
-  // the panel says so
-  ev("UI.sel={type:'link',id:'old'};renderPanel()");
-  assert.ok(ev("$('panel').innerHTML").includes(ev('dateStr(S.reachGrace)')));
-  // one notice, the day after the load
-  const notes = () => ev("S.log.filter(e=>e.o&&e.o.a==='link'&&e.o.v==='old').length");
-  ev('dayTick()');
-  assert.equal(notes(), 1);
-  ev('dayTick()');
-  assert.equal(notes(), 1);
-  // a fiber bought after the load is on the new table at once; loading again changes nothing
-  fiber(ev, 'new', 'ams', 2000);
-  assert.equal(lit(ev, 'new'), 8 * 1200);
-  reload(ev, false);
-  assert.equal(ev('S.reachGrace'), d0 + 90);
-  assert.equal(lit(ev, 'old'), 8 * 1600);
-  ev(`S.day=${d0 + 89};compute()`);
-  assert.equal(lit(ev, 'old'), 8 * 1600, 'the last day of grace');
-  ev(`S.day=${d0 + 90};compute()`);
-  assert.equal(lit(ev, 'old'), 8 * 1200, 'grace over');
-  assert.equal(ev("(l=>l.ch.length+':'+(l.regen|0))(S.links.find(l=>l.id==='old'))"), '8:0', 'nothing goes dark');
-  ev("renderPanel()");
-  assert.ok(!ev("$('panel').innerHTML").includes(ev('dateStr(S.reachGrace)')));
-  // A broken value is repaired: never more than 90 days from the load.
-  ev('S.reachGrace=1e9');reload(ev, false);
-  assert.equal(ev('S.reachGrace'), ev('S.day') + 90);
-  assert.deepEqual(errors, []);
-});
 
 test('without Real optics reach and saves are as before', () => {
   const { ev, errors } = load();
@@ -574,7 +444,7 @@ test('#340 a hand-made listing survives the broker when demand is below your min
 test('#340 the hand-made part of a listing round-trips through a save, and old saves load as before', () => {
   const { ev, errors } = setup();
   ev("ACT.listFiber({id:'f',w:12})");
-  const back = J(ev, "((()=>{const s=parseSave(JSON.stringify(S)).s;migrate(s);return s.links.find(l=>l.id==='f').list})())");
+  const back = J(ev, "((()=>{const s=parseSave(saveWrap(JSON.stringify(S))).s;migrate(s);return s.links.find(l=>l.id==='f').list})())");
   assert.deepEqual(back, { w: 12, p: 0, hw: 12 });
   assert.deepEqual(J(ev, "(cmClean({w:5,p:0,hw:40}))"), { w: 5, p: 0, hw: 5 }, 'never more by hand than listed');
   assert.deepEqual(J(ev, "(cmClean({w:5,p:0}))"), { w: 5, p: 0 }, 'an old listing has nothing by hand');

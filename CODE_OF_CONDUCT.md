@@ -1,8 +1,8 @@
 # Code of Conduct
 
-Series of Tubes is a cartoon game about how the internet works, built by people who
+World Wide Wires is a cartoon game about how the internet works, built by people who
 love networks and people who are just curious about them. Everyone is welcome here:
-seasoned network engineers, students, translators, players who have never heard of BGP,
+seasoned network engineers, students, players who have never heard of BGP,
 and people who just want to suggest a city with a funny data center name.
 
 The short version: **be excellent to each other.**
@@ -10,7 +10,7 @@ The short version: **be excellent to each other.**
 ## Where this applies
 
 Everywhere people meet around this project: GitHub issues, pull requests, reviews and
-discussions, the Series of Tubes Signal group, and anywhere else you represent the
+discussions, and anywhere else you represent the
 project, online or at a conference bar after NANOG.
 
 ## What we want
@@ -51,9 +51,9 @@ project, online or at a conference bar after NANOG.
 
 ## If something happens
 
-If someone makes you or others feel unwelcome or unsafe, tell the maintainer, Frederic,
-in a private message in the Signal group. You do not need to be the person it happened
-to, and you do not need proof or perfect wording. Reports are kept confidential.
+If someone makes you or others feel unwelcome or unsafe, tell the maintainer privately at
+<egelhaus@ennogelhaus.de>. You do not need to be the person it happened to, and you do not
+need proof or perfect wording. Reports are kept confidential.
 
 We will listen, look at what happened, and do what fits: a friendly word, a request to
 edit or delete something, a warning, or removing someone from the project's spaces for a
@@ -61,5 +61,5 @@ while or for good. Whoever reports in good faith will never be punished for it.
 
 ## Making it better
 
-This document is for everyone here. If something is missing or unclear, open an issue
-or a pull request, like for any other part of the project.
+This document is for everyone here. If something is missing or unclear, open a pull
+request, like for any other part of the project.

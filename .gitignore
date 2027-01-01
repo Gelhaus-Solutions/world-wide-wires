@@ -1,37 +1,7 @@
 node_modules/
 _site/
 .DS_Store
-# relay build output and local data folders
-/relay/relay
-/relay/relay-data/
-/relay/relay-lan/
-/relay/.env
-# An operator key controls a server: never commit one, wherever it sits
-operator.key
-*operator.key*
-
 # Planning notes stay local
 /docs/plans/
 /.dev-certs/
 /.dev-agent/
-
-# Federation authority keys and signed files (scripts/authority.js): never committed
-authority.key
-*.authority.key
-/authority.json
-
-# iOS app build output
-/build/
-/ios/build/
-xcuserdata/
-
-# App Store Connect API keys and local credentials: never committed
-*.p8
-AuthKey_*
-*.mobileprovision
-*.p12
-*.cer
-# A server's own settings and compose overrides (relay/.env.example and docker-compose.yml are the shared templates)
-/relay/.env.*
-!/relay/.env.example
-/relay/docker-compose.*.yml

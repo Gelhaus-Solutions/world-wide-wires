@@ -12,7 +12,7 @@ const API_TICKER={on:false,worker:null,interval:null,last:0};
 function apiAgentTick(now=performance.now()){
   const dt=API_TICKER.last?Math.max(0,Math.min(1000,now-API_TICKER.last)):0;API_TICKER.last=now;
   const behind=document.visibilityState==='hidden'||modalStops();
-  if(behind&&UI.clockLocked&&S&&!S.lost&&UI.speed&&!pzOn())runClock(dt);}
+  if(behind&&UI.clockLocked&&S&&!S.lost&&UI.speed)runClock(dt);}
 function apiTickerSync(){
   const want=UI.clockLocked&&apiAgentMs()>0&&!window.__TUBES_TEST__;
   if(want===API_TICKER.on)return;API_TICKER.on=want;API_TICKER.last=0;
