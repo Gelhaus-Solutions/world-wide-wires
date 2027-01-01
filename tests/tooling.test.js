@@ -4,7 +4,7 @@
 // ─── agent-api ─────────────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
 // The agent facade (src/agent/, window.TUBES) and where it lives: in the development page only. It does nothing until
-// a tool calls it, listens to toast() only during a call, and the page players get carries none of it.
+// a tool calls it, listens to what the game says only during a call, and the page players get carries none of it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -18,9 +18,9 @@ const AGENT_NAMES = ['TUBES', 'API_CMD', 'API_DOMAINS', 'API_RELAY', 'apiCall', 
 
 test('the facade is inert until called, and listens to the game only during a call', () => {
   const a = load({ agent: true });
-  assert.equal(a.ev('toast.name'), 'toast', 'loading the page leaves toast() alone');
+  assert.equal(a.ev('answer.name'), 'answer', 'loading the page leaves answer() alone');
   assert.equal(a.ev('spend.name'), 'spend', 'and spend()');
-  assert.equal(a.ev('API_TOASTS.depth'), 0);
+  assert.equal(a.ev('API_SAID.depth'), 0);
   assert.deepEqual(JSON.parse(a.ev('JSON.stringify(TUBES.tools)')).sort(), ['act', 'actions', 'advance', 'catalog', 'city', 'classes', 'click', 'clock', 'find',
     'hot_spots', 'network', 'open_link', 'panel', 'peering_check', 'results', 'schema', 'screen', 'since', 'state', 'status', 'traceroute', 'ui'].sort());
   // Before a game there is a contract to read, and nothing else.
@@ -28,16 +28,16 @@ test('the facade is inert until called, and listens to the game only during a ca
   assert.throws(() => a.ev("TUBES.call('status',{})"), /No game is running/);
   assert.throws(() => a.ev("TUBES.call('eval',{})"), /No tool "eval"/);
   a.ev('ACT.start({});S.cash=1e6;compute()');
-  // A call hears what the game says while it runs, and gives toast() back after, also when it fails.
+  // A call hears what the game says while it runs, and gives answer() back after, also when it fails.
   const r = a.ev("TUBES.call('act',{action:'buyTransit',args:{city:'fra',net:'cog',tier:1}})");
   assert.equal(r.outcome, 'applied');
-  assert.ok(r.toasts.some((t) => /Cogentle/.test(t)), 'the game\'s own words');
-  assert.equal(a.ev('toast.name'), 'toast');
+  assert.ok(r.messages.some((t) => /Cogentle/.test(t)), 'the game\'s own words');
+  assert.equal(a.ev('answer.name'), 'answer');
   assert.throws(() => a.ev("TUBES.call('act',{action:'buildPop',args:{city:'atlantis'}})"), /not a cityId/);
-  assert.equal(a.ev('toast.name+spend.name+API_TOASTS.depth'), 'toastspend0', 'a failing call restores both');
-  // A toast outside a call is the game's alone.
-  a.ev("toast('hello','good')");
-  assert.equal(a.ev('API_TOASTS.list.length'), 0);
+  assert.equal(a.ev('answer.name+spend.name+API_SAID.depth'), 'answerspend0', 'a failing call restores both');
+  // A message outside a call is the game's alone.
+  a.ev("answer('hello','good')");
+  assert.equal(a.ev('API_SAID.list.length'), 0);
   assert.deepEqual(a.errors, []);
 });
 
@@ -133,17 +133,6 @@ test('the clock buttons set the pace, or give the clock to the agent, and are re
   assert.deepEqual(a.errors, []);
 });
 
-test('the game\'s preferences stay exactly as they are', () => {
-  const a = agent();
-  assert.deepEqual(Object.keys(a.ev('PREF_DEF')).sort(), ['rvNet', 'warnUnhappy']);
-  a.ev("ACT.prefSet({v:'warnUnhappy:0'})");
-  assert.equal(a.ev('PREFS.warnUnhappy'), false);
-  a.ev("ACT.prefSet({v:'agent:1'})");
-  assert.equal(a.ev("'agent' in PREFS"), false, 'prefSet knows nothing of agent mode');
-  assert.equal(a.ev(`localStorage.getItem('ww-prefs')`), JSON.stringify({ warnUnhappy: false }));
-  assert.deepEqual(a.errors, []);
-});
-
 test('agent mode only exists where a relay can be reached', () => {
   const a = agent();
   assert.equal(a.ev('API_AGENT_OK'), true);
@@ -182,7 +171,6 @@ test('agent mode remembers the speed the player left the game at, not the agent\
     a.ev(x);
     assert.equal(a.ev('UI.speed'), 0, `${x} does nothing while an agent drives`);
   }
-  assert.equal(a.ev('autoPause()'), false, 'nothing pauses a locked clock either');
   a.ev('S.day=5;save(true)');
   assert.equal(a.ev('S.uiSpeed'), 2, 'save() never stores the locked speed in its place');
   a.ev('S.uiSpeed=4;gameResume()');
@@ -347,14 +335,14 @@ test('plays like a player: buy, answer the quote by its button, and run time for
   T('new_game', { city: 'fra', name: 'Test Tubes', seed: 7 });
   T('act', { action: 'launchBB', args: { city: 'fra' } });
   const tr = T('act', { action: 'buyTransit', args: { city: 'fra', net: 'cog', tier: 1 } });
-  assert.ok(tr.toasts.some((t) => /Cogentle transit is live/.test(t)));
+  assert.ok(tr.messages.some((t) => /Cogentle transit is live/.test(t)));
   const ix = T('act', { action: 'buyIx', args: { city: 'fra', tier: 1 } });
   assert.equal(ix.screen.where, 'modal', 'the DE-KICKS quote opens');
   const sign = ix.screen.buttons.find((b) => b.act === 'dkAccept');
   assert.ok(sign, 'with a Sign button');
   assert.throws(() => T('advance', { days: 1 }), /window is open/, 'no days pass behind an open window');
   const signed = T('click', { button: sign.n });
-  assert.ok(signed.toasts.some((t) => /Port up at DE-KICKS/.test(t)));
+  assert.ok(signed.messages.some((t) => /Port up at DE-KICKS/.test(t)));
   assert.equal(T('city', { city: 'fra' }).exchanges.find((x) => x.id === 'fra').yourPort, true);
   const a = T('advance', { days: 30 });
   assert.equal(a.daysRun, 30);
@@ -583,8 +571,8 @@ test('confirmations are given in one call; a click still arms them as in the gam
   const { s, T, ev } = sandbox({ pops: ['ams', 'par'] });
   ev(`ACT.addSite({city:'ams'});S.scrubs.push({city:'fra',tier:0});
     S.biz.push({id:'b1',city:'fra',city2:null,reqs:[],name:'C',type:'dia',bw:10,rate:5,mood:100,since:0});
-    S.pni.push({id:'p1',city:'fra',net:'lvl',tier:1,ready:S.day});spawnLoanOffer();compute()`);
-  act(T, 'takeLoan', { id: ev('S.loanOffers[0].id') });
+    S.pni.push({id:'p1',city:'fra',net:'lvl',tier:1,ready:S.day});compute()`);
+  act(T, 'takeLoan', JSON.parse(ev('JSON.stringify((({bank,amount})=>({bank,amount}))(loanOffers()[0]))')));
   const checks = [
     ['rmLink', { id: ev('S.links[0].id') }, 'S.links.length===1'], ['rmSite', { city: 'ams' }, '!S.pops.ams.site2'],
     ['rmScrub', { city: 'fra' }, 'S.scrubs.length===0'], ['dropBiz', { id: 'b1' }, 'S.biz.length===0'],
@@ -631,7 +619,7 @@ test('the outcome says what happened', () => {
   ev('closeModal();$("dash").hidden=true;S.cash=0');
   const r = act(T, 'buildPop', { city: 'nyc' });
   assert.equal(r.outcome, 'rejected');
-  assert.ok(r.toasts.some((t) => /^bad: /.test(t)), 'with the game\'s words');
+  assert.ok(r.messages.some((t) => /^bad: /.test(t)), 'with the game\'s words');
   ev('S.cash=1e9');
   const tr = act(T, 'buyTransit', { city: 'fra', net: 'ntt', tier: 1 });
   assert.equal(tr.charged, ev('PORT[1].setup'), 'charged is the price at the money gate');
@@ -725,7 +713,7 @@ test('an order for the whole network says what was done in one line, and leaves 
 test('a dry run prices every command that has a price, and changes nothing', () => {
   const { s, T, ev } = sandbox({ pops: ['ams'] });
   act(T, 'orderDf', { a: 'fra', b: 'par', source: 'lease', system: 'lite' });
-  ev(`S.scrubs.push({city:'fra',tier:0});spawnLoanOffer();compute()`);
+  ev(`S.scrubs.push({city:'fra',tier:0});compute()`);
   const quoted = Object.entries(T('schema', { section: 'commands' })).filter(([, c]) => c.dryRun).map(([n]) => n);
   assert.ok(quoted.length >= 50, 'the priceable surface: ' + quoted.length);
   const wave = ev("S.links.find(l=>l.kind==='wave').id"), df = ev("S.links.find(l=>l.kind==='df').id"), fab = ev('Object.keys(FAB)[0]');

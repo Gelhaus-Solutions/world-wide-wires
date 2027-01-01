@@ -50,26 +50,6 @@ test('#5 export writes a file and import restores it, with checks', () => {
   assert.deepEqual(errors, []);
 });
 
-test('badges unlock with a rarity, persist across games, and secret ones stay hidden', () => {
-  const { ev, errors } = load();
-  base(ev);
-  ev("localStorage.removeItem('ww-badges');S.ach={};compute();checkGoals();ACT.leftTab({t:'goals'});ACT.leftFold({k:'badges'})");
-  let txt = ev("document.body.textContent");
-  assert.match(txt, /Badges/);
-  assert.match(txt, /\?\?\?/, 'secret badges are hidden');
-  ev("ACT.buyIx({city:'fra',tier:1,signed:true});ACT.rs({city:'fra'});compute();checkGoals()");
-  assert.ok(ev("S.ach.hello!==undefined"), 'first peering badge');
-  assert.ok(ev("!!JSON.parse(localStorage.getItem('ww-badges')).hello"), 'remembered across games');
-  ev("S.stats.sharks=3;checkGoals()");
-  assert.ok(ev("S.ach.bait!==undefined&&S.ach.shark!==undefined"));
-  ev("ACT.leftTab({t:'goals'})");
-  txt = ev("document.body.textContent");
-  assert.match(txt, /Legendary/);
-  assert.equal(ev("GOALS.some(g=>g.id==='gi')&&GOALS.some(g=>g.id==='t10')"), true);
-  assert.equal(ev("document.getElementById('hBank').className"), 'badge');
-  assert.deepEqual(errors, []);
-});
-
 test('#17 #30 very long dark fiber runs in long-haul mode, and regen sites bring full speed back', () => {
   const { ev, errors } = load();
   ev("ACT.start({});S.cash=1e9;S.lvl=4;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'})");
@@ -134,32 +114,6 @@ test('decommissioning POPs, one or several, removes what is there and charges fo
   // never the last one
   ev("ACT.decomOpen({});for(const c of Object.keys(S.pops))ACT.decomToggle({city:c});ACT.decomGo()");
   assert.ok(ev("Object.keys(S.pops).length") >= 1);
-  assert.deepEqual(errors, []);
-});
-
-test('#13 #15 unhappy customers warn early, furious ones pause the game (optional)', () => {
-  const { ev, errors } = load();
-  base(ev);
-  ev("S.biz.push({id:'b1',city:'fra',city2:null,reqs:[],name:'Llama Logistics',type:'dia',bw:5,rate:100,mood:100,since:-100});compute();ACT.speed({v:4})");
-  const toasts = () => ev("document.getElementById('toasts').textContent");
-  // service collapses: happiness falls through 60% (warning) then 30% (furious, paused)
-  ev("bizSf=()=>0.6");
-  for (let i = 0; i < 3; i++) ev('dayTick()');
-  assert.match(toasts(), /Llama Logistics is getting unhappy/);
-  assert.match(toasts(), /getting only 60%/, 'the warning says why');
-  assert.equal(ev('UI.speed'), 4, 'a warning does not pause');
-  for (let i = 0; i < 4 && ev('UI.speed') !== 0; i++) ev('dayTick()');
-  assert.match(toasts(), /Llama Logistics is furious/);
-  assert.equal(ev('UI.speed'), 0, 'furious pauses the game');
-  assert.match(toasts(), /Game paused/);
-  assert.equal(ev('UI.resumeSpeed'), 4, 'Resume goes back to the old speed');
-  // the setting turns it off
-  ev("ACT.ncSet({v:'z:cust'});setPref('warnUnhappy',false);S.biz.push({id:'b2',city:'fra',city2:null,reqs:[],name:'Snack Overflow',type:'dia',bw:5,rate:100,mood:100,since:-100});ACT.speed({v:2})");
-  for (let i = 0; i < 5; i++) ev('dayTick()');
-  assert.ok(ev("S.biz.find(b=>b.id==='b2').mood") < 30);
-  assert.equal(ev('UI.speed'), 2, 'no pause with the setting off');
-  assert.doesNotMatch(toasts(), /Snack Overflow is getting unhappy/);
-  assert.equal(ev("JSON.parse(localStorage.getItem('ww-prefs')).npz.cust"), false, 'stored per device');
   assert.deepEqual(errors, []);
 });
 

@@ -86,8 +86,8 @@ function* optxRun(d){if(!optxOn())return;const T=S.optx;opsMonth(d);const y=Math
   if(d%7===2){const plan=optxPlan();yield DAY_REST;
     if(T.mode==='auto'){for(const q of plan){if(optxBusy())break;if(q.cost>optxLeft()||S.cash-q.cost<S.ops.floor)continue;const c0=S.cash,m0=opsMoNow();if(optxBuild(q)){X.did('build',q.a+'|'+q.b);X.up+=c0-S.cash;X.mo+=opsMoNow()-m0;X.dirty=true;}}}
     else{const old=new Set(T.prop.map(p=>p.k));T.prop=plan.slice(0,OPTX_PROPS);const nw=T.prop.find(p=>!old.has(p.k));
-      if(nw)toast(esc(tr('optx.prop_new',{route:cmRouteName(nw),n:nw.pb})),'info',[{l:tr('optx.title'),act:'optxOpen',args:{}}]);}}
-  const m=optxOops(d);if(m){X.dirty=true;toast(esc(optxMissLine(m)),'warn',[{l:tr('optx.title'),act:'optxOpen',args:{}}]);logNote(esc(optxMissLine(m)),'',[],{a:'optx'});}
+      }}
+  const m=optxOops(d);if(m){X.dirty=true;diary('staff',esc(optxMissLine(m)),'warn',[{l:tr('optx.title'),act:'optxOpen',args:{}}]);}
   if(X.dirty)yield;
   const e={d,r:[]};for(const [k,x] of X.r)e.r.push([k,x.n,x.w]);if(X.broke.size)e.r.push(['broke',X.broke.size,[...X.broke]]);if(m)e.m=m;
   if(X.up)e.up=Math.round(X.up);if(Math.round(X.mo))e.mo=Math.round(X.mo);

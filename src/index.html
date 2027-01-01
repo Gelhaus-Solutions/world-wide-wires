@@ -50,12 +50,10 @@
     <svg class="tube" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 22c0-7 5-12 12-12h6" fill="none" stroke="#1E2640" stroke-width="7" stroke-linecap="round"/><path d="M4 22c0-7 5-12 12-12h6" fill="none" stroke="#FFD23F" stroke-width="3.5" stroke-linecap="round"/><circle cx="25" cy="10" r="5" fill="#fff" stroke="#1E2640" stroke-width="2.5"/></svg>
     <div><div class="val" id="hName">World Wide Wires</div><div class="lbl" id="hAsn">AS -</div></div><span class="caret" aria-hidden="true">▾</span>
   </button>
-  <button class="chip cashbtn" data-act="bank"><span class="lbl" data-i18n="common.cash_bank">Cash · Bank</span><span class="val num" id="hCash">$0</span><span class="sub num" id="hRate">-</span><span class="badge" id="hBank" hidden></span></button>
+  <button class="chip cashbtn" data-act="bank"><span class="lbl" data-i18n="common.cash">Cash</span><span class="val num" id="hCash">$0</span><span class="sub num" id="hRate">-</span></button>
   <div class="chip hide-sm hide-md2"><div class="lbl" data-i18n="common.traffic_served">Traffic served</div><div class="val num" id="hTraffic">0</div><div class="minibar"><i id="hTrafBar" style="width:0"></i></div></div>
-  <div class="chip"><div class="lbl" data-i18n="common.reach">Reach</div><div class="val num" id="hReach">0%</div></div>
-  <div class="chip hide-sm hide-md"><div class="lbl" data-i18n="common.rank">Rank</div><div class="val" id="hTier">Tier 3</div></div>
   <button class="chip cust hide-sm" id="hCust" data-act="custOpen" hidden><span class="lbl" data-i18n="common.customers">Customers</span><span class="val num" id="hCustVal">-</span></button>
-  <button class="chip noc" id="hNoc" data-act="leftTab" data-args='{"t":"noc"}'><span class="lbl">NOC</span><span class="val num" id="hNocVal" data-i18n="common.all_quiet">All quiet</span><span class="badge" id="hNocNew" hidden></span></button>
+  <button class="chip deskchip" id="hDeskBtn" data-act="deskOpen"><span class="lbl" data-i18n="desk.desk">Desk</span><span class="val num" id="hDesk">0</span></button>
   <div class="spacer"></div>
   <div class="chip"><div class="lbl" data-i18n="common.date">Date</div><div class="val num" id="hDate">Y1 · Jan 1</div></div>
   <button class="chip find" data-act="findOpen" aria-label="Find anything" data-i18n-aria-label="find.find_anything" title="Find anything (/)" data-i18n-title="find.find_anything_slash"><span aria-hidden="true">🔍</span></button>
@@ -67,8 +65,10 @@
     <button data-act="speed" data-args='{"v":4}' id="sp4">4×</button>
     <button data-act="speed" data-args='{"v":8}' id="sp8">8×</button>
     <button class="dashbtn" data-act="dash" aria-label="NOC dashboard" data-i18n-aria-label="common.noc_dashboard" title="NOC dashboard" data-i18n-title="common.noc_dashboard"><svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M1 13h14M2 10l4-5 3 3 5-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button data-act="undo" id="undoBtn" hidden aria-label="Undo" data-i18n-aria-label="puzzles.undo" title="Undo" data-i18n-title="puzzles.undo"><span aria-hidden="true">↶</span> <span data-i18n="puzzles.undo">Undo</span></button>
     <button data-act="mute" id="muteBtn" aria-label="Toggle sound" data-i18n-aria-label="common.toggle_sound" title="Toggle sound" data-i18n-title="common.toggle_sound">♪</button>
   </div>
+  <button id="hWrench" class="chip wrench" data-act="adminOpen" aria-label="Admin panel" data-i18n-aria-label="desk.admin_panel" title="Admin panel" data-i18n-title="desk.admin_panel"><span aria-hidden="true">🔧</span></button>
 </header>
 
 <aside id="left" class="card">
@@ -85,12 +85,9 @@
   <div id="panelBody" style="display:flex;flex-direction:column;min-height:0;flex:1"></div>
 </aside>
 
-<div id="hint" hidden></div>
-<div id="coach" hidden role="status"></div>
-<div id="toasts" aria-live="polite"></div>
-<div id="mega" hidden role="alert"><div class="mtrack"><span data-i18n="page.breaking_cve_2026_31337_in_php">🐘 BREAKING: CVE-2026-31337 IN PHP TAKES DOWN HALF THE INTERNET</span><span data-i18n="page.every_wordpress_ish_site_on_earth">Every WordPress-ish site on Earth is now a crypto miner</span><span data-i18n="page.x">&lt;?php echo &quot;sorry&quot;; ?&gt;</span><span data-i18n="page.eyeball_traffic_down_30">Eyeball traffic down 30%</span><span data-i18n="page.hosting_customers_patching_at_3_a">Hosting customers patching at 3 a.m.</span><span data-i18n="page.security_team_asks_are_we_on">Security team asks: “are we on PHP?” Everyone: “define we”</span><span data-i18n="page.breaking_cve_2026_31337_in_php">🐘 BREAKING: CVE-2026-31337 IN PHP TAKES DOWN HALF THE INTERNET</span><span data-i18n="page.every_wordpress_ish_site_on_earth">Every WordPress-ish site on Earth is now a crypto miner</span><span data-i18n="page.x">&lt;?php echo &quot;sorry&quot;; ?&gt;</span><span data-i18n="page.eyeball_traffic_down_30">Eyeball traffic down 30%</span><span data-i18n="page.hosting_customers_patching_at_3_a">Hosting customers patching at 3 a.m.</span><span data-i18n="page.security_team_asks_are_we_on">Security team asks: “are we on PHP?” Everyone: “define we”</span></div></div>
-<div id="update" class="toast goal" hidden role="status"></div>
-<div id="bankBox" hidden><div class="card" id="bankCard" role="dialog" aria-label="Bank" data-i18n-aria-label="common.bank"></div></div>
+<div id="page" hidden></div>
+<div id="answer" hidden role="status"></div>
+<div id="mega" hidden role="alert"></div>
 <div id="dash" hidden><div class="card" id="dashCard" role="dialog" aria-label="NOC dashboard" data-i18n-aria-label="common.noc_dashboard"></div></div>
 <div id="modal" hidden><div class="card" id="modalCard" role="dialog" aria-modal="true"></div></div>
 

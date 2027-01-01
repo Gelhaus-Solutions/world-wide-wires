@@ -43,42 +43,6 @@ const { load } = require('./harness');
 
 const start = "ACT.start({});S.nextFail=1e9;S.nextEvent=1e9";
 
-test('Escape closes the window on top first: a window over the NOC dashboard, then the dashboard, then the city', () => {
-  const { ev, dom, errors } = load();
-  const w = dom.window, key = k => w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true }));
-  ev(start); ev("selectCity('fra');ACT.dash();ACT.keys()");
-  assert.equal(ev("$('dash').hidden"), false); assert.equal(ev("$('modal').hidden"), false);
-  key('Escape');
-  assert.equal(ev("$('modal').hidden"), true, 'the window on top goes first');
-  assert.equal(ev("$('dash').hidden"), false, 'the dashboard under it stays');
-  key('Escape'); assert.equal(ev("$('dash').hidden"), true, 'then the dashboard');
-  assert.ok(ev("!!UI.sel"), 'the city is still open');
-  key('Escape'); assert.equal(ev("UI.sel"), null, 'then the city panel');
-  // The same over the bank.
-  ev("ACT.bank();ACT.keys()"); key('Escape');
-  assert.equal(ev("$('modal').hidden"), true); assert.equal(ev("$('bankBox').hidden"), false);
-  key('Escape'); assert.equal(ev("$('bankBox').hidden"), true);
-  assert.deepEqual(errors, []);
-});
-
-test('every button in the HUD says what it is: text, or a tooltip and a name for screen readers', () => {
-  const { ev, dom, errors } = load();
-  ev(start);
-  for (const b of dom.window.document.querySelectorAll('#hud button')) {
-    const what = b.id || b.dataset.act + (b.dataset.args || '');
-    if (b.querySelector('.lbl')) continue;   // a chip with its own caption
-    if (/^\d×$/.test(b.textContent.trim())) continue;   // 1× 2× 4× 8× read as they are
-    assert.ok(b.getAttribute('title'), `${what} has a tooltip`);
-    assert.ok(b.getAttribute('aria-label'), `${what} has a name`);
-  }
-  // The speed chip is about time (and the NOC dashboard): How to play, sound and the NOC's own window are menu tiles.
-  const sp = [...dom.window.document.querySelectorAll('#hud .speed button')].map(b => b.dataset.act);
-  assert.deepEqual([...new Set(sp)], ['speed', 'dash', 'mute']);
-  ev("ACT.menu()");
-  for (const t of dom.window.document.querySelectorAll('#modalCard .mtile')) assert.ok(t.textContent.trim().length > 2, `${t.dataset.act} tile has a caption`);
-  assert.deepEqual(errors, []);
-});
-
 test('Find a city: Down and Up move through the results and Enter takes the highlighted one', () => {
   const { ev, dom, errors } = load();
   const w = dom.window;

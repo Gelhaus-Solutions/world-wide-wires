@@ -55,7 +55,7 @@ function shipCut(i,l){if(!S.fleet)S.fleet={};i.sl=l.id;const g=shipSeg(i,l);let 
     if(Math.random()<0.75&&(g.c0||g.c1)){const d=Math.random()*n;u=g.c0&&g.c1?(Math.random()<0.5?0.03+d:0.97-d):g.c0?0.03+d:0.97-d;}else u=0.03+Math.random()*0.94;
     i.st=+(g.t0+(g.t1-g.t0)*u).toFixed(3);const s0=!!g.c0&&u*g.km<=SHIP_SHALLOW,s1=!!g.c1&&(1-u)*g.km<=SHIP_SHALLOW;sh=s0||s1;near=sh?(s0&&(!s1||u<0.5)?g.c0:g.c1):null;}
   else{i.st=+shipFaultT(l).toFixed(3);sh=shipShallow(l,i.st);near=CITY[i.st<0.5?l.a:l.b];}
-  i.sw=sh?rint(3,3):rint(6,7);const pm=sh&&SHIP_PERMIT[near.cc];i.sp=(pm?rint(pm[0],pm[1]-pm[0]+1):0)+0;shipAssign(i,l);}
+  i.sw=sh?rint(3,3):rint(6,7);const pm=sh&&!adm('permits')&&!adm('allYes')&&SHIP_PERMIT[near.cc];i.sp=(pm?rint(pm[0],pm[1]-pm[0]+1):0)+0;shipAssign(i,l);}
 // A cut on one segment of a branched cable: where that segment lies along the link (shares t0..t1 of the drawn line,
 // as linkGeom() measures it), its length, and the city at each of its ends in the link's direction (null at a BU).
 function shipSeg(i,l){if(l.cs&&!l.cable)return sysShipSeg(i,l);const s=CSEG.get(i.ref),p=s&&s.cid===l.cable&&cablePair(l.cable,l.a,l.b),k=p&&p.segs?p.segs.indexOf(s.i):-1;if(k<0)return null;
@@ -70,7 +70,7 @@ function shipRecall(id){const f=S.fleet[id];if(!f||S.day>=f.done)return;const m=
   const out=Math.max(0,S.day-m);f.rt=+(out/Math.max(1,f.arr-m)).toFixed(4);f.rs=S.day;f.arr=f.done=S.day;f.back=S.day+out;f.inc=null;}
 // Pay for the charter: the quickest free ship goes, whichever club or company it sails for.
 function shipRush(i){const l=shipLink(i);if(!l||!shipSea(i))return false;const D=shipFrom(i,l),P=shipQuote(i,l,D);if(!P||!i.cost)return false;
-  if(!spend(i.cost))return false;if(i.ship!=null)shipRecall(i.ship);shipSend(i,l,P,D);i.cost=0;delete i.fix;i.rushed=true;return true;}
+  if(!adm('calm')&&!spend(i.cost))return false;if(i.ship!=null)shipRecall(i.ship);shipSend(i,l,P,D);i.cost=0;delete i.fix;i.rushed=true;return true;}
 // Every day: ships home from a voyage are free again, waiting cuts get one, charter prices follow the fleet.
 function shipDay(){if(!S.fleet)S.fleet={};
   for(const id in S.fleet){const f=S.fleet[id];if(S.day>=f.back){delete S.fleet[id];continue;}if(f.inc&&S.day<f.done&&!S.inc.some(i=>i.id===f.inc&&i.ship===id))shipRecall(id);}

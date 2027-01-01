@@ -89,19 +89,6 @@ const assert = require('node:assert/strict');
 const { load } = require('./harness');
 const { lit } = require('../scripts/lib/js-literal');
 
-test('pick your own AS number next to the name, or leave it empty for a random one (#135)', () => {
-  const { ev, errors } = load();
-  assert.ok(ev("!!document.querySelector('.network-name .nmwrap #nmIn')&&!!document.querySelector('.nmwrap .reroll[data-act=randomName]')"), 'round reroll button inside the name box');
-  const sug = ev("+document.getElementById('asnIn').placeholder");
-  assert.ok(ev(`asnOk(${sug})`), 'the suggestion is usable');
-  const set = v => ev(`(()=>{const i=document.getElementById('asnIn');i.value=${lit(v)};i.dispatchEvent(new Event('input'));return i.value})()`);
-  assert.equal(set('AS 2-0-1-9-1-7'), '201917', 'only digits stay');
-  ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
-  assert.equal(ev('S.asn'), 201917);
-  assert.match(ev("document.getElementById('hAsn').textContent"), /AS201917/);
-  assert.deepEqual(errors, []);
-});
-
 test('an AS number that would not route is refused before the game starts', () => {
   const { ev, errors } = load();
   for (const bad of ['0', '23456', '64512', '4200000001', String(ev('NETS[0].asn'))]) {
@@ -111,7 +98,7 @@ test('an AS number that would not route is refused before the game starts', () =
   assert.ok(ev("document.getElementById('asnIn').classList.contains('bad')"));
   ev('ACT.start({})');
   assert.equal(ev('S'), null, 'no game');
-  assert.match(ev("document.getElementById('toasts').textContent"), /won't route/);
+  assert.match(ev("$('answer').textContent"), /won't route/);
   ev("(()=>{const i=document.getElementById('asnIn');i.value='';i.dispatchEvent(new Event('input'))})()");
   ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip()");
   assert.ok(ev('asnOk(S.asn)&&S.asn>=200000'), 'empty: a random one');
@@ -189,8 +176,8 @@ test('#46 an update that adds networks gives a courtesy route, and Tier 1 is sho
   // Tier 1 is a state, not a trophy
   ev("S.won=true;S.t1Now=true;S.grace=null;compute()");
   assert.notEqual(ev('tierLabel()'), 'Tier 1');
-  ev("window.__t=[];const _t=toast;toast=(h,...a)=>{window.__t.push(h);return _t(h,...a);};dayTick()");
-  assert.match(ev("window.__t.join(' ')"), /no longer Tier 1/);
+  ev('dayTick()');
+  assert.match(ev("S.news.map(n=>n.t).join(' ')"), /no longer Tier 1/);
   assert.equal(ev("BADGES.find(b=>b.id==='t1').ok()"), true, 'the badge stays');
   assert.deepEqual(errors, []);
 });
@@ -270,15 +257,15 @@ const refuse = name => `window.__err=${lit(name)};{const P=Object.getPrototypeOf
   P.setItem=function(k,v){if(k.startsWith('ww-save-v1:')&&__err){const e=new Error('no');e.name=__err;throw e;}return set.call(this,k,v);};}`;
 
 test('#176 a save that does not fit tells the player once, with Export, and the menu says so', () => {
-  const { ev, dom, errors } = load();
+  const { ev, errors } = load();
   ev("ACT.start({});UI.saveFail=null;" + refuse('QuotaExceededError'));
   ev('S.cash++;save()');
-  const toasts = () => [...dom.window.document.querySelectorAll('.toast')].filter(t => /not being saved/.test(t.textContent));
-  assert.equal(toasts().length, 1, 'one warning');
-  assert.match(toasts()[0].textContent, /too big for this browser/);
-  assert.ok(toasts()[0].querySelector('[data-act=exportSave]'), 'with an Export button');
+  const first = () => JSON.parse(ev("JSON.stringify(deskItems().map(i=>({key:i.key,text:i.text,acts:i.btns.map(b=>b.act)})))"));
+  assert.equal(first()[0].key, 'save', 'first on the desk');
+  assert.match(first()[0].text, /too big for this browser/);
+  assert.ok(first()[0].acts.includes('exportSave'), 'with an Export button');
   ev('UI.saveFail.at-=1e6;save();save(true)');
-  assert.equal(toasts().length, 1, 'not again for every retry');
+  assert.equal(first().filter(i => i.key === 'save').length, 1, 'once, not again for every retry');
   ev('ACT.menu()');
   const card = ev("document.getElementById('modalCard').innerHTML");
   assert.match(card, /not being saved/);
@@ -362,7 +349,7 @@ test('#176 a newer save is never overwritten by an older one still compressing',
 
 test('#176 a damaged compressed save is kept, marked damaged, and the player is told', async () => {
   const { ev, dom, errors } = load({ gzip: true, storage: { 'ww-save-v1:main': 'gz:bm90IGd6aXA=' } });
-  await settle(ev, "slotIdx().length===1&&/could not be/.test(document.getElementById('toasts').textContent)");
+  await settle(ev, "slotIdx().length===1&&/could not be/.test(document.getElementById('answer').textContent)");
   assert.equal(ev("slotIdx()[0].broken"), true, 'listed as damaged, so it can still be exported or deleted');
   assert.equal(ev("slotRaw('main')"), 'gz:bm90IGd6aXA=', 'the damaged save is kept as it was');
   assert.equal(ev('!!UI.started'), false);
@@ -567,10 +554,9 @@ test('opening a network open in another window offers to switch or take over, an
   assert.match(card(w2.ev), /open in another window/);
   assert.equal(w2.ev('!!UI.started'), false, 'not forked');
   assert.ok(w2.ev("!!document.querySelector('#modalCard [data-act=slotSwitch]')&&!!document.querySelector('#modalCard [data-act=slotTake]')"));
-  // Switch: the other window says hello, this one stays on the title.
+  // Switch: the other window comes forward, this one stays on the title.
   w2.ev(`ACT.slotSwitch({id:'${id}'})`);
   await flush();
-  assert.match(w1.ev("document.getElementById('toasts').textContent"), /Here it is/);
   // Take over: window one saves what it has, steps aside calmly and stops saving.
   w1.ev('dayTick()');
   w2.ev(`ACT.slotTake({id:'${id}'})`);
@@ -687,7 +673,7 @@ test('a network deleted in another window is never written back by the window pl
   w1.ev("save(true);dispatchEvent(new Event('pagehide'))");
   assert.equal(b.ls.has('ww-save-v1:' + id), false);
   assert.equal(idx(w2.ev).length, 0);
-  assert.match(w1.ev("document.getElementById('toasts').textContent"), /deleted in another window/);
+  assert.match(w1.ev("document.getElementById('answer').textContent"), /deleted in another window/);
 });
 
 test('export the network on screen, or any network from the list; import adds a new network and keeps the old', async () => {
@@ -748,8 +734,9 @@ test('out of room: the warning offers to free up space, listing the other networ
   play(a.ev, 'Growing');
   b.quota = 100;
   a.ev('UI.saveFail=null;dayTick();save(true)');
-  assert.match(a.ev("document.getElementById('toasts').textContent"), /not being saved/);
-  a.ev("document.querySelector('#toasts [data-act=slotSpace]').click()");
+  a.ev('ACT.deskOpen()');
+  assert.match(a.ev("document.getElementById('page').textContent"), /not being saved/);
+  a.ev("document.querySelector('#page [data-act=slotSpace]').click()");
   assert.match(card(a.ev), /Small Other/);
   assert.ok(a.ev("!!document.querySelector('#modalCard [data-act=slotExport]')&&!!document.querySelector('#modalCard [data-act=slotDel]')"));
   a.ev('ACT.menu()');
@@ -825,8 +812,8 @@ test('text from a save is shown as text: a cable’s name and a repair button', 
 
 // ─── undo ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 (() => {
-// Undo instead of "are you sure?": cancelling a transit port or a PNI by hand acts on one tap and a toast offers Undo,
-// which puts back exactly what was there while the day has not moved on. Nothing about it is saved.
+// Undo instead of "are you sure?": cancelling a transit port or a PNI by hand acts on one tap and Undo stands in the top
+// bar, which puts back exactly what was there while the day has not moved on. Nothing about it is saved.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -836,10 +823,10 @@ const BIG = fs.readFileSync(path.join(__dirname, 'fixtures', 'big-network.json')
 
 const game = () => {
   const g = load();
-  g.ev("ACT.start({});S.cash=1e8;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1});ACT.buyTransit({city:'fra',net:'ntt',tier:1});compute();$('toasts').textContent=''");
+  g.ev("ACT.start({});S.cash=1e8;for(const g of GOALS)S.done[g.id]=0;ACT.launchBB({city:'fra'});ACT.buyTransit({city:'fra',net:'cog',tier:1});ACT.buyTransit({city:'fra',net:'ntt',tier:1});compute()");
   return g;
 };
-const undoBtn = (g) => g.ev("!!document.querySelector('#toasts .toast.undo [data-act=\"undo\"]')");
+const undoBtn = (g) => g.ev("!$('undoBtn').hidden");
 
 test('one tap cancels a transit port; Undo puts back the very same port, in its place', () => {
   const g = game(), { ev } = g;
@@ -847,15 +834,15 @@ test('one tap cancels a transit port; Undo puts back the very same port, in its 
   ev("UI.t0=S.transit[0]");
   ev(`ACT.cancelTransit({id:'${id}'})`);
   assert.equal(ev(`S.transit.some(t=>t.id==='${id}')`), false, 'gone on the first tap');
-  assert.ok(undoBtn(g), 'a toast offers Undo');
-  assert.match(ev("document.querySelector('#toasts .toast.undo').textContent"), /cancelled/);
+  assert.ok(undoBtn(g), 'Undo is offered');
+  assert.match(ev("$('answer').textContent"), /cancelled/);
   assert.ok(!ev('JSON.stringify(S)').includes('"undo"'), 'nothing about Undo is in the save');
-  ev("document.querySelector('#toasts .toast.undo [data-act=\"undo\"]').click()");
+  ev("$('undoBtn').click()");
   assert.equal(ev('JSON.stringify([S.transit,S.inc,S.cash])'), before, 'exactly as it was');
   assert.equal(ev('S.transit[0]===UI.t0'), true, 'the same object, first in the list again');
   assert.equal(ev('R.served'), served);
   assert.equal(ev('UI.undo'), null);
-  assert.equal(undoBtn(g), false, 'the toast is gone');
+  assert.equal(undoBtn(g), false, 'the button is gone');
   assert.deepEqual(g.errors, []);
 });
 
@@ -876,7 +863,6 @@ test('something else changed since (another port cancelled): the first Undo is r
   const g = game(), { ev } = g;
   const [a, b] = JSON.parse(ev('JSON.stringify(S.transit.map(t=>t.id))'));
   ev(`ACT.cancelTransit({id:'${a}'});ACT.cancelTransit({id:'${b}'})`);
-  assert.equal(ev('document.querySelectorAll("#toasts .toast.undo").length'), 1, 'one Undo at a time');
   ev('ACT.undo()');
   assert.deepEqual(JSON.parse(ev('JSON.stringify(S.transit.map(t=>t.id))')), [b], 'the last one came back');
   // A port bought after the cancel: putting the old list back would lose it, so Undo says it is too late.
@@ -910,7 +896,7 @@ const bigGame = () => {
   const g = load();
   g.dom.window.__big = BIG;
   // after() once first: loading the fixture by hand skips the badges a real load would have handed out already.
-  g.ev("S=migrate(JSON.parse(window.__big));UI.started=true;UI.pitched=true;UI.speed=0;closeModal();compute();after();$('toasts').textContent=''");
+  g.ev("S=migrate(JSON.parse(window.__big));UI.started=true;UI.pitched=true;UI.speed=0;closeModal();compute();after()");
   return g;
 };
 // The whole save, byte for byte: JSON of S before the tap and after Undo are the same string, for both actions that

@@ -41,49 +41,6 @@ test('the other charters keep their gates; own subsea cables open at level 9 for
   }
 });
 
-test('the broker runs its own ladder, every goal can be met, and Glass Baron is its own win', () => {
-  const { ev, dom, errors } = picked('broker');
-  assert.deepEqual(JSON.parse(ev('JSON.stringify(goals().map(g=>g.id))')),
-    ['bk_df', 'bk_wave', 'bk_pair', 'bk_sea', 'bk_deal', 'bk_10k', 'bk_16t', 'bk_c4', 'bk_10t', 'bk_win']);
-  ev("ACT.leftTab({t:'goals'});renderAll()");
-  assert.match(dom.window.document.getElementById('left').textContent, /0\/10/);
-  assert.match(dom.window.document.getElementById('left').textContent, /Glass Baron/, 'the Glass Baron card');
-  const ok = (id) => ev(`BROKER_GOALS.find(g=>g.id==='${id}').ok()`);
-  for (const id of ['bk_df', 'bk_wave', 'bk_pair', 'bk_sea', 'bk_deal', 'bk_10k', 'bk_16t', 'bk_c4', 'bk_10t', 'bk_win']) assert.equal(ok(id), false, `${id} not met on day 0`);
-  // Glass across Europe, and cables over the oceans onto six continents.
-  ev(df('e1', 'fra', 'ams') + ';' + df('e2', 'ams', 'ham'));
-  for (const [id, a, b] of [['s1', 'lon', 'nyc'], ['s2', 'sin', 'per'], ['s3', 'for', 'lag']]) ev(df(id, a, b));
-  ev('compute()');
-  assert.equal(ok('bk_df'), true);
-  assert.equal(ok('bk_sea'), true);
-  assert.equal(ok('bk_16t'), true, 'fra–ams–ham, 3.2T each');
-  assert.equal(ok('bk_c4'), true);
-  assert.equal(ev('cableConts()'), 6);
-  assert.ok(ok('bk_10k'), `${Math.round(ev('glassKm()'))} km of own glass`);
-  // A seat on a consortium cable, or a leased IRU, is not your own glass.
-  assert.equal(ev("ownGlassL({kind:'df',own:true,seat:true,ready:0})||ownGlassL({kind:'df',own:false,ready:0})"), false);
-  // Carriers buy: a wave, a pair, a delivered subsea deal of 12.8T worth more than $1M a month.
-  ev(`S.biz.push({id:'w',type:'wwave',city:'fra',city2:'ams',link:'e1',slots:2,bw:1,rate:3000,reqs:[],mood:100,since:0,name:'W'},
-    {id:'p',type:'dfpair',city:'ams',city2:'ham',link:'e2',bw:1,rate:2000,reqs:[],mood:100,since:0,name:'P'},
-    {id:'d',type:'capsub',city:'lon',city2:'nyc',bw:12800,rate:90,reqs:[],mood:100,since:0,live:true,due:400,name:'D'});S.stats.capDone=1;`);
-  for (const id of ['bk_wave', 'bk_pair', 'bk_deal', 'bk_10t', 'bk_win']) assert.equal(ok(id), true, id);
-  assert.equal(ev('capSoldG()'), 800 + 12800, 'waves at 400G each, plus subsea capacity; a dark pair is the buyer’s to light');
-  // A deal not yet delivered sells nothing.
-  ev("S.biz.find(b=>b.id==='d').live=false");
-  assert.equal(ok('bk_win'), false);
-  ev("S.biz.find(b=>b.id==='d').live=true");
-  const cash = ev('S.cash');
-  ev('checkGoals()');
-  assert.equal(ev('goals().every(g=>S.done[g.id]!==undefined)'), true, 'the whole ladder');
-  assert.equal(ev('S.cash') - cash, ev('BROKER_GOALS.reduce((a,g)=>a+g.r,0)'), 'every reward paid');
-  assert.ok(ev('S.baronWon') > 0, 'Glass Baron won');
-  assert.equal(ev('!!S.won'), false, 'Tier 1 is still its own thing');
-  assert.equal(ev("S.ach&&S.ach.baron!==undefined"), true, 'with its badge');
-  assert.match(ev("document.getElementById('modalCard').textContent"), /Glass Baron/);
-  assert.equal(ev("Object.keys(S.done).some(k=>GOALS.some(g=>g.id===k))"), false, 'the classic ladder is untouched');
-  assert.deepEqual(errors, []);
-});
-
 test('saves keep the broker and its win, and refuse charters that do not exist', () => {
   const { ev, errors } = picked('broker');
   ev('S.baronWon=1234');

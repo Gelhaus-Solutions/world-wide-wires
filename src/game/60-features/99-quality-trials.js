@@ -142,7 +142,7 @@ function* qxDayRun(d){if(!qxOn())return;const Q=S.qx,k=qlKind();
   if(y.q<QX_Q&&d>=qxDay(y,y.q,'b')){const L=qlTop().filter(popUp);if(L.length){const m=L[hstr(S.asn+'|qxc|'+y.s+'|'+y.q)%L.length],msg=tr('quality.blackout_msg',{city:CITY[m].name});
     y.q++;y.c=m;y.cd=d;const was=S.pops[m].down;S.pops[m].down=Math.max(was||0,d+1);addInc({type:'power',ref:m,until:d+1,msg,cost:0});
     S.inc[S.inc.length-1].until=d+1;S.pops[m].down=Math.max(was||0,d+1);
-    toast(`<b>${tr('quality.blackout')}</b><br>${esc(msg)}`,'bad',[],{a:'city',v:m});sfx('alert');yield;}}
+    banner(`<b>${tr('quality.blackout')}</b><br>${esc(msg)}`,'bad',[],{a:'city',v:m});yield;}}
   // A real cut, wherever the sea and the backhoes would have put it (20-failures.js).
   if(y.k<QX_Q&&d>=qxDay(y,y.k,'k')){y.k++;yield* failureRun('cut');}}
 function qxMorning(d){const Q=S&&S.qx;if(!Q||!qxOn())return;
@@ -152,7 +152,7 @@ function qxMorning(d){const Q=S&&S.qx;if(!Q||!qxOn())return;
   if(QX_RUNS[k]){if(!(qlBig()&&qxNow(k)))delete Q.st[k];else if(Q.st[k]===undefined)Q.st[k]=d;}
   if(k==='lean'){const L=Q.ln||(Q.ln={s:d,b:0});if(!qxLeanNow()&&++L.b>QX_SLIPS)Q.ln={s:d,b:0};else if(d-L.s>=QX_LEAN&&!Q.lnd)Q.lnd=d;}
   const y=Q.y;if(!y||d<=y.s)return;
-  if(qxBadDay(y,d)&&++y.b>qxBad()){Q.last={d,b:y.b,n:d-y.s};Q.y=null;ntc('goal',tr('quality.year_lost',{n:Q.last.n,max:qxBad()}),'bad',[{l:tr('quality.see_test'),act:'qlOpen',args:{}}]);return;}
+  if(qxBadDay(y,d)&&++y.b>qxBad()){Q.last={d,b:y.b,n:d-y.s};Q.y=null;diary('goal',tr('quality.year_lost',{n:Q.last.n,max:qxBad()}),'bad',[{l:tr('quality.see_test'),act:'qlOpen',args:{}}]);return;}
   if(d-y.s>=QL_YEAR){Q.last={d,b:y.b,n:QL_YEAR};Q.y=null;Q.yd=d;}}
 const qxRun=k=>S.qx.st[k]===undefined?0:Math.max(0,S.day-S.qx.st[k]);
 // What a run asks of today.

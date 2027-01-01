@@ -29,19 +29,20 @@ function nocGameMsg(m){if(m.id!==UI.slot)return;const now=performance.now();
   else if(m.t==='bye')NOC.peer=false;
   else if(m.t==='act')nocRun(m,now);}
 // A click from the window: the same rules as a click here. A window open in the game comes first, like any click outside it.
-function nocRun(m,now){const ts=[],t=toast;
+// Its answer (answer(), 10-messages.js) goes back to the window the click came from.
+function nocRun(m,now){const ts=[],real=answer;
   if(!NOC_GO.includes(m.act)||typeof ACT[m.act]!=='function'||!S||S.lost)return;
   if(!$('modal').hidden){nocPost({t:'res',id:m.id,ts:[[tr('noc.the_game_has_a_dialog_open'),'bad']]});return;}
   const a=m.args&&typeof m.args==='object'?m.args:{};
-  toast=(h,k,x,o)=>{ts.push([h,k]);return t(h,k,x,o);};
-  try{if(m.act==='connCancel')UI.confirm='cc:'+a.k+':'+a.id;ACT[m.act](a);}catch(e){console.error('[tubes] NOC window action',m.act,e);}finally{toast=t;}
+  answer=(h,k)=>{ts.push([h,k]);return real(h,k);};
+  try{if(m.act==='connCancel')UI.confirm='cc:'+a.k+':'+a.id;ACT[m.act](a);}catch(e){console.error('[tubes] NOC window action',m.act,e);}finally{answer=real;}
   NOC.dirty=true;nocSend(now);nocPost({t:'res',id:m.id,ts});}
 // ---------- in the NOC window ----------
 function nocWinMsg(m){if(m.id!==NOC.id)return;
   if(m.t==='yo'){const sp=NOC.speed,gone=NOC.gone;NOC.yoAt=performance.now();NOC.gone=false;NOC.speed=m.speed;NOC.hid=!!m.hid;nocBar();}
   else if(m.t==='bye'){NOC.gone=true;nocBar();}
   else if(m.t==='focus'){try{window.focus();}catch(e){}}
-  else if(m.t==='res')for(const [h,k] of m.ts||[])toast(h,k);}
+  else if(m.t==='res')for(const [h,k] of m.ts||[])answer(h,k);}
 function nocWinState(d){if(!d||!d.S||!d.R)return;S=d.S;R=Object.assign(emptyR(),d.R);const as=ddosAll(S,false);for(const m of R.ddos||[]){m.attack=as.find(a=>a.id===m.attack)||null;m.ports=new Map();}
   UI.started=true;NOC.speed=d.speed;NOC.hid=!!d.hid;NOC.gone=false;NOC.yoAt=performance.now();document.title=tr('common.noc_dashboard')+' · '+S.name;nocRender();}
 // Not under a finger: a button that moves during a press never gets its click.
@@ -79,5 +80,5 @@ Object.assign(ACT,{
  // Not in the app: iOS has no second window for it, and a link out would open the website without this save.
  nocWindow:()=>{if(!S||!UI.slot)return;const id=UI.slot;if(NOC.peer){nocPost({t:'focus',id});return;}
    window.open(location.pathname+'?noc='+id,'_blank','noopener,popup,width=1320,height=860');
-   if(!window.__TUBES_TEST__)setTimeout(()=>{if(!NOC.peer&&UI.slot===id)toast(tr('noc.your_browser_blocked_the_window'),'bad');},NOC_LOST);},
+   if(!window.__TUBES_TEST__)setTimeout(()=>{if(!NOC.peer&&UI.slot===id)answer(tr('noc.your_browser_blocked_the_window'),'bad');},NOC_LOST);},
 });

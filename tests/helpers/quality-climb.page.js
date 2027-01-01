@@ -4,7 +4,7 @@
    real days. */
 window.qxWait=100;
 // The reference network for levels 17 to 32: what a careful player has after years at level 13, built through ACT.
-window.qxRef=function(n=80,opt={}){const quiet=window.toast;window.toast=()=>{};try{
+window.qxRef=function(n=80,opt={}){
   beginGame('Ref','fra',{mode:'normal',preset:'oncall'});if(UI.pendGame)ACT.pitchSkip();closeModal();S.rules.chaos='none';S.cash=1e13;S.lvl=13;
   const open=CITIES.filter(c=>cityOn(c.id)&&!qlShut(c)&&!cnCity(c.id)).sort((a,b)=>b.P-a.P||(a.id<b.id?-1:1)),pick=[];
   for(const r of QL_REG){const c=open.find(x=>x.reg===r);if(c&&!pick.includes(c.id))pick.push(c.id);}
@@ -19,16 +19,16 @@ window.qxRef=function(n=80,opt={}){const quiet=window.toast;window.toast=()=>{};
     if(nt)ACT.buyTransit({city:c,net:nt.id,tier:3});
     for(const x of ixIdsIn(c)){if(!ixName(x))continue;ACT.buyIx({city:x,tier:3,signed:true});ACT.peerAll({city:x});}
   }
-  S.day+=200;S.lvl=13;compute();if(opt.cash!==undefined)S.cash=opt.cash(R);if(opt.chaos)S.rules.chaos=opt.chaos;}finally{window.toast=quiet;}
+  S.day+=200;S.lvl=13;compute();if(opt.cash!==undefined)S.cash=opt.cash(R);if(opt.chaos)S.rules.chaos=opt.chaos;
   return {pops:Object.keys(S.pops).length,links:S.links.length,dem:Math.round(R.demand),srv:Math.round(R.served),under:Object.keys(S.pops).filter(c=>R.cityDem[c]>1&&qlShare(c)<0.95).length,hot:hotPorts().reduce((a,h)=>(a[h.k]=(a[h.k]||0)+1,a),{}),regions:regionsCount(),cash:S.cash};};
 // Room where it runs hot, as the intern's orders would: LAG members on transit and exchange ports, routers.
-window.qxRoomRef=function(hi=0.85,rounds=8,wait=window.qxWait){const quiet=window.toast;window.toast=()=>{};try{for(let i=0;i<rounds;i++){compute();let n=0;
+window.qxRoomRef=function(hi=0.85,rounds=8,wait=window.qxWait){for(let i=0;i<rounds;i++){compute();let n=0;
   for(const t of S.transit){if(t.down>S.day)continue;const u=(R.useT[t.id]||0)/lagCap(PORT[t.tier].g,t.n||1);if(u>hi){n++;if((t.n||1)<LAG_MAX)ACT.lagT({id:t.id,d:1});else if(PORT[t.tier+1]){if(RG[S.pops[t.city].rgen||0].maxP<=t.tier+1)ACT.upRouter({city:t.city,g:12});ACT.buyTransit({city:t.city,net:t.net,tier:t.tier+1});}}}
   for(const c in S.ixp){const cap=ixCap(c);if(cap&&(R.useIx[c]||0)/cap>hi){n++;if((S.ixn&&S.ixn[c]||1)<LAG_MAX)ACT.lagIx({city:c,d:1});else if(PORT[S.ixp[c]+1])ACT.buyIx({city:c,tier:S.ixp[c]+1,signed:true});}}
   for(const c in S.pops)if((R.nodeLoad[c]||0)>(R.nodeCap[c]||1)*hi){ACT.addRouter({city:c});n++;}
-  S.day+=wait;if(!n)break;}compute();}finally{window.toast=quiet;}
+  S.day+=wait;if(!n)break;}compute();
   return {srv:Math.round(R.served),dem:Math.round(R.demand),under:Object.keys(S.pops).filter(c=>R.cityDem[c]>1&&qlShare(c)<0.95).map(c=>c+':'+qlShare(c).toFixed(2)),hot:hotPorts().map(h=>h.k+':'+h.city+':'+h.u.toFixed(2)).slice(0,8)};};
-const qxQuiet=f=>{const q=window.toast;window.toast=()=>{};try{return f();}finally{window.toast=q;}};
+const qxQuiet=f=>f();
 // Level 23: each POP on the model and number of routers that draws least for its load, at most 80% full.
 window.qxRightSize=()=>qxQuiet(()=>{compute();if(qxWatts()<=QX_W*0.9)return qxWatts();for(const c in S.pops){const p=S.pops[c],L=R.nodeLoad[c]||0,f=(R.nodeCap[c]||1)/(RG[p.rgen||0].cap*(p.routers||1));let best=null;
   for(let g=0;g<RG.length;g++){const m=RG[g];if(m.lvl>lvl()||modelFits(c,g))continue;const n=Math.max(1,Math.ceil(L/(m.cap*f*0.8))),u=L/(m.cap*f*n),w=qxKw(m)*n*(QX_IDLE_P+(1-QX_IDLE_P)*u);if(n<=rMax(c)&&(!best||w<best.w))best={g,n,w};}

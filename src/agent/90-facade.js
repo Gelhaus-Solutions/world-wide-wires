@@ -1,18 +1,21 @@
 /* ================= AGENT API: the facade =================
    window.TUBES.call(tool, args) is the whole surface: one tool from API_TOOLS by name, with the MCP tool's own
    arguments, answered as plain JSON (or a promise of it, for days that run where the player can watch). Nothing here
-   listens, polls or runs on the day loop: toast() is only listened to while a call runs.
+   listens, polls or runs on the day loop: what the game says is only listened to while a call runs.
    ctx.relay: the call came over the relay into the player's tab (80-relay.js), where the player owns the game, its
    clock and their windows, and the dice stay hidden. */
 let API_CTX={relay:false};
-const API_TOASTS={depth:0,list:[],real:null};
-function apiTake(){const t=API_TOASTS.list;API_TOASTS.list=[];return t;}
-const apiToastLines=t=>t.map(x=>(x.kind?x.kind+': ':'')+x.text);
-// toast() is a top-level function, so the game reaches it by its global name and this stands in for it.
+const API_SAID={depth:0,list:[],real:null};
+function apiTake(){const t=API_SAID.list;API_SAID.list=[];return t;}
+const apiSaidLines=t=>t.map(x=>(x.kind?x.kind+': ':'')+x.text);
+// The places a message goes (95-modals/10-messages.js) are top-level functions, so the game reaches them by their global
+// names and these stand in for them: the answer to an action, a mark on the map, the diary and the paper.
+const API_PLACES={answer:(h,k)=>[k,h],mark:(h,k)=>['map',h],paper:h=>['paper',h],diary:(g,h)=>['diary',h],banner:h=>['banner',h]};
 function apiListen(on){
-  if(on){if(API_TOASTS.depth++)return;const real=API_TOASTS.real=window.toast;API_TOASTS.list=[];
-    window.toast=function(h,kind){API_TOASTS.list.push({kind:kind||'',text:apiText(String(h),600)});return real.apply(this,arguments);};}
-  else if(!--API_TOASTS.depth){window.toast=API_TOASTS.real;API_TOASTS.real=null;API_TOASTS.list=[];}}
+  if(on){if(API_SAID.depth++)return;const real=API_SAID.real={};API_SAID.list=[];
+    for(const [n,of] of Object.entries(API_PLACES)){const f=real[n]=window[n];
+      window[n]=function(){const [kind,h]=of.apply(null,arguments);if(h!==undefined)API_SAID.list.push({kind:kind||'',text:apiText(String(h),600)});return f.apply(this,arguments);};}}
+  else if(!--API_SAID.depth){for(const n in API_SAID.real)window[n]=API_SAID.real[n];API_SAID.real=null;API_SAID.list=[];}}
 
 const API_TOOLS={
   status:()=>apiStatus(),

@@ -31,7 +31,7 @@ function gatesOpen(){return rule('gates')==='open';}
 function chaosMul(){const c=CHAOS[rule('chaos')];return c?c.m:1;}
 // Days until something ordered arrives: as quoted, or a tenth of it (at least a day) with quick lead times.
 // A scenario with rules.quick (Pair Pressure) gets quick lead times on top of On-call: its puzzle is the glass, not the wait.
-function leadDays(n){return rule('lead')==='quick'?Math.max(1,Math.round(n/LEAD_QUICK)):n;}
+function leadDays(n){if(adm('buildDay'))return 1;return rule('lead')==='quick'?Math.max(1,Math.round(n/LEAD_QUICK)):n;}
 // A fresh, valid rules object: the preset's values, with any valid overrides on top.
 function makeRules(preset,o){const p=Object.prototype.hasOwnProperty.call(PRESETS,preset)?preset:'oncall',P=PRESETS[p],r={preset:p};o=o&&typeof o==='object'?o:{};
   // The later rules are written only where they differ from the classic game, so older networks' rules stay as they were.

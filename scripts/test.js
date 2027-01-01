@@ -91,7 +91,7 @@ if (shard && files.length) {
 }
 
 const jobs = Math.max(1, parseInt(process.env.TEST_JOBS, 10) || os.availableParallelism());
-// A file's process ends as soon as its tests are done: the harness closes the pages it opened (their timers, a toast
+// A file's process ends as soon as its tests are done: the harness closes the pages it opened (their timers, an answer
 // alone waits 6.5 s, once kept processes up for most of the suite's time). Not --test-force-exit: it sometimes ended a
 // file part way, between two tests, as if every test had run and passed. tests/helpers/no-leaks.js fails (and ends) a
 // file that leaves a server, socket or child open.

@@ -8,14 +8,14 @@ const num=(v,d=0)=>{v=+v;return Number.isFinite(v)?v:d;},int=(v,lo,hi,d)=>{v=Mat
 function sanitize(s){
   if(s.mode!=='sandbox')s.mode='normal';IXSV=s;
   const arr=k=>{if(!Array.isArray(s[k]))s[k]=[];},obj=k=>{if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))s[k]={};};
-  ['links','nni','transit','pni','caches','biz','offers','inc','usedNames','loans','loanOffers','hist','log'].forEach(arr);
+  ['links','nni','transit','pni','caches','biz','offers','inc','usedNames','loans','hist'].forEach(arr);
   ['pops','ixp','rs','peers','myIx','done','ev','stats','ixn','ixPref','ixSite','confReg','ach','pairMet'].forEach(obj);
   s.v=1;s.name=String(s.name==null?'Packet Pals':s.name).slice(0,24);s.day=int(s.day,0,1e7,0);s.cash=num(s.cash,0);s.asn=int(s.asn,1,4294967294,200000);
   // Exchanges you run: a city's id, or a rival 'city~you' where the city has an exchange (#422), one per city.
   for(const c of Object.keys(s.myIx)){const m=s.myIx[c];if(!(isCity(c)||rivIxOk(c)&&!own(s.myIx,ixCity(c)))||!m||typeof m!=='object'){delete s.myIx[c];continue;}m.members=[...new Set(Array.isArray(m.members)?m.members.filter(isNet):[])];m.name=String(m.name||tr('common.your_ix')).slice(0,40);m.next=num(m.next,s.day);m.fab=int(m.fab,0,MYIX_FAB.length-1,0);}
   // Ids an exchange can have in this save: the world's, and a rival of yours that survived the check above.
   const ixOk=x=>isIx(x)||ixRiv(x)&&own(s.myIx,x);
-  s.priceMul=num(s.priceMul,1);s.nextFail=num(s.nextFail,s.day+45);s.nextEvent=num(s.nextEvent,s.day+40);s.lvl=int(s.lvl,1,LEVELS.length,1);s.neg=int(s.neg,0,1e7,0);s.loanStrikes=int(s.loanStrikes,0,1e3,0);
+  s.priceMul=num(s.priceMul,1);s.nextFail=num(s.nextFail,s.day+45);s.nextEvent=num(s.nextEvent,s.day+40);s.lvl=int(s.lvl,1,LEVELS.length,1);s.neg=int(s.neg,0,1e7,0);
   for(const k of Object.keys(s.stats)){const v=s.stats[k];if(k==='by'||k==='f'||k==='ddT'){if(!v||typeof v!=='object')s.stats[k]={};else for(const j of Object.keys(v))v[j]=num(v[j],0);}else if(typeof v!=='boolean')s.stats[k]=num(v,0);}
   for(const k of ['survived','incidents','peak'])s.stats[k]=num(s.stats[k],0);
   // The chaos monkey (2.0): saves without one get their first visit scheduled on the next day tick.
@@ -103,12 +103,14 @@ function sanitize(s){
    // A lay ship held by a delay (#322): only on your own subsea cable still being laid.
    for(const l of s.links){const v=l.lay;if(v===undefined)continue;if(!(v&&typeof v==='object'&&!Array.isArray(v)&&l.kind==='df'&&l.own&&l.sub&&l.ready>s.day)){delete l.lay;continue;}
      const t=Math.round(clamp(num(v.t,s.day),0,l.ready));l.lay={s:Math.round(clamp(num(v.s,s.day),0,Math.min(s.day,t))),q:clamp(num(v.q,0),0,1),t};}}
-  s.loans=s.loans.filter(l=>l&&own(BANKS,l.bank));for(const l of s.loans){if(l.model!==undefined&&!['balloon','storm','transit','astro'].includes(l.model))delete l.model;for(const k of ['apr0','cut','share'])if(l[k]!==undefined&&!isFinite(+l[k]))delete l[k];
-    // Every number a loan's bill reads, as a number in range: a string or 1e308 here would turn cash into NaN.
-    for(const k of ['amount','got','bal','pay'])l[k]=Math.min(1e13,Math.max(0,num(l[k],0)));if(l.model==='balloon'||l.model==='transit')l.pay=0;for(const k of ['apr','apr0'])if(l[k]!==undefined)l[k]=Math.min(10,Math.max(0,num(l[k],0)));
-    if(l.share!==undefined)l.share=Math.min(1,Math.max(0,num(l.share,0)));l.left=int(l.left,0,6000,0);l.term=int(l.term,0,6000,0);l.start=int(l.start,0,1e7,s.day||0);if(!Array.isArray(l.covs))l.covs=[];l.covs=l.covs.filter(c=>own(COVS,c));}s.loanOffers=s.loanOffers.filter(l=>l&&own(BANKS,l.bank));
-  s.usedNames=[...new Set(s.usedNames.filter(x=>typeof x==='string'))];s.log=s.log.filter(e=>e&&typeof e.t==='string').slice(0,LOG_KEEP).map(e=>{const o=e.o&&typeof e.o==='object'&&LOG_OPEN.includes(e.o.a)?(e.o.a==='bank'||e.o.a==='ops'||e.o.a==='optx'||e.o.a==='badges'?{a:e.o.a}:typeof e.o.v==='string'&&e.o.v.length<=64&&(e.o.a!=='city'||isCity(e.o.v))&&(e.o.a!=='tab'||LOG_TABS.includes(e.o.v))?{a:e.o.a,v:e.o.v}:null):null;
-    return {id:typeof e.id==='string'&&e.id.length<=40?e.id:uid(),d:num(e.d,0),t:e.t.slice(0,600),h:typeof e.h==='string'?e.h.slice(0,200):'',k:LOG_KINDS.includes(e.k)?e.k:'',at:Number.isFinite(+e.at)?+e.at:0,o,n:int(e.n,1,9999,1)};});
+  // Loans: plain fields in range (a string or 1e308 here would turn cash into NaN). Old kinds of loan become plain ones.
+  delete s.loanOffers;delete s.loanStrikes;delete s.richTold;
+  s.loans=s.loans.filter(l=>l&&typeof l==='object'&&own(BANKS,l.bank)).map(l=>{const n=(v,hi)=>Math.min(hi,Math.max(0,num(v,0))),o={id:sid(l.id),bank:l.bank,start:int(l.start,0,1e7,s.day||0),
+    amount:n(l.amount,1e13),got:n(l.got,1e13),bal:n(l.bal,1e13),apr:n(l.apr,10),pay:n(l.pay,1e13),left:int(l.left,0,6000,0),term:int(l.term,0,6000,0)};
+    if(l.bank==='vult'&&!o.pay){o.bal=o.amount;o.apr=VULT_APR;o.left=o.term=VULT_TERM;}
+    if(!o.pay&&o.bal){o.left=o.left||12;o.pay=Math.round(annuity(o.bal,o.apr,o.left));}return o;});
+  s.usedNames=[...new Set(s.usedNames.filter(x=>typeof x==='string'))];
+  msgSanitize(s);admSanitize(s);
   if(!Array.isArray(s.scrubs))s.scrubs=[];
   {const seen=new Set();s.scrubs=s.scrubs.filter(x=>x&&typeof x==='object'&&isCity(x.city)&&s.pops[x.city]&&!seen.has(x.city)&&seen.add(x.city)).map(x=>({city:x.city,tier:int(x.tier,0,SCRUB_TIERS.length-1,0)}));}
   s.scrubMode=s.scrubMode==='ondemand'?'ondemand':'always';

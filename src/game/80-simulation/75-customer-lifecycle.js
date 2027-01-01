@@ -10,7 +10,7 @@
 const MK_YR=0.10,MK_FREE=180,MK_FLOOR=0.3,MK_SHOCK={opt:1.15,rt:1.1,build:1.08};
 function mktBase(d){if(d<=MK_FREE)return 1;const y=(d-MK_FREE)/365;
   return Math.max(MK_FLOOR,Math.pow(1-MK_YR,y)*Math.sqrt(hwTrend(d))*(1+0.06*Math.sin(2*Math.PI*y/3)));}
-function mkt(){if(!S||!rule('market'))return 1;const s=hwShock();return mktBase(S.day)*(s?MK_SHOCK[s.k]||1:1);}
+function mkt(){if(!S||!rule('market'))return 1;if(adm('mktHold'))return S.admin.mktHold;const s=hwShock();return mktBase(S.day)*(s?MK_SHOCK[s.k]||1:1);}
 
 // Terms in months: enterprise and hosting 1–3 years, wholesale and circuits 2–5, IRUs and fiber pairs 10–20.
 const CL_TERMS={ip:[12,24,36],whole:[24,36,48,60],gov:[120,144,180],iru:[120,180,240]};
@@ -60,7 +60,7 @@ function clNote(k,why){const C=S.cl||(S.cl={odd:-1e9,mo:[]}),c=cal(S.day),m=c.y*
 function clSign(b){if(!clOn(b))return b;b.mk=b.mk>0?b.mk:mkt();b.te=clTerm(b,S.day);clNote('won');return b;}
 // Whole dollars per Gbps.
 function clRenew(b,rate){b.rate=Math.max(0,Math.round(rate));b.mk=mkt();delete b.hag;delete b.hr;b.te=clTerm(b,b.te);}
-function clGone(b,why){S.biz=S.biz.filter(x=>x!==b);clNote('lost',why);}
+function clGone(b,why){S.biz=S.biz.filter(x=>x!==b);clNote('lost',why);lostNote(b,why);}
 const clWhere=b=>bCities(b).map(c=>CITY[c].name).join(' ⇄ ');
 
 // Growing: the next size up their type sells, or twice the bandwidth past the top one. Fiber grows by renewing.
@@ -69,6 +69,7 @@ function clGrow(b){const T=BIZ_T[b.type];if(T.fiber||(T.max&&b.bw>=T.max))return
   const up=(T.opts||[]).find(x=>x>b.bw);b.bw=T.max?Math.min(T.max,up||b.bw*2):up||b.bw*2;return true;}
 // Leaving, or one of the not-your-fault turns that keeps them. Returns what the log says.
 function clLeave(b,d,out){const T=BIZ_T[b.type],v={name:esc(b.name),city:esc(clWhere(b))};
+  if(adm('stay')){clRenew(b,b.rate);clNote('ren');return;}
   if(b.mood<50){clGone(b,'sad');out.lost.push(tr('lifecycle.left_unhappy',v)+'');return;}
   const C=S.cl;if(d-C.odd>=CL_ODD_GAP&&clR(b,'odd')<0.25){C.odd=d;clGone(b,'odd');out.lost.push(tr('lifecycle.left_odd',{...v,why:tr(clPick(CL_ODD,b,'oddline'))})+'');return;}
   const ks=Object.keys(CL_WHY).filter(k=>CL_WHY[k].ok(b.type)),k=clPick(ks,b,'why');
@@ -90,21 +91,21 @@ function clDay(d){if(!S.cl)S.cl={odd:-1e9,mo:[]};
     if(d<b.te-30)continue;
     if(d<b.te){if(b.hr===b.te)continue;b.hr=b.te;
       const comp=clComp(b),cf=Math.min(1,comp/6);
-      if(open<CL_HAG_MAX&&comp>=2&&b.mood>=40&&clR(b,'hag')<(0.05+0.15*cf)*pat){const fair=clFair(b),ask=Math.round(fair*(salesAsk()+0.12*clR(b,'ask')));
+      if(!adm('yes')&&open<CL_HAG_MAX&&comp>=2&&b.mood>=40&&clR(b,'hag')<(0.05+0.15*cf)*pat){const fair=clFair(b),ask=Math.round(fair*(salesAsk()+0.12*clR(b,'ask')));
         if(ask>0&&ask<b.rate){b.hag={rate:ask,until:b.te};open++;clNote('hag');out.hag.push(b);}}
       continue;}
     const cf=Math.min(1,clComp(b)/6),u=(100-b.mood)/100,leave=(0.04+0.08*cf+0.35*u*u)*pat*salesLeaveMul(b);
-    if(clR(b,'leave')<leave){clLeave(b,d,out);continue;}
+    if(!adm('yes')&&clR(b,'leave')<leave){clLeave(b,d,out);continue;}
     const g=clR(b,'grow');if((b.mood>=80&&g<0.3)||(b.mood>=60&&g<0.12)){if(clGrow(b)){clRenew(b,clFair(b));clNote('grew');out.grew++;out.ok.push(tr('lifecycle.renewed_and_grew',{name:esc(b.name),city:esc(clWhere(b)),bw:fmtG(b.bw)}));continue;}}
     clRenew(b,clFair(b));clNote('ren');out.ren++;}
   clNews(out);clReferral(d);}
-// What the day says: haggles one by one (they want an answer), the rest in a few lines so a big network is not a wall of toasts.
+// What the day says: haggles one by one (they want an answer), the rest in a few lines so a big network is not a wall of messages.
 function clNews(out){
   for(const b of out.hag){const was=bizMo(b),now=BIZ_T[b.type].fiber?b.hag.rate:b.bw*b.hag.rate;
-    toast(tr('lifecycle.haggle',{name:esc(b.name),city:esc(clWhere(b)),price:fmt$(now),p:pct(1-now/Math.max(1,was)),n:b.hag.until-S.day}),'',[{l:tr('common.deals'),act:'leftTab',args:{t:'deals'}}],{a:'cust',v:b.id});}
-  const few=(list,kind)=>{for(const t of list.slice(0,3))toast(t,kind);if(list.length>3)toast(trn('lifecycle.n_more',list.length-3),kind);};
-  few(out.ok,'good');few(out.lost,'');
-  if(out.ren)toast(trn('lifecycle.n_renewed',out.ren,{p:mktTxt()}),'');}
+    }
+  const few=(group,list)=>{for(const t of list.slice(0,3))diary(group,t);if(list.length>3)diary(group,trn('lifecycle.n_more',list.length-3),list.length-3);};
+  few('customer',out.ok);few('left',out.lost);
+  if(out.ren)diary('renewed',trn('lifecycle.n_renewed',out.ren,{p:mktTxt()}),out.ren);}
 const mktTxt=()=>{const m=mkt();return Math.abs(m-1)<0.005?tr('lifecycle.market_as_start'):m<1?tr('lifecycle.market_below',{p:pct(1-m)}):tr('lifecycle.market_above',{p:pct(m-1)});};
 
 /* Growth by word of mouth: about every six weeks the happiest long-standing customer (a year or more, 90%+ happy)

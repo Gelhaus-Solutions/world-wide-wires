@@ -39,12 +39,12 @@ hoisted across files, and top-level statements run in path order. Find code by n
 | `90-actions/` | The `ACT` map, one file per area (`const ACT` in `10-interface.js`, `Object.assign(ACT,…)` in the rest), and their helpers |
 | `91-save.js`, `92-audio.js` | Save, export and import; sound effects |
 | `93-ui/` | DOM helpers (`$`, `btn`, `morph`), the phone tab bar, install pitch, HUD, left panel, city and link panels, decommissioning |
-| `94-dashboard/` | Level progress, where to meet a network, customers and connections overviews, the NOC dashboard and its own window for a second display, the bank, hints |
-| `95-modals/` | Toasts, notifications, modals, title screen, what's new, help, the link and own-cable modals |
+| `94-dashboard/` | Level progress, where to meet a network, customers and connections overviews, the NOC dashboard and its own window for a second display, the bank |
+| `95-modals/` | Where messages go (answer, diary, paper, map mark, banner), the desk and the admin panel, modals, title screen, what's new, help, the link and own-cable modals |
 | `96-map/` | The canvas: resize, land and clouds, settings, level of detail, link geometry, how each tube looks, the WebGL map (the default, 2D as fallback: context, background, tubes, and the sprite atlas cities, labels and markers are drawn from, in 2D too), `draw()`, the world layer, cities, input and click delegation |
 | `99-loop.js` | `frame()` and `boot()` |
 
-`src/styles/` holds the CSS the same way: base, fonts, HUD, drawers, toasts, modal, tablet, then phone.
+`src/styles/` holds the CSS the same way: base, fonts, HUD, drawers, modal, segments, tablet, then phone, then the desk.
 
 `src/agent/` is the agent facade (`window.TUBES`): the typed commands, reads and screens the MCP server plays
 through. It is assembled into the **development page** only (`npm run dev`, the MCP server, tests that ask for it);
@@ -130,8 +130,7 @@ let a frame through. Same steps, same random numbers either way: routing draws n
 a failure (`failureRun()`; `fireFailure()` plays one at once through `runNow()`), a DDoS and Auto-RTBH (`ddosNewsRun()`),
 the chaos monkey's snip (`mkSnipRun()`), an event's cut (`eventRun()`: its routing is deferred to the next yield) and the
 sales desk's trials (a `{trial}` yield the worker answers with yes or no, `offerTrial()`) are all steps. The intern's
-orders are generators too, with a rest after each job. `UI.tick` (what the day itself announces, which quiet
-notifications may keep to the NOC log) is set around every step (`dayStep()`), on both sides of the worker.
+orders are generators too, with a rest after each job.
 A big autosave is packed, turned into text and compressed in the worker (`rwSave()`), the page only writes it. The
 diverse-paths map and the latency floors new offers need are worked out a millisecond a frame ahead (`diversityWarm()`,
 `latWarm()`). A rest waits for the next frame only when none was drawn just now (`rwLater()`).
@@ -284,9 +283,23 @@ network does not freeze the page once a day.
 
 - Player actions live in `ACT`. Buttons render as `btn(label, act, args, cls, disabled)`
   and a delegated click handler calls `ACT[act](JSON args)`.
-- An action validates its inputs (they come from the DOM), mutates `S`, shows a
-  `toast()` and calls `after()`.
+- An action validates its inputs (they come from the DOM), mutates `S`, says what
+  happened on the button that was clicked (`answer()`) and calls `after()`.
 - `after()` = `purgeInc()` + `compute()` + `checkGoals()` + `renderAll()` + `save()`.
+
+## Messages, the desk and the admin panel
+
+Nothing opens over the map by itself. Each message goes to one place (`95-modals/10-messages.js`): `answer()` on the
+button that was clicked, `mark()` a dot at a place on the map (its panel says what), `diary()` counted by month,
+`paper()` The Daily Packet, `banner()` the one line for a huge crisis. What needs a decision is not sent at all: the
+desk works it out from the game each time it is drawn (`deskItems()`, `95-modals/30-desk.js`).
+
+The admin panel's tools are in `90-actions/93-admin.js`. Each runs through `admDo()`, which keeps a copy of the game to
+undo it; switches are `S.admin`, and a rule asks `adm('name')`. The tools that need a choice are in
+`90-actions/94-admin-tools.js`.
+
+## Panels
+
 - `renderLeft()` draws the left tabs (deals, NOC, customers…), `renderPanel()` the
   selection panel (city, link, network). On phones these become bottom sheets
   controlled by `renderTabbar()`.

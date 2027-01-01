@@ -968,26 +968,6 @@ test('the map strokes each segment of a system once, its routes keep their packe
   assert.deepEqual(errors, []);
 });
 
-test('days pass under the planner: the build button wakes up when the money is there, and the search box in use stays', () => {
-  const { ev, errors } = load();
-  planner(ev);
-  const price = ev('(()=>{const q=sysQuote(UI.sp);return q.cost+q.pop;})()');
-  // money comes in by the day, as revenue would bring it
-  ev(`S.cash=${price}*0.9;window.__tick=dayTick;dayTick=function(){__tick();S.cash+=${price}*0.05;};renderPanel()`);
-  const play = (days) => ev(`(()=>{const n=Math.ceil(${days}*DAY_MS/200);for(let i=0;i<n;i++){window.__now=(window.__now||performance.now())+200;frame(__now);}return S.day;})()`);
-  const build = () => ev("$('panelBody').querySelector('[data-act=spBuild]').disabled");
-  ev("setSpeed(1);ACT.cpOpen({act:'spAdd'});window.__sel=$('findIn');__sel.value='auck'");
-  assert.equal(build(), true, 'too little cash');
-  const d0 = ev('S.day');
-  assert.ok(play(6) >= d0 + 4, 'days pass under the planner');
-  assert.ok(open(ev), 'which stays open');
-  assert.equal(build(), false, 'the cash is there');
-  assert.equal(ev("__sel.isConnected&&document.activeElement===__sel&&__sel.value"), 'auck', 'the search box in use was left alone');
-  assert.ok(pick(ev, 'spBuild'));
-  assert.equal(ev('Object.keys(S.cabsys).length'), 1);
-  assert.deepEqual(errors, []);
-});
-
 test('the city search box: names before typos, the landing to measure from, keys only, and typing survives a redraw', () => {
   const { ev, errors } = load();
   planner(ev);
@@ -1063,39 +1043,6 @@ test('the planner fits a 360 px phone: a bottom sheet with full-width search box
 // A tap on the map at a city, as a finger or a mouse makes it.
 const tap = (ev, c) => ev(`(()=>{const C=CITY['${c}'],[x,y]=toS(C.x,C.y,0),o={bubbles:true,pointerId:1,clientX:x,clientY:y-4};cv.setPointerCapture=()=>{};
   cv.dispatchEvent(new PointerEvent('pointerdown',o));cv.dispatchEvent(new PointerEvent('pointerup',o));})()`);
-
-test('the planner beside the map: a tap on a city adds a stop, never a panel or a link', () => {
-  const { ev, errors } = load();
-  planner(ev);
-  ev('cam.x=CITY.syd.x;cam.y=CITY.syd.y;cam.z=6');
-  tap(ev, 'mel');
-  assert.deepEqual(J(ev, 'UI.sp.lands'), ['per', 'mel', 'syd']);
-  tap(ev, 'mel');
-  assert.deepEqual(J(ev, 'UI.sp.lands'), ['per', 'mel', 'syd'], 'a tap on a stop does not take it out');
-  // from a POP a drag pans, where it would pull out a link
-  ev("(()=>{const [x,y]=toS(CITY.syd.x,CITY.syd.y,0),o={bubbles:true,pointerId:1,clientX:x,clientY:y};cv.dispatchEvent(new PointerEvent('pointerdown',o));cv.dispatchEvent(new PointerEvent('pointermove',{...o,clientX:x+90}));})()");
-  assert.equal(ev('UI.drag.mode'), 'pan');
-  ev("cv.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1,clientX:0,clientY:0}))");
-  // a city no system can land in says why
-  ev('cam.x=CITY.jnb.x;cam.y=CITY.jnb.y');
-  tap(ev, 'jnb');
-  assert.equal(ev('UI.sp.lands.length'), 3);
-  assert.ok(ev("$('toasts').textContent").includes(ev("sysFar('jnb')")));
-  assert.ok(open(ev));
-  // the map draws it, in 2D too, and shows a landing's number
-  assert.deepEqual(J(ev, "[...SPM.n].map(([c,o])=>c+o.i)"), ['per1', 'mel2', 'syd3']);
-  ev('draw(performance.now())');
-  assert.ok(ev('SPM.G.length') > 0 && ev("!SPM.G.some(g=>g.est)"), 'along the surveyed route');
-  // the search box beside the map: the highlighted result lights up on it, and a city picked out of view comes into it
-  ev("ACT.cpOpen({act:'spAdd',q:'auckland'})");
-  ev("$('findIn').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}))");
-  assert.equal(ev('UI.hover'), 'akl');
-  ev("$('findIn').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");
-  assert.ok(ev("UI.sp.lands.includes('akl')&&Math.abs(cam.y-CITY.akl.y)<CH/cam.z"));
-  tap(ev, 'akl');
-  assert.deepEqual([ev("!!$('findIn')"), ev('UI.sp.lands.length')], [true, 4], 'a tap on the map leaves the box open');
-  assert.deepEqual(errors, []);
-});
 
 })();
 

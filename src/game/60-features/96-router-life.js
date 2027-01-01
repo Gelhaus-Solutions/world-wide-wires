@@ -59,7 +59,7 @@ function rHwFault(c){const p=S.pops[c],g=p.rgen||0,rt=p.routers||1,ru=Math.min(p
 function rlcDay(d){if(!rlcOn())return;const L=S.rlc,run=new Set(Object.values(S.pops).map(p=>p.rgen||0));for(const g in S.rsp)run.add(+g);
   for(let g=0;g<RG.length;g++){if(L.on[g]===undefined&&(rgOpen(g)||run.has(g)))L.on[g]=Math.max(d,L.t0);if(!run.has(g)||!RG_LIFE[RG[g].v])continue;
     const e0=rgEnd(g,0),e1=rgEnd(g,1),st=d>=e1?4:d>=e1-RLC_WARN?3:d>=e0?2:d>=e0-RLC_WARN?1:0;if(st<=(L.w[g]||0))continue;L.w[g]=st;
-    const m=esc(RG[g].n);ntc('build',[tr('router_life.warn_eos',{model:m,date:dateStr(e0)}),tr('router_life.eos',{model:m}),tr('router_life.warn_eosup',{model:m,date:dateStr(e1)}),tr('router_life.eosup',{model:m})][st-1],st%2?'':'bad');}}
+    const m=esc(RG[g].n);paper([tr('router_life.warn_eos',{model:m,date:dateStr(e0)}),tr('router_life.eos',{model:m}),tr('router_life.warn_eosup',{model:m,date:dateStr(e1)}),tr('router_life.eosup',{model:m})][st-1],st%2?'':'bad');}}
 // The status of model g: '' while sold new and far from its end, else a short chip for panels and lists.
 function rgState(g){if(!rlcOn()||!RG_LIFE[RG[g].v]||rgSince(g)===null)return '';const e0=rgEnd(g,0),e1=rgEnd(g,1),d=S.day;
   return d>=e1?tr('router_life.st_unsup'):d>=e0?tr('router_life.st_eos'):d>=e0-RLC_WARN?tr('router_life.st_eos_on',{date:dateStr(e0)}):'';}

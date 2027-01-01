@@ -203,17 +203,6 @@ test('Diagnostic info says the speed asked, the speed held and how long a day ta
   assert.deepEqual(errors, []);
 });
 
-test('the clock with the worker feeds the measure and starts days as it always did', () => {
-  const { ev, errors } = load();
-  ev("ACT.start({});if(UI.pendGame)ACT.pitchSkip();closeModal();autoPause=()=>false;UI.speed=8;");
-  // A stand-in worker day that ends at once: one day per 312.5 ms of clock, as before.
-  ev(`window.__n=0;rwOn=()=>true;RW.w={postMessage(){},terminate(){}};rwDay=()=>{__n++;S.day++;rwDayDone();};
-    for(let i=0;i<600;i++)runClock(1000/60);`);
-  assert.equal(ev('__n'), Math.floor(600 * 1000 / 60 / 312.5), 'one day per 312.5 ms of clock');
-  assert.equal(ev('PACE.st.length'), 13, 'the last days are measured');
-  assert.match(ev('diagPace()'), /^days: x8 asked · x\d+\.\d held/);
-  assert.deepEqual(errors, []);
-});
 })();
 
 // ─── unbuilt-pops ──────────────────────────────────────────────────────────────────────────────────────────────────

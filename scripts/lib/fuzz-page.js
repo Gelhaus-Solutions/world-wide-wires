@@ -8,8 +8,7 @@
     'slotRetry', 'slotSpace', 'slotSwitch', 'slotTake', 'soundSet', 'speed', 'start', 'toTitle', 'traceCopy', 'updateLater', 'updateNow', 'vpSet', 'wsShare',
     // Leave the game or open what is not this game: the title screen, menus of other modes, AI helpers that fetch.
     'closePanel', 'puzzleMenu', 'puzzleDoor', 'scnMenu', 'startScn', 'startWeekly', 'pzStart', 'pzArStart', 'arMenu', 'teSlop', 'help', 'helpClose', 'keepPlaying',
-    // logKind only narrows the notification log to one kind (all of it is shown first).
-    'logOpen', 'logKind', 'pitchSkip', 'pitchGo', 'feedback', 'tutSkip', 'tutNext',
+    'pitchSkip', 'pitchGo', 'feedback', 'tutSkip', 'tutNext',
     // Opens the capacity market: main's page shows it in the dashboard, this one in a window of its own (whose settings
     // the dashboard's 'market' screen offers on both pages).
     'marketOpen']);
@@ -54,7 +53,7 @@
   // Long lists open on a short first page, and panels fold their rarer buttons away (finished goals, a row's "Change",
   // "+N more"): older pages show all of it at once. So every page is read unfolded, every button once:
   // each fold on screen is opened in turn (they only change the view) and the buttons it shows are added.
-  const FOLDS = new Set(['panelMore', 'panelFold', 'pniGrp', 'dashRow', 'leftFold', 'nlOpen', 'bazRow', 'bazMore', 'bazHelp', 'bazAsk', 'bankFold', 'dealsFold', 'dealsMore', 'fuFold', 'fpFold']);
+  const FOLDS = new Set(['panelMore', 'panelFold', 'pniGrp', 'dashRow', 'leftFold', 'nlOpen', 'bazRow', 'bazMore', 'bazHelp', 'bazAsk', 'dealsFold', 'dealsMore', 'fuFold', 'fpFold']);
   const unfolded = (root, again) => {
     UI.listN = new Proxy({}, { get: () => 1e6, deleteProperty: () => true });
     const armed = UI.confirm, seen = new Map(), done = new Set();
@@ -186,7 +185,7 @@
     for (const l of S.links) { add('setStandby', { id: l.id, on: !l.standby }); add('setMetric', { id: l.id, v: ['backup', 'avoid', 'prefer', 'normal'][(l.id.length + S.day) % 4] }); add('upLink', { id: l.id, tier: (S.day % 4) }); add('rmLink', { id: l.id }); add('addParallel', { id: l.id }); }
     for (const b of S.offers || []) add('accept', { id: b.id });
     for (const b of S.biz) add('dropBiz', { id: b.id });
-    for (const l of S.loanOffers || []) add('takeLoan', { id: l.id });
+    for (const o of loanOffers()) add('takeLoan', { bank: o.bank, amount: o.amount });
     for (const l of S.loans || []) add('repayLoan', { id: l.id });
     return o;
   };

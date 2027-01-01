@@ -11,4 +11,4 @@ function mergerDay(d){for(const m of MERGERS){if(d<m.day||merged(m.id))continue;
   // Wholesale: a transit customer that was bought leaves with its brand (the new owner has its own upstreams), and so does its offer.
   let cust=0;
   const v={net:esc(NET[m.into].name),old:esc(NET[m.id].name)};
-  toast(tr('mergers.net_has_swallowed_old',v)+(moved?' '+trn('mergers.n_pni_moves_to_net',moved,v):'')+(ended?' '+trn('mergers.n_ix_session_ended',ended,v):'')+(cust?' '+tr('mergers.transit_customer_ends',v):'')+(moved&&NET[m.into].pol==='paid'&&!paidFree(NET[m.into])?' '+tr('mergers.net_charges_for_peering',v):''),moved||ended||cust?'bad':'');}}
+  paper(tr('mergers.net_has_swallowed_old',v)+(moved?' '+trn('mergers.n_pni_moves_to_net',moved,v):'')+(ended?' '+trn('mergers.n_ix_session_ended',ended,v):'')+(cust?' '+tr('mergers.transit_customer_ends',v):'')+(moved&&NET[m.into].pol==='paid'&&!paidFree(NET[m.into])?' '+tr('mergers.net_charges_for_peering',v):''),moved||ended||cust?'bad':'');}}

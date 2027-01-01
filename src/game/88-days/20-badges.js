@@ -121,7 +121,7 @@ function checkBadges(){S.ach=S.ach||{};S.achP=S.achP||{};const v=badgeVar();if(!
     if(!ok)continue;if(!had)S.ach[b.id]=S.day;S.achP[b.id]=v;const R0=RARITY[b.r];
     // "Upgraded" is about this device's collection: the hall of fame already held the badge, only in a lower variant.
     if(!h)h=hof();const today=new Date().toISOString().slice(0,10),up=!!h[b.id]&&bvar(h[b.id].v).lv<V.lv,x=h[b.id]||(h[b.id]={d:today,n:S.name,vs:{}});if(x.vs[v]===undefined)x.vs[v]=today;if(bvar(x.v).lv<V.lv||!x.v)x.v=v;
-    {const te=toast(`<b>${b.i} ${up?tr('badges.badge_upgraded_name',{name:esc(b.t)}):tr('badges.badge_unlocked_name',{name:esc(b.t)})}</b><br><span style="color:${R0.col};font-weight:900">${R0.n}</span>${v==='oncall'?'':` · <span class="bvt v-${v}">${V.i} ${tr(V.n)}</span>`} · ${esc(b.d)}`,'goal',[],{a:'badges'});if(te&&!te.classList.contains('btoast')){te.classList.add('btoast');te.dataset.act='badgesOpen';te.setAttribute('role','button');}}sfx('coin');}
+    {const te=diary('goal',`<b>${b.i} ${up?tr('badges.badge_upgraded_name',{name:esc(b.t)}):tr('badges.badge_unlocked_name',{name:esc(b.t)})}</b><br><span style="color:${R0.col};font-weight:900">${R0.n}</span>${v==='oncall'?'':` · <span class="bvt v-${v}">${V.i} ${tr(V.n)}</span>`} · ${esc(b.d)}`,'goal',[],{a:'badges'});if(te&&!te.classList.contains('btoast')){te.classList.add('btoast');te.dataset.act='badgesOpen';te.setAttribute('role','button');}}}
   if(h)try{localStorage.setItem('ww-badges',JSON.stringify(h));}catch(e){}}
 // How many badges this device has ever earned in each variant: the collection.
 function badgeShelf(h){const o={freeze:0,oncall:0,bgp:0};for(const b of BADGES){const x=h[b.id];if(x)for(const v of BVAR_IDS)if(x.vs[v]!==undefined)o[v]++;}return o;}
@@ -134,9 +134,9 @@ function badgeGrid(){const open=leftFolded('badges'),h=hof(),got=BADGES.filter(b
 function checkGoals(){checkBadges();
   for(const g of goals()){if(S.done[g.id]!==undefined)continue;let ok=false;try{ok=g.ok();}catch(e){}
     if(ok){S.done[g.id]=S.day;if(g.r&&S.mode!=='sandbox'){S.cash+=g.r;}
-      toast(`<b>${tr('badges.goal_complete_name',{name:esc(g.t)})}</b>${g.r?`<br>${tr('badges.reward_amt',{amt:fmt$(g.r)})}`:''}`,'goal',[],{a:'tab',v:'goals'});sfx('coin');if(g.baron){if(!S.baronWon){S.baronWon=S.day||1;checkBadges();showBaronWin();}}else if(g.cloud9){}else if(g.win&&!S.won)t1Win();}}
+      diary('goal',`<b>${tr('badges.goal_complete_name',{name:esc(g.t)})}</b>${g.r?`<br>${tr('badges.reward_amt',{amt:fmt$(g.r)})}`:''}`,'goal',[],{a:'tab',v:'goals'});if(g.baron){if(!S.baronWon){S.baronWon=S.day||1;checkBadges();sfx('fanfare');}}else if(g.cloud9){}else if(g.win&&!S.won)t1Win();}}
   // The broker's ladder has no Tier 1 goal: going transit-free and peering with every Tier 1 wins it all the same (#420).
   if(broker()&&!S.won&&(!S.transit.length)&&isTier1())t1Win();
 }
-function t1Win(){S.won=true;checkBadges();showWin();}
+function t1Win(){S.won=true;checkBadges();sfx('fanfare');}
 

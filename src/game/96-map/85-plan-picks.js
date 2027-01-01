@@ -9,8 +9,8 @@ function spHit(x,y){const ok=c=>SPM.n.has(c)||SPM.add.has(c),h=hitCity(x,y);if(!
 function spHover(x,y){const h=spHit(x,y);UI.hover=h?h.id:null;cv.style.cursor=!h?'grab':spStop(h.id)||SPM.add.has(h.id)?'pointer':'not-allowed';}
 // A tap on the map: a new city joins the plan where the list would put it, a landing shows its row in the planner (its ×
 // takes it out: a tap that did would undo a double tap), any other city says why not. Never a city's or a link's panel.
-function spTap(x,y){const h=spHit(x,y),c=h&&h.id;if(!c)return;const why=spStop(c)?'':spWhy(c);if(why){toast(esc(why),'bad');sfx('err');return;}
-  UI.spAt=c;if(spStop(c))renderPanel();else ACT.spAdd({v:c});sfx('click');const r=$('panelBody').querySelector('.sp-at');if(r&&r.scrollIntoView)r.scrollIntoView({block:'nearest'});}
+function spTap(x,y){const h=spHit(x,y),c=h&&h.id;if(!c)return;const why=spStop(c)?'':spWhy(c);if(why){answer(esc(why),'bad');return;}
+  UI.spAt=c;if(spStop(c))renderPanel();else ACT.spAdd({v:c});const r=$('panelBody').querySelector('.sp-at');if(r&&r.scrollIntoView)r.scrollIntoView({block:'nearest'});}
 // The part of the map nothing covers, the left panel and a sideways phone's tab bar included.
 function spFree(){const F=mapFree(),L=$('left'),t=$('tabbar'),R=e=>e&&!e.hidden?e.getBoundingClientRect():null,l=isPhone()||isTablet()&&L.classList.contains('closed')?null:R(L),b=R(t);
   if(l&&l.width>0)F[0]=Math.max(F[0],l.right);if(b&&b.width>0&&b.width<CW/2)F[0]=Math.max(F[0],b.right);return F;}

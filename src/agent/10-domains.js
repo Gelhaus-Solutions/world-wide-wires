@@ -49,7 +49,6 @@ const API_DOMAINS={
   popTier:{kind:'enum',values:()=>POP_TIERS.slice()},
   // The specialist's offers: a seat on a consortium cable, the charter, a vendor demo.
   seatPairs:{kind:'enum',values:()=>SEAT_N.slice()},
-  callAmount:{kind:'enum',values:()=>CALL_AMTS.slice()},
   charterKey:{table:'CHARTERS',kind:'key'},
   // The link metric editor: a factor or an exact weight (metricMode, metricSet).
   metricKind:{kind:'enum',values:['f','w']},
@@ -61,7 +60,6 @@ const API_DOMAINS={
   dashSortKey:{kind:'enum',values:['name','asn','type','traffic','cost','lost']},
   leftTab:{kind:'enum',values:['goals','deals','noc','nets']},
   dealsFilter:{kind:'enum',values:['all','ready','work']},
-  logKind:{kind:'enum',values:['all','bad','good','goal','info']},
   leftFold:{kind:'enum',values:['done','badges','hot','slow','starve','ports']},
   netFilter:{kind:'enum',values:['all','out']},
   pniFilter:{kind:'enum',values:['all','t','worth','pni']},

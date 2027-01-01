@@ -7,6 +7,7 @@ function fitHud(){const h=$('hud');if(!h)return;h.classList.remove('fit1','fit2'
   const row=()=>{let m=0;for(const c of h.children)if(c.offsetParent)m=Math.max(m,c.offsetHeight);return m;};
   for(const c of ['fit1','fit2','fit3','fit4','fit5']){if(h.offsetHeight<=row()*1.5)break;h.classList.add(c);}}
 function renderHUD(){
+  renderMega();
   // No clock (puzzles): there is no time to speed up, so the speed buttons go.
   // A locked clock has no buttons: whoever locked it shows what it runs at (HOOKS.hud).
   {const ck=!S||rule('clock'),lk=UI.clockLocked;for(const v of [0,0.5,1,2,4,8]){const b=$('sp'+v);if(b){b.classList.toggle('on',!lk&&UI.speed===v);b.hidden=lk||!ck;}}HOOKS.hud?.();}
@@ -14,18 +15,15 @@ function renderHUD(){
   $('muteBtn').style.opacity=UI.muted?.4:1;
   if(!S)return;
   {const rt=ruleTag(),ha=$('hAsn');ha.title=rt?tr('rules.rules_are_locked_for_this_network',{rules:rt}):'';}
-  $('hName').textContent=S.name;$('hAsn').textContent='AS'+S.asn+(S.mode==='sandbox'||ruleTag()&&true?' · '+ruleTag():'');
+  $('hName').textContent=S.name;$('hAsn').textContent=tierLabel()+' · '+tr('hud_and_panels.lv_n',{n:S.lvl||1})+(ruleTag()?' · '+ruleTag():'');
   $('hCash').textContent=fmt$(S.cash);$('hCash').style.color=S.cash<0?'var(--bad)':'';
   const net=R.revMo-R.costMo;$('hRate').innerHTML=`<span class="${net>=0?'up':'down'}">${net>=0?'▲':'▼'} ${tr('common.price_mo',{price:fmt$(Math.abs(net))})}</span>`;
   $('hTraffic').textContent=`${fmtG(R.served)}`;
   $('hTrafBar').style.width=(R.demand?R.served/R.demand*100:0)+'%';
   $('hTrafBar').style.background=R.demand&&R.served/R.demand<0.9?'var(--bad)':'var(--ok)';
-  {const r=reachSolo(),h=$('hReach');h.textContent=reachPct(r);h.style.color=r<0.99?'var(--bad)':'var(--eye)';}
-  $('hTier').textContent=tierLabel()+' · '+tr('hud_and_panels.lv_n',{n:S.lvl||1});
   $('hDate').textContent=dateStr(S.day);
-  {const bo=(S.loanOffers||[]).length,hb=$('hBank');hb.hidden=!bo;hb.textContent=bo;}
-  {const st=custStats(),hc=$('hCust');hc.hidden=!st.n;if(st.n){$('hCustVal').innerHTML=`${st.avg>=80?'😀':st.avg>=60?'🙂':st.avg>=30?'😟':'😡'} ${Math.round(st.avg)}%${st.unhappy?` <span class="cnt red">${st.unhappy}</span>`:''}`;hc.classList.toggle('hot',st.furious>0);}}
-  const n=S.inc.filter(incBroke).length;$('hNoc').classList.toggle('hot',n>0);{const b=$('hNocNew');if(b)b.hidden=true;}$('hNocVal').textContent=n?trn('hud_and_panels.n_incident',n):tr('common.all_quiet');
+  {const st=custStats(),hc=$('hCust');hc.hidden=!st.n;if(st.n){$('hCustVal').innerHTML=`${st.n.toLocaleString()} ${st.avg>=80?'😀':st.avg>=60?'🙂':st.avg>=30?'😟':'😡'}${st.furious?` <span class="cnt red">${st.furious}</span>`:''}`;hc.classList.toggle('hot',st.furious>0);}}
+  {const L=deskCount(),b=$('hDeskBtn');$('hDesk').textContent=L.length;b.classList.toggle('on',UI.page==='desk');b.classList.toggle('bad',L.some(i=>i.rank<2));$('hWrench').classList.toggle('on',UI.page==='admin');}
   if(!window.__TUBES_TEST__)fitHud();
   renderTabbar();
 }
@@ -65,7 +63,6 @@ function renderLeft(){checkLayer();
     h+=opsCard()+optxCard()+''+caiCard()+''+mkCard()+ddosPanel();
     // Incidents come first, the ones you can fix with one click at the top (#63): no scrolling past hot ports to replace an optic.
     for(const i of S.inc.filter(i=>i.type!=='ddos').sort((a,b)=>(b.cost?1:0)-(a.cost?1:0)||(b.impact||0)-(a.impact||0))){h+=`<div class="inc"><div class="nm">${incTitle(i.type)}</div><div class="meta">${esc(i.msg)}</div><div class="meta">${shipSea(i)?'🚢 '+esc(shipStatus(i)):trn('hud_and_panels.auto_fix_in_n_day',i.until-S.day)}${i.impact?` · ${tr('hud_and_panels.g_lost',{g:fmtG(i.impact)})}`:''}</div>${i.cost?`<div class="btns">${btn(`${esc(i.fix||tr('common.rush_repair'))} ${fmt$(i.cost)}`,'fixInc',{id:i.id},'red sm',S.cash<i.cost)}</div>`:''}</div>`;}
-    h+=logSection();UI.logSeen=Date.now();
     if(S.grace&&S.grace.until>S.day&&R.graceNets)h+=`<div class="kv"><span>${tr('common.courtesy_route')}</span><b>${tr('hud_and_panels.n_networks_d_days_left',{n:R.graceNets,d:S.grace.until-S.day})}</b></div><p class="meta" style="margin:0 0 6px">${tr('hud_and_panels.reaches_networks_from_the_last')}</p>`;
     const hot=S.links.filter(l=>!linkDown(l)&&capOf(l)>0&&(R.load[l.id]||0)/capOf(l)>=0.85&&!cktFull(l,0.85)).sort((a,b)=>(R.load[b.id]/capOf(b))-(R.load[a.id]/capOf(a)));
     if(hot.length){h+=`<h3 style="font-size:15px;margin:4px 0">${tr('common.congested_links')}${nocCnt(hot)}</h3>${S.te&&S.te.on?'':'<p class="meta" style="margin:0 0 4px">'+tr('hud_and_panels.raise_a_full_link_s_metric')+'</p>'}`+nocList('hot',hot,l=>`<div class="row"><div class="grow"><div class="nm">${CITY[l.a].name} ⇄ ${CITY[l.b].name}</div><div class="meta">${capName(l)} · ${tr('hud_and_panels.p_full',{p:pct((R.load[l.id]||0)/capOf(l))})}</div></div>${btn(tr('common.inspect'),'selLink',{id:l.id},'pink sm')}</div>`);}
@@ -94,7 +91,8 @@ function renderPanel(){checkLayer();
   // Don't wipe a half-typed custom metric on the daily re-render.
   const fe=document.activeElement;if(fe&&fe.id==='metIn'&&UI.sel.type!=='city'&&fe.dataset.id===UI.sel.id)return;
   const scrollEl=$('panelBody').querySelector('.scroll');const st=scrollEl?scrollEl.scrollTop:0;
-  const html=UI.sel.type==='city'?cityPanel(UI.sel.id):UI.sel.type==='sys'?sysSelPanel(UI.sel.id):UI.sel.type==='plan'?sysPlanPanel():UI.sel.type==='lp'?lpPanel(UI.sel.id):linkPanel(UI.sel.id);if(!html){P.hidden=true;return;}if(html===UI._ph&&!P.hidden&&$('panelBody').firstChild)return;UI._ph=html;morph($('panelBody'),html);
+  const html=UI.sel.type==='city'?cityPanel(UI.sel.id):UI.sel.type==='sys'?sysSelPanel(UI.sel.id):UI.sel.type==='plan'?sysPlanPanel():UI.sel.type==='lp'?lpPanel(UI.sel.id):linkPanel(UI.sel.id);if(!html){P.hidden=true;return;}
+  const notes=panelNotes(),full=notes?html.replace('<div class="scroll">',()=>'<div class="scroll">'+notes):html;if(full===UI._ph&&!P.hidden&&$('panelBody').firstChild)return;UI._ph=full;morph($('panelBody'),full);
   const ns=$('panelBody').querySelector('.scroll');if(ns)ns.scrollTop=st;
   if(S.tut!=null)coachGlow();
 }

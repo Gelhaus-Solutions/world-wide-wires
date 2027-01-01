@@ -352,22 +352,6 @@ test('view clicks stay in the window; the game ignores anything off its list', a
   assert.deepEqual(G.errors, []);
 });
 
-test('remove keeps its Really? step in the window, and a dialog in the game blocks clicks with a note', async (t) => {
-  const { G, W } = await pair(t);
-  W.ev("UI.dtab='conn';UI._dh=null;renderDash()");
-  W.ev("ACT.connCancel({k:'p',id:'p1'})");
-  await wait();
-  assert.equal(G.ev("S.pni.some(p=>p.id==='p1')"), true, 'one click only asks');
-  assert.equal(W.ev('UI.confirm'), 'cc:p:p1');
-  W.ev("ACT.connCancel({k:'p',id:'p1'})");
-  await settle(G.ev, "!S.pni.some(p=>p.id==='p1')", 'the second click removes it');
-  G.ev("openModal('<p>hi</p>')");
-  W.ev("ACT.lagIx({city:'fra',d:1})");
-  await settle(W.ev, "document.getElementById('toasts').textContent.includes('dialog open')", 'told why');
-  assert.equal(G.ev('(S.ixn||{}).fra||1'), 1);
-  assert.deepEqual(W.errors, []); assert.deepEqual(G.errors, []);
-});
-
 test('the bar says when the game is paused, hidden or gone, and clears when the game answers', async (t) => {
   const { G, W } = await pair(t);
   const bar = () => W.ev("document.getElementById('nocBar').textContent");

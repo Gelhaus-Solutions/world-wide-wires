@@ -43,7 +43,6 @@ function* mkTickRun(d){const M=S.monkey;if(!M)return;
 function mkArrive(d){const M=S.monkey,cs=Object.keys(S.pops),len=mkSpicy()?rint(180,61):rint(120,121);
   S.stats.mkMet=(S.stats.mkMet||0)+1;
   Object.assign(M,{on:1,start:d,until:d+len,snip:d+3,n:0,hurt:0,log:[],c:cs.length?pick(cs):S.home});
-  toast(tr('chaos_monkey.moved_in',{n:len,rank:tr(mkLv().n)}),'bad',mkBananaActs(),{a:'tab',v:'noc'});sfx('alert');
   if(typeof mkStart==='function'&&CITY[M.c])mkStart(M.c);}
 function mkSnip(){runNow(mkSnipRun());}
 function* mkSnipRun(){
@@ -99,7 +98,7 @@ function* mkHitRun(h,dur0,G){const M=S.monkey,r0=R,fib=mkFiber(),x=mkBreak(h,G?1
   mkNote(G||M,{k:h.k,a:x.a,b:x.b,f:w.f,c:w.c,p:w.p,h:x.h});M.c=x.a;
   if(!G){M.n++;if(w.f)M.hurt++;else S.stats.survived++;if(!i)S.stats.incidents++;}
   const lost=w.f&&w.c&&w.p>=0.01?' '+tr('chaos_monkey.lost',{city:CITY[w.c].name,p:pct(w.p)}):'';
-  toast(w.f?`<b>🐒 ${incTitle(h.k)}</b><br>${esc(x.msg+lost)}`:h.k==='cut'?tr('chaos_monkey.rerouted',{a:CITY[x.a].name,b:CITY[x.b].name}):`<b>🐒 ${tr('chaos_monkey.nice_try')}</b><br>${esc(x.msg)} ${tr('chaos_monkey.nobody_noticed')}`,w.f?'bad':'good',[],i&&incOpen(i)||{a:'city',v:x.a});sfx(w.f?'err':'alert');
+  mark(w.f?`<b>🐒 ${incTitle(h.k)}</b><br>${esc(x.msg+lost)}`:h.k==='cut'?tr('chaos_monkey.rerouted',{a:CITY[x.a].name,b:CITY[x.b].name}):`<b>🐒 ${tr('chaos_monkey.nice_try')}</b><br>${esc(x.msg)} ${tr('chaos_monkey.nobody_noticed')}`,w.f?'bad':'good',[],i&&incOpen(i)||{a:'city',v:x.a});
   if(typeof mkRun==='function'){if(!UI.mk&&CITY[M.c])mkStart(M.c);mkRun(h.k==='cut'?h.o:x.a,1400,w.f);}}
 // why: 'banana' (bribed), 'quiet' (the rules or the game changed under it), or nothing (its time was up).
 function mkLeave(why){const M=S.monkey,d=S.day,done=!why&&M.n>0,ok=done&&M.hurt===0,b=done?mkPay(M):0;M.on=0;M.next=d+(mkSpicy()?rint(220,181):rint(360,361));
@@ -109,9 +108,9 @@ function mkLeave(why){const M=S.monkey,d=S.day,done=!why&&M.n>0,ok=done&&M.hurt=
   const rep=M.last&&M.last.d===d?[{l:tr('chaos_monkey.see_report'),act:'mkReport',args:{}}]:[];S.cash+=b;
   // Next time: smarter after a clean visit, dimmer after one that hurt more often than not.
   if(done){if(ok)M.lv=Math.min(MK_LV.length-1,mkRank()+1);else if(M.hurt*2>M.n)M.lv=Math.max(1,mkRank()-1);}
-  if(why==='banana')toast(tr('chaos_monkey.bribed'),'good',rep);
-  else if(ok){S.stats.mkSurv=(S.stats.mkSurv||0)+1;toast(tr('chaos_monkey.outlasted',{n:M.n,cash:fmt$(b)}),'goal',rep);sfx('coin');}
-  else if(!why)toast(tr('chaos_monkey.left',{n:M.n,hurt:M.hurt,cash:fmt$(b)}),'',rep);
+  if(why==='banana')answer(tr('chaos_monkey.bribed'),'good',rep);
+  else if(ok){S.stats.mkSurv=(S.stats.mkSurv||0)+1;diary('event',tr('chaos_monkey.outlasted',{n:M.n,cash:fmt$(b)}),'goal',rep);}
+  else if(!why)diary('event',tr('chaos_monkey.left',{n:M.n,hurt:M.hurt,cash:fmt$(b)}),'',rep);
   if(typeof mkEnd==='function')mkEnd(ok,true);}
 // The NOC tab's card while it is here; otherwise the drill under way, or its last report for a month.
 function mkCard(){if(!mkOn())return mkQuietCard();const M=S.monkey,c=mkBananaCost();

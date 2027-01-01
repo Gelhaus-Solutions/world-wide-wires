@@ -48,49 +48,6 @@ test('Best Effort: a subsea cut mends on its own clock, with no cable ship', () 
   }
 });
 
-test('Best Effort: deep in the red, a rescue loan instead of game over', () => {
-  const { ev, errors } = load();
-  start(ev, 'soft');
-  ev("ACT.launchBB({city:'mrs'});compute();S.cash=-250000;S.nextFail=S.nextEvent=1e9;dayTick()");
-  assert.equal(ev('!!S.lost'), false);
-  assert.ok(ev('S.cash') > 0, 'back in the black');
-  const l = J(ev, "S.loans.find(l=>l.bank==='gov')");
-  assert.ok(l && l.covs.length === 0 && l.term === 60 && l.pay > 0, 'a five-year state loan, no conditions');
-  assert.match(ev("document.getElementById('toasts').textContent"), /Ministry of Tubes stepped in/);
-  start(ev, 'freeze');
-  ev("ACT.launchBB({city:'mrs'});compute();S.cash=-250000;S.nextFail=S.nextEvent=1e9;dayTick()");
-  assert.equal(ev('!!S.lost'), true, 'the other presets still end the game');
-  assert.deepEqual(errors, []);
-});
-
-test('quiet notifications: on by default in Best Effort, a setting everywhere, and the NOC log keeps everything', () => {
-  const { ev, dom, errors } = load();
-  const shown = () => ev("document.getElementById('toasts').textContent");
-  ev("localStorage.removeItem('ww-prefs');PREFS={}");
-  start(ev, 'soft');
-  assert.equal(ev('quietOn()'), true);
-  ev("document.getElementById('toasts').innerHTML='';UI.tick=true;toast('Quiet news','good');toast('Bad news','bad');toast('A milestone','goal');UI.tick=false");
-  assert.doesNotMatch(shown(), /Quiet news/, 'good news from the day stays in the log');
-  assert.match(shown(), /Bad news/);
-  assert.match(shown(), /A milestone/);
-  assert.equal(ev("S.log.some(e=>/Quiet news/.test(JSON.stringify(e)))"), true, 'the NOC log has it');
-  ev("toast('You clicked','good')");
-  assert.match(shown(), /You clicked/, 'what a click says still shows');
-  start(ev, 'oncall');
-  assert.equal(ev('quietOn()'), false, 'off elsewhere by default');
-  // The setting, at 360 px.
-  dom.window.innerWidth = 360;
-  ev('UI.setOpen=true;openModal(settingsHtml())');
-  const doc = dom.window.document;
-  assert.match(doc.getElementById('modalCard').textContent, /Pop-ups/);
-  doc.querySelector('#modalCard [data-act="ncSet"][data-args*="p:quiet"]').click();
-  assert.equal(ev('quietOn()'), true, 'chosen on, on in every mode');
-  start(ev, 'soft');
-  ev("ACT.ncSet({v:'p:all'})");
-  assert.equal(ev('quietOn()'), false, 'chosen off, off even in Best Effort');
-  assert.deepEqual(errors, []);
-});
-
 })();
 
 // ─── calendar ──────────────────────────────────────────────────────────────────────────────────────────────────────

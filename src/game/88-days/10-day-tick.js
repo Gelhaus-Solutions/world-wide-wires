@@ -5,13 +5,12 @@
    answers each with compute() on the spot; in play the route worker answers them (28-route-worker.js), and the page
    only runs the steps in between. Same steps, same random numbers either way: routing draws none. (A failure
    routes as a step too, failureRun(); an event still routes on the spot: it reads R right away, every few weeks.) */
-// UI.tick: what the day itself announces, which quiet notifications may keep to the NOC log.
 // yield DAY_REST: no routing, only a place where the day may let a frame through when it has run long (rwGo()).
 const DAY_REST=1;
-function* dayRun(){const d=yield* dayPreRun();if(d===false)return;yield;yield* dayPost(d);}
+function* dayRun(){if(adm('stopCal')){admIdleDay();return;}const d=yield* dayPreRun();if(d===false)return;yield;yield* dayPost(d);}
 // A step yields undefined (a routing), DAY_REST, or a sales trial ({trial}, 95-standing-orders.js) to answer with the
 // customer it signs off or null (dayAnswer()): here at once, in play by the route worker.
-const dayStep=(g,v)=>{UI.tick=true;try{return g.next(v);}finally{UI.tick=false;}};
+const dayStep=(g,v)=>g.next(v);
 // The intern's fiber test ({dark}, 95-standing-orders.js) is asked the same way, and answers true or false; so is a day
 // without one metro ({metro}, 60-features/99-quality-levels.js), which answers with the cities that would suffer.
 const dayAsk=y=>!!y&&(!!y.trial||!!y.dark||!!y.metro);
@@ -27,112 +26,115 @@ function* dayPreRun(){
   if(!S||S.lost||!rule('clock'))return false; // a day forced past an open War Room: the night shift takes over first
   S.day++;
   const d=S.day;
-  // Each part of the day says what its notices are about (NCAT, 30-settings.js): the settings decide what pops up.
-  catDo('world',()=>dkTick(d));catDo('peer',()=>{ixPriceWar(d);peeringDeskDay(d);pniDay(d);});catDo('world',()=>mergerDay(d));
+  // a frozen crisis stands still: it never comes closer to its end
+  for(const i of S.inc)if(i.frozen)incStretch(i,1);
+  dkTick(d);{ixPriceWar(d);peeringDeskDay(d);pniDay(d);}mergerDay(d);
   yield DAY_REST;
-  if(!S.phpDone&&d>45&&Math.random()<1/400)catDo('world',elephant);
+  if(!S.phpDone&&d>45&&Math.random()<1/400)elephant();
   if(R&&R.teMoved)S.stats.teMax=Math.max(S.stats.teMax||0,R.teMoved);
-  {const t1=!!S.won&&isTier1();if(S.t1Now&&!t1)ntc('goal',tr('day_tick.you_are_no_longer_tier_1',{why:t1Why()}),'bad');S.t1Now=t1;}
-  if(S.grace&&S.grace.until===d){ntc('peer',tr('day_tick.the_courtesy_route_has_ended_new'),'bad',[{l:tr('common.open_noc'),act:'leftTab',args:{t:'noc'}}]);}
-  catDo('inc',()=>{if(R)ddosTrack(ddosAll(S,false).filter(a=>a.until>=d));ddosExpire();ddosTick();});
+  {const t1=!!S.won&&isTier1();if(S.t1Now&&!t1)paper(tr('day_tick.you_are_no_longer_tier_1',{why:t1Why()}),'bad');S.t1Now=t1;}
+  if(S.grace&&S.grace.until===d){paper(tr('day_tick.the_courtesy_route_has_ended_new'),'bad',[{l:tr('common.open_noc'),act:'leftTab',args:{t:'noc'}}]);}
+  {if(R)ddosTrack(ddosAll(S,false).filter(a=>a.until>=d));ddosExpire();ddosTick();}
   // What the Great Firewall drops is not your outage: it alone kept Anchors Away's 99.5% out of reach (playtest).
   if(R&&R.demand>0)S.stats.clean=(R.served+(R.gfwLost||0))/R.demand>=0.995?(S.stats.clean||0)+1:0;
   qlMorning(d);
-  if(S.ev.php===d)ntc('world',tr('day_tick.the_internet_is_back_half_of'),'good');
+  if(S.ev.php===d)paper(tr('day_tick.the_internet_is_back_half_of'),'good');
   for(const k in S.peers){const [id,c]=k.split('@'),sn=snub(id,c);if(!sn)continue;delete S.peers[k];S.stats.depeered=(S.stats.depeered||0)+1;
-    {const v={net:esc(NET[id].name),ix:esc(ixName(c)),city:esc(CITY[ixCity(c)].name),why:esc(sn.why)};catDo('peer',()=>toastT1(ixNamesCity(c)?tr('day_tick.net_de_peered_you_at_ix',v):tr('day_tick.net_de_peered_you_at_ix_caef',v),'bad'));}}
-  if(S.cnLic&&S.cnLic.state==='pending'&&d>=S.cnLic.ready){S.cnLic.state='ok';ntc('goal',tr('day_tick.license_granted_your_joint_venture'),'goal');sfx('coin');}
+    {const v={net:esc(NET[id].name),ix:esc(ixName(c)),city:esc(CITY[ixCity(c)].name),why:esc(sn.why)};mark(ixNamesCity(c)?tr('day_tick.net_de_peered_you_at_ix',v):tr('day_tick.net_de_peered_you_at_ix_caef',v),'bad');}}
+  if(S.cnLic&&S.cnLic.state==='pending'&&(d>=S.cnLic.ready||adm('permits')||adm('allYes'))){S.cnLic.state='ok';paper(tr('day_tick.license_granted_your_joint_venture'),'goal');}
   // cable ships: home again, sent to waiting cuts (50-cable-ships.js)
-  catDo('inc',shipDay);
+  shipDay();
   // rented spectrum: the host's windows, cuts and neighbours (37-spectrum-rent.js)
-  catDo('inc',()=>rsDay(d));
+  rsDay(d);
   // a shunt fault on a branch leg may give way into a cut (25-branch-faults.js)
-  catDo('inc',()=>buShuntDay(d));
+  if(!adm('noCrises')&&!adm('nothingBreaks'))buShuntDay(d);
+  admSharks(d);
   // resolve incidents
   for(const i of S.inc.slice())if(i.until<=d){const o=incOpen(i),l=o&&o.a==='link'&&S.links.find(x=>x.id===o.v),where=l?CITY[l.a].name+'–'+CITY[l.b].name:o&&o.a==='city'?CITY[o.v].name:'';clearInc(i);
-    ntc('inc',where?tr('day_tick.resolved_what_where_is_back_to',{what:incTitle(i.type),where:esc(where)}):tr('day_tick.resolved_what',{what:incTitle(i.type)}),'good',[],o);}
+    diary('repair',where?tr('day_tick.resolved_what_where_is_back_to',{what:incTitle(i.type),where:esc(where)}):tr('day_tick.resolved_what',{what:incTitle(i.type)}),'good',[],o);}
   // Real optics: line-system migrations booked a week ago (39-line-systems.js, #537).
   mntDay(d);
   yield DAY_REST;
   // eyeball growth / churn uses last computed service
-  for(const c in S.pops){const p=S.pops[c];if(!p.bb)continue;const sf=sfOf(R,c)*((R.bbF&&R.bbF[c])??1)*1,P=eyeP(c)*1;
+  for(const c in S.pops){const p=S.pops[c];if(!p.bb)continue;const sf=admCalm()?1:sfOf(R,c)*((R.bbF&&R.bbF[c])??1)*1,P=eyeP(c)*1;
     if(sf>=0.9){const g=(CITY[c].be&&!(p.boost>d)?0.35:1)*0.025*(1)*(p.boost>d?2:1)*sf*(0.7+0.6*(R.peerShare||0))*(CITY[c].reg==='AS'&&!CITY[c].cn?1.6:1);p.bb.d+=g*p.bb.d*(1-p.bb.d/P);}
     else p.bb.d=Math.max(Math.min(3,P),p.bb.d*(1-(0.9-sf)*0.04));}
   return d;}
 function* dayPost(d){
   // Lifeline (#556): the offers the day finds; any new one that touches a POP cut off from home is dropped.
-  yield* catRun('inc',ddosNewsRun());ddosTrack();
+  yield* ddosNewsRun();ddosTrack();
   for(const t of S.transit){(t.hist=t.hist||[]).push(R.useT[t.id]||0);if(t.hist.length>30)t.hist.shift();}
   S.cash+=(R.revMo-R.costMo)/monLen(d);
   S.stats.peak=Math.max(S.stats.peak,R.served);volDay();
   S.hist=S.hist||[];S.hist.push({d,dem:+R.demand.toFixed(2),srv:+R.served.toFixed(2),c:+(R.egT.c||0).toFixed(2),p:+(R.egT.p||0).toFixed(2),ix:+(R.egT.ix||0).toFixed(2),t:+(R.egT.t||0).toFixed(2),l2:+(R.egT.l2||0).toFixed(2),rev:Math.round(R.revMo),cost:Math.round(R.costMo),cash:Math.round(S.cash),inc:S.inc.length});if(S.hist.length>180)S.hist.shift();
-  {const top=custLevel();if(top>(S.lvl||1)){for(let lv=(S.lvl||1)+1;lv<=top;lv++){ntc('goal',lvToast(lv),'goal');}S.lvl=top;sfx('coin');}}
+  {const top=custLevel();if(top>(S.lvl||1)){for(let lv=(S.lvl||1)+1;lv<=top;lv++){diary('goal',lvToast(lv));}S.lvl=top;}}
   for(const l of S.links){if(l.kind!=='df')continue;
-    if(l.ready===d){delete l.lay;ntc('build',`<b>${l.own?tr('day_tick.your_fiber_is_finished_a_b',{a:CITY[l.a].name,b:CITY[l.b].name}):tr('day_tick.dark_fiber_handed_over_a_b',{a:CITY[l.a].name,b:CITY[l.b].name})}</b><br>${(l.ch||[]).length?tr('day_tick.channels_are_lighting_up_now'):tr('day_tick.it_is_dark_add_optics_to')}`,'goal',[{l:tr('common.open'),act:'selLink',args:{id:l.id}}]);sfx('coin');}
-    if(l.own&&l.ready>d&&!sysFollow(l,d)&&Math.random()<0.012){const extra=10+Math.floor(Math.random()*40);setCableReady(l,l.ready+leadDays(extra));ntc('build',tr('day_tick.construction_delay_n_days_why_a',{n:leadDays(extra),why:pick(l.sub?SEA_DELAYS.map(x=>tr(x)):[tr('day_tick.archaeologists_found_a_roman'),tr('day_tick.a_protected_hamster_species_lives'),tr('day_tick.the_railway_changed_its_mind_about'),tr('day_tick.the_drilling_crew_hit_a_granite'),tr('day_tick.a_town_council_wants_a_public'),tr('day_tick.somebody_else_s_gas_main_was'),tr('day_tick.the_permit_office_lost_your_permit')]),a:CITY[l.a].name,b:CITY[l.b].name}),'');}}
+    if(l.ready===d){delete l.lay;sfx('fanfare');mark(`<b>${l.own?tr('day_tick.your_fiber_is_finished_a_b',{a:CITY[l.a].name,b:CITY[l.b].name}):tr('day_tick.dark_fiber_handed_over_a_b',{a:CITY[l.a].name,b:CITY[l.b].name})}</b><br>${(l.ch||[]).length?tr('day_tick.channels_are_lighting_up_now'):tr('day_tick.it_is_dark_add_optics_to')}`,'goal',[{l:tr('common.open'),act:'selLink',args:{id:l.id}}]);}
+    if(l.own&&l.ready>d&&!sysFollow(l,d)&&Math.random()<0.012){const extra=10+Math.floor(Math.random()*40);setCableReady(l,l.ready+leadDays(extra));mark(tr('day_tick.construction_delay_n_days_why_a',{n:leadDays(extra),why:pick(l.sub?SEA_DELAYS.map(x=>tr(x)):[tr('day_tick.archaeologists_found_a_roman'),tr('day_tick.a_protected_hamster_species_lives'),tr('day_tick.the_railway_changed_its_mind_about'),tr('day_tick.the_drilling_crew_hit_a_granite'),tr('day_tick.a_town_council_wants_a_public'),tr('day_tick.somebody_else_s_gas_main_was'),tr('day_tick.the_permit_office_lost_your_permit')]),a:CITY[l.a].name,b:CITY[l.b].name}),'');}}
   // DDoS protection SLA: a protected customer under attack who goes down, or is blackholed, is paid out (once per attack).
   for(const a of ddosAll()){
-    for(const b of S.biz)if(b.type==='scrub'&&b.id===a.tgt&&!(a.sla||[]).includes(b.id)&&(a.bh||ddosSf(a)<0.85)){
+    for(const b of S.biz)if(!admCalm()&&b.type==='scrub'&&b.id===a.tgt&&!(a.sla||[]).includes(b.id)&&(a.bh||ddosSf(a)<0.85)){
       (a.sla||(a.sla=[])).push(b.id);b.slaFor=a.start;S.cash-=SLA_PEN;b.mood=Math.max(0,b.mood-18);S.stats.sla=(S.stats.sla||0)+1;
-      ntc('cust',tr('day_tick.sla_breach_name_the_attack_on',{name:esc(b.name),city:CITY[a.city].name,pen:fmt$(SLA_PEN)}),'bad');sfx('err');}}
+      diary('fine',tr('day_tick.sla_breach_name_the_attack_on',{name:esc(b.name),city:CITY[a.city].name,pen:fmt$(SLA_PEN)}),'bad');}}
   // businesses mood
-  const ids=linkIds(),rOk=reachSolo()>0.99,frr=(coreFrr()&&S.links.some(l=>l.cut)?.5:1)*(rule('moods')==='patient'?.5:1);const bhT=new Set(ddosAll().filter(a=>a.bh).map(a=>a.tgt));let nb=0;TERR={S,gen:RW.gen,m:null};NCAT='cust';try{for(const b of S.biz.slice()){if(++nb%256===0)yield DAY_REST;if(eventTick(b,d)||capPendTick(b,d))continue;b.pm=b.mood;if(bhT.has(b.id))continue;const sf=bizSf(b,ids),reachOk=BIZ_T[b.type].l2||BIZ_T[b.type].fiber||rOk||false,scrubOk=b.type!=='scrub'||(hasScrub()&&!scrubFar(b.city)),divOk=reqOk(b),lcX=lcBreach(b,d);
-    if(sf>=0.95&&reachOk&&scrubOk&&divOk)b.mood=Math.min(100,b.mood+2);
+  const ids=linkIds(),rOk=reachSolo()>0.99,frr=(coreFrr()&&S.links.some(l=>l.cut)?.5:1)*(rule('moods')==='patient'?.5:1);const bhT=new Set(ddosAll().filter(a=>a.bh).map(a=>a.tgt));let nb=0;TERR={S,gen:RW.gen,m:null};try{for(const b of S.biz.slice()){if(++nb%256===0)yield DAY_REST;if(eventTick(b,d)||capPendTick(b,d))continue;b.pm=b.mood;if(bhT.has(b.id))continue;const sf=bizSf(b,ids),reachOk=BIZ_T[b.type].l2||BIZ_T[b.type].fiber||rOk||false,scrubOk=b.type!=='scrub'||(hasScrub()&&!scrubFar(b.city)),divOk=reqOk(b),lcX=lcBreach(b,d);
+    if(admCalm()||sf>=0.95&&reachOk&&scrubOk&&divOk)b.mood=Math.min(100,b.mood+2);
     else if(S.day-(b.since||0)<15){}
     else{const dm=frr*(Math.max(0,0.95-sf)*45+(!reachOk?3:0)+(!scrubOk?4:0)+(!divOk?3:0)+lcX);b.mood-=dm;
       // An orbit customer served in full but promised more (the shark's full sky) grumbles, and never cancels over it.
-      if(b.mood<=0){{S.biz=S.biz.filter(x=>x!==b);}toast(tr('day_tick.name_cancelled_too_many_outages_and',{name:esc(b.name),city:CITY[b.city].name})+'','bad');sfx('err');}
+      if(adm('stay'))b.mood=Math.max(b.mood,1);
+      if(b.mood<=0){{S.biz=S.biz.filter(x=>x!==b);}lostNote(b,'sad');diary('left',tr('day_tick.name_cancelled_too_many_outages_and',{name:esc(b.name),city:CITY[b.city].name})+'','bad');}
       else if(b.mood<30&&!b.warned){b.warned=b.warn60=true;const why=bizWhy(b)[0];
-        toast(tr('day_tick.name_is_furious_fix_service_in',{name:esc(b.name),city:CITY[b.city].name})+(why?`<br><i>${esc(why)}</i>`:''),'bad',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);sfx('err');}
-      else if(b.mood<60&&!b.warn60&&pref('warnUnhappy')){b.warn60=true;const why=bizWhy(b)[0];(toast)(tr('day_tick.name_is_getting_unhappy_happiness_p',{name:esc(b.name),p:Math.round(b.mood),city:CITY[b.city].name})+(why?`<br><i>${esc(why)}</i>`:''),'',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);}}
-    if(b.mood>60)b.warned=false;if(b.mood>75)b.warn60=false;}}finally{TERR=null;NCAT=null;}
+        }
+      else if(b.mood<60&&!b.warn60){b.warn60=true;const why=bizWhy(b)[0];mark(tr('day_tick.name_is_getting_unhappy_happiness_p',{name:esc(b.name),p:Math.round(b.mood),city:CITY[b.city].name})+(why?`<br><i>${esc(why)}</i>`:''),'',[{l:tr('common.show_me'),act:'custGo',args:{id:b.id}}]);}}
+    if(b.mood>60)b.warned=false;if(b.mood>75)b.warn60=false;}}finally{TERR=null;}
   yield DAY_REST;
   // contracts: renewals, growth, haggles and leaving (75-customer-lifecycle.js)
-  catDo('cust',()=>clDay(d));
+  clDay(d);
   // the sales desk: meetings booked, golf played (38-sales-desk.js)
-  catDo('staff',()=>salesDay(d));yield* catRun('staff',slRenRun(d));
+  salesDay(d);yield* slRenRun(d);
   yield DAY_REST;
   for(const c in S.myIx){const m=S.myIx[c];if(d>=m.next&&m.members.length<myFab(c).max){
     const cands=myIxCands(c);
-    if(cands.length){const n=ixRiv(c)?rivIxPick(c,cands):(cands.sort((a,b)=>(a.pol==='open'?0:1)-(b.pol==='open'?0:1)||b.share-a.share),Math.random()<.6?cands[0]:pick(cands));m.members.push(n.id);ntc('peer',tr('day_tick.net_joined_ix_another_member_paying',{net:esc(n.name),ix:esc(m.name),fee:fmt$(MYIX_FEE)}),'good');sfx('coin');}
+    if(cands.length){const n=ixRiv(c)?rivIxPick(c,cands):(cands.sort((a,b)=>(a.pol==='open'?0:1)-(b.pol==='open'?0:1)||b.share-a.share),Math.random()<.6?cands[0]:pick(cands));m.members.push(n.id);diary('partner',tr('day_tick.net_joined_ix_another_member_paying',{net:esc(n.name),ix:esc(m.name),fee:fmt$(MYIX_FEE)}),'good');}
     // A rival exchange draws them in more slowly (22-rival-ix.js).
     m.next=d+Math.round((8+Math.floor(Math.random()*10))*(ixRiv(c)?rivIxSlow(c):1));}}
-  catDo('money',()=>loanTick(d));
+  loanTick(d);
   rlcDay(d);// routers reach their end of sale and support (96-router-life.js)
   if(rule('money')==='infinite'&&S.cash<1e8)S.cash=1e9;
   // offers
   // Under Autarky an offer joining a city nothing can link to never comes, whoever made it (#553).
   S.offers=S.offers.filter(o=>o.exp>d);
-  catDo('deals',()=>cmDay(d));
-  catDo('deals',()=>{if(S.offers.length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();mktPrice(n0);salesShape(n0);}});
+  cmDay(d);
+  {if(S.offers.length<5&&Math.random()<(0.05+0.01*(S.lvl||1))*(ppol()==='closed'?0.6:1)*(confSpOn()?SP_OFFERS:1)*salesSpawn()){const n0=S.offers.length;spawnOffer();mktPrice(n0);salesShape(n0);}}
   cutOffersDrop(null);
   yield DAY_REST;
   // failures & events
   // Chaos (the rules) scales how often: calm waits about three times as long, spicy comes almost twice as often, none never.
-  let dirty=false;const cm=chaosMul();
+  let dirty=false;const cm=adm('noCrises')?0:chaosMul()*(adm('twice')?2:1);
   // A visiting chaos monkey does the breaking instead (its snips replace these while it is here).
-  yield* catRun('inc',mkTickRun(d));
+  if(!adm('noCrises')&&!adm('nothingBreaks'))yield* mkTickRun(d);
   // Levels 14 to 16: the day's paper test, or a year's blackout (60-features/99-quality-levels.js).
-  yield* catRun('inc',qlDayRun(d));
-  if(cm&&d>=S.nextFail&&!mkOn()){dirty=true;yield* catRun('inc',failureRun());const size=S.links.length+Object.keys(S.pops).length;S.nextFail=d+Math.round((Math.max(22,50-size*1.5)+Math.floor(Math.random()*25))*(1)/cm);}
-  if(cm&&d>=S.nextEvent){dirty=true;yield* catRun('world',eventRun());S.nextEvent=d+Math.round((45+Math.floor(Math.random()*45))/cm);}
+  if(!adm('noCrises'))yield* qlDayRun(d);
+  if(cm&&d>=S.nextFail&&!mkOn()&&!adm('nothingBreaks')){dirty=true;yield* failureRun();const size=S.links.length+Object.keys(S.pops).length;S.nextFail=d+Math.round((Math.max(22,50-size*1.5)+Math.floor(Math.random()*25))*(1)/cm);}
+  if(cm&&d>=S.nextEvent){dirty=true;yield* eventRun();S.nextEvent=d+Math.round((45+Math.floor(Math.random()*45))/cm);}
   if(dirty)yield;
   // the sales desk signs and declines deals, when the player lets it (39-sales-auto.js), then the intern's shift sees them
-  yield* catRun('staff',slAutoRun(d));
+  yield* slAutoRun(d);
   if(opsHired())yield DAY_REST;
-  yield* catRun('staff',opsRun(d));
+  yield* opsRun(d);
   if(optxOn())yield DAY_REST;
-  yield* catRun('staff',optxRun(d));
+  yield* optxRun(d);
   // payday floaters
-  if(cal(d).d===1){for(const c in S.pops){let v=(R.cityEye[c]*sfOf(R,c)*EYE_RATE)+S.biz.filter(b=>b.city===c).reduce((a,b)=>a+b.bw*b.rate,0);v=v-R.cityEye[c]*sfOf(R,c)*EYE_RATE*(1-arpuOf(c)*(CITY[c].au?1:1-0));if(v>500)floater(CITY[c].x,CITY[c].y-30,'+'+fmt$(v),'#16A866');}sfx('coin');}
-  catDo('goal',()=>{checkGoals();});
-  catDo('conf',()=>confTick(d));
-  catDo('deals',()=>specDay(d));
+  if(cal(d).d===1){for(const c in S.pops){let v=(R.cityEye[c]*sfOf(R,c)*EYE_RATE)+S.biz.filter(b=>b.city===c).reduce((a,b)=>a+b.bw*b.rate,0);v=v-R.cityEye[c]*sfOf(R,c)*EYE_RATE*(1-arpuOf(c)*(CITY[c].au?1:1-0));if(v>500)floater(CITY[c].x,CITY[c].y-30,'+'+fmt$(v),'#16A866');}}
+  {checkGoals();}
+  confTick(d);
+  specDay(d);
   cutOffersDrop(null);
   // money trouble
-  if(S.cash<0){S.neg++;if(S.neg===1)ntc('money',tr('day_tick.you_are_in_the_red_cancel'),'bad',[]);}
+  if(S.cash<0){S.neg++;}
   else S.neg=0;
-  if(S.cash<-100000){if(rule('broke')==='rescue')catDo('money',rescueLoan);else{S.lost=true;showLose();return;}}
+  if(S.cash<-100000){if(rule('broke')==='rescue')rescueLoan();else{S.lost=true;slotLostGame();renderMega();return;}}
   if(d%10===0)save();
 }
 function spawnOffer(){

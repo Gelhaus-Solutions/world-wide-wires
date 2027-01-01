@@ -15,9 +15,9 @@ function closeModal(){const was=!$('modal').hidden;if(was)markLayer();$('modal')
   const f=UI.modalFrom;UI.modalFrom=null;if(!was)return;if(byKeys&&f&&f.isConnected&&!f.closest('#modal'))try{f.focus({preventScroll:true});}catch(e){}focusOut($('modal'));}
 // The NOC dashboard and the bank are windows of their own, not modals: a keyboard that opened one lands in it, and goes
 // back to what opened it when it closes (a click only takes focus out of the window, see byKeys).
-function winIn(card){const f=document.activeElement;if(!card||!f||f===document.body||card.contains(f))return;if(!f.closest('#dash,#bankBox,#modal'))UI.winFrom=f;f.blur();card.tabIndex=-1;try{card.focus({preventScroll:true});}catch(e){}}
-function winBack(){const f=UI.winFrom;UI.winFrom=null;if(byKeys&&f&&f.isConnected&&!f.closest('#dash:not([hidden]),#bankBox:not([hidden])'))try{f.focus({preventScroll:true});}catch(e){}
-  for(const id of ['dash','bankBox']){const b=$(id);if(b&&b.hidden)focusOut(b);}}
+function winIn(card){const f=document.activeElement;if(!card||!f||f===document.body||card.contains(f))return;if(!f.closest('#dash,#modal'))UI.winFrom=f;f.blur();card.tabIndex=-1;try{card.focus({preventScroll:true});}catch(e){}}
+function winBack(){const f=UI.winFrom;UI.winFrom=null;if(byKeys&&f&&f.isConnected&&!f.closest('#dash:not([hidden])'))try{f.focus({preventScroll:true});}catch(e){}
+  for(const id of ['dash']){const b=$(id);if(b&&b.hidden)focusOut(b);}}
 const NETWORK_NAMES=[
   'Packet Pals','Shinternet','Post, Telegraph & Tubes','Peering Pressure','Best Effort Telecom',
   'Mostly Online','Buffering & Sons','Lord of the Pings','The Ping Dynasty',

@@ -1,7 +1,7 @@
 /* ================= AGENT API: what is on screen =================
    The surfaces a player can read, as text with numbered buttons, by the name screen takes. The left drawer has tabs
    (goals, deals, noc, nets). */
-const API_ROOT={modal:'modal',bank:'bankBox',dash:'dash',panel:'panel',left:'leftBody'};
+const API_ROOT={modal:'modal',bank:'page',dash:'dash',panel:'panel',left:'leftBody'};
 const apiShown=w=>{const el=$(API_ROOT[w]);return !!el&&!el.hidden;};
 const apiOpen=()=>Object.keys(API_ROOT).filter(w=>w!=='left'&&apiShown(w));
 const apiModalOpen=()=>apiShown('modal');
@@ -85,4 +85,4 @@ function apiOpenLink(a,b){
   apiTake();
   openLinkModal(x,y);
   apiMarkSheet();
-  return {toasts:apiToastLines(apiTake()),screen:apiScreen()};}
+  return {messages:apiSaidLines(apiTake()),screen:apiScreen()};}

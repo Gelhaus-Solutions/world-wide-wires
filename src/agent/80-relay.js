@@ -1,7 +1,7 @@
 /* ================= AGENT RELAY: the in-page transport =================
    With agent mode on (75-mode.js), the page dials the agent relay (scripts/agent/relay.js, which npm run dev hosts on
    its own port) and answers tool calls from connected tools (the MCP server, node scripts/mcp.js --browser) through
-   TUBES.call, so a human follows along on the real UI: toasts fire, panels render, the map moves.
+   TUBES.call, so a human follows along on the real UI: messages show, panels render, the map moves.
 
    No endpoint to configure: the relay rides the server that served the page, same port, path API_RELAY_PATH, so the
    endpoint is where the page already is. The relay wants this run's token (scripts/dev.js makes one per run): the dev
@@ -67,7 +67,7 @@ function apiRelayDial(){
     if(API_RELAY.ws!==ws)return;
     ws.send(JSON.stringify({kind:'auth',role:'page',token:API_RELAY_TOKEN}));
     API_RELAY.tries=0;
-    if(!API_RELAY.said){API_RELAY.said=true;toast(tr('settings.agent_relay_connected'),'good');}};
+    if(!API_RELAY.said){API_RELAY.said=true;paper(tr('settings.agent_relay_connected'));}};
   ws.onmessage=e=>{
     if(API_RELAY.ws!==ws)return;
     let m;try{m=JSON.parse(e.data);}catch(_){return;}
@@ -82,6 +82,6 @@ function apiRelayDial(){
   // Toggling agent mode dials again.
   ws.onclose=e=>{if(API_RELAY.ws!==ws)return;API_RELAY.ws=null;
     apiRelayPresence(0);                                   // off the relay: the clock holds
-    if(e&&e.code===4005){API_RELAY.on=false;toast(tr('settings.agent_relay_refused'),'bad');}
+    if(e&&e.code===4005){API_RELAY.on=false;paper(tr('settings.agent_relay_refused'));}
     else if(e&&e.code===4000)API_RELAY.on=false;else apiRelayRetry();};
   ws.onerror=()=>{};}

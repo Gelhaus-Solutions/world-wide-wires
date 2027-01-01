@@ -1,7 +1,7 @@
 /* ================= INSTALL (PWA) ================= */
 let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;});
-addEventListener('appinstalled',()=>{installEvt=null;if(UI.pendGame){const p=UI.pendGame;UI.pendGame=null;UI.pitched=true;beginGame(...p);}toast(tr('install.installed_open_it_from_your_home'),'good');});
+addEventListener('appinstalled',()=>{installEvt=null;if(UI.pendGame){const p=UI.pendGame;UI.pendGame=null;UI.pitched=true;beginGame(...p);}answer(tr('install.installed_open_it_from_your_home'),'good');});
 const isStandalone=()=>{try{return navigator.standalone===true||!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);}catch(e){return false;}};
 const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 /* The title's install card is a pitch for the first visits; after INSTALL_CARD_N of them, or once it is closed (×), it is one

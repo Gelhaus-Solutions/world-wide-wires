@@ -219,7 +219,7 @@ const TOOLS = [
   },
   {
     name: 'state', modes: BOTH,
-    description: 'The saved game itself as JSON, the same object the game saves: offers, loan offers, links, ports, PNIs, customers, the intern, events… with their ids. schema section "state" documents each field; in the player\'s browser the dice (the seed, the days of the next failure and event) are held back. Give a path (pops.fra, links, loanOffers, biz.3, links.<id>): the whole state of a big network is hundreds of KB.',
+    description: 'The saved game itself as JSON, the same object the game saves: offers, links, ports, PNIs, customers, the intern, events… with their ids. schema section "state" documents each field; in the player\'s browser the dice (the seed, the days of the next failure and event) are held back. Give a path (pops.fra, links, loans, biz.3, links.<id>): the whole state of a big network is hundreds of KB.',
     inputSchema: obj({ path: str('Dotted path: a key, an array index or an entity id per step.') }),
     run: page('state'),
   },
