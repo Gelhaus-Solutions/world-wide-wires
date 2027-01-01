@@ -83,6 +83,6 @@ milliseconds on your machine. Never sleep a fixed time and then assert: wait for
 - A fixed wait is fine only to prove that something does *not* happen.
 - Close everything a test opens: servers, sockets, WebSockets, child processes (`kill(child)`), workers. `npm test` ends each
   file's process as soon as its tests are done, and `tests/helpers/no-leaks.js` fails a file that leaves one open, naming
-  where it was opened. The page's own timers (a toast fading) are fine: they die with the process.
+  where it was opened. The page's own timers (an answer fading) are fine: they die with the process.
 
 Hunt a suspected flake before pushing: `npm test -- --stress 8 tests/x.test.js` runs 8 copies at once, busier than CI.

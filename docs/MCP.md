@@ -7,7 +7,7 @@ through typed tools, over stdio or HTTP, in one of two sessions:
   it: one page in jsdom, seeded, with no animation loop. For playing and debugging when nobody is watching: fresh
   starts, bug-report saves and fast-forwarding time.
 - **Browser** (`node scripts/mcp.js --browser`): the game in your own browser tab, through a local relay, so you can
-  watch and take part. Toasts fire, panels open, the map moves. The game, its saves, its settings and any window you
+  watch and take part. Answers show, panels open, the map moves. The game, its saves, its settings and any window you
   open stay yours.
 
 Both run the same tools on the same code: the agent facade in the game page (`src/agent/`, `window.TUBES`), which does
@@ -116,7 +116,7 @@ Every session has one of two clocks, and `schema` (section `mode`) says which:
 | `hot_spots` | The fullest links, transit ports and PNIs, the transit bill by carrier, and the biggest traffic still on transit with the way off it |
 | `schema` | The typed contract: the session (`mode`: headless or browser, the clock, what is held back), every action with its arguments, their domains and what it does; what is not available and why; a field-by-field reference of `state` and `results` |
 | `catalog` | The reference tables the arguments point at (cities, networks, ports, optics, interns…), plus the conference calendar with its keys and the RouteScript recipes with their scripts |
-| `state`, `results`, `ui` | The saved game itself (`S`), the last traffic computation (`R`) and the view state, as JSON, whole or by path (`pops.fra`, `loanOffers`, `links.<id>`) |
+| `state`, `results`, `ui` | The saved game itself (`S`), the last traffic computation (`R`) and the view state, as JSON, whole or by path (`pops.fra`, `loans`, `links.<id>`) |
 | `actions`, `act` | Every action with its arguments, and running one |
 | `screen`, `panel`, `click`, `open_link` | The game's own windows, panels, left drawer, NOC dashboard and bank as text with numbered buttons; press one; open a link's build window |
 
@@ -131,7 +131,7 @@ what happened:
 | `outcome` | Meaning |
 |---|---|
 | `applied` | Something changed. `charged` is what the game's money gate took; `cashChange` also counts goal rewards |
-| `rejected` | The game said no; `toasts` has its words |
+| `rejected` | The game said no; `messages` has its words |
 | `no_effect` | Nothing changed and nothing was said: usually a wrong id or a precondition |
 | `shown` | A view or a draft: only the screen changed |
 | `decision` | A window asks a question (a De-Kicks quote, a retention offer). Answer with one of `decision.options` or `closeModal`; other game commands wait until then, and their reply only names the `window` in the way (`screen` reads it again) |
