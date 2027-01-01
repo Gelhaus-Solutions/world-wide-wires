@@ -25,7 +25,7 @@
 .bprog .meta{flex:none;font-weight:800}
 .bcovs{font-size:12.5px;margin-top:2px}
 /* Settings: one line per setting, what it is on the left and its control on the right; a short note under both. */
-/* Sections other parts add (Multimode, the agent's) look like the rest. */
+/* Sections other parts add (the agent's) look like the rest. */
 .setsb h3.sub4,.sub4.sets{margin:10px 0 2px;padding-top:7px;border-top:2px solid var(--line);font-size:11.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
 .setline:has(>.setl){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center;margin:5px 0}
 .setl{display:contents}

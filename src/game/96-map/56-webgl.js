@@ -9,16 +9,16 @@
    the processor (no usable graphics card: a blocked driver, a virtual machine): there every instance of a line costs
    microseconds, and a big map took a second and a half a frame where the 2D canvas takes 50 ms. */
 const GLX={want:true,dead:false,lost:false,sleep:false,losses:0,lose:null,gl:null,ctx:null,c:null,f:null,fx:null,key:[],nSeg:0,nPk:0,nHalo:0,shown:false,gpu:''};
-try{GLX.want=localStorage.getItem('sot-map')!=='2d';}catch(e){}
+try{GLX.want=localStorage.getItem('ww-map')!=='2d';}catch(e){}
 // Renderers that are the processor pretending to be a graphics card (GLX.soft: use them anyway, for the GPU benchmark).
 const GL_SOFT=/swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i;
-const glOn=()=>GLX.want&&!GLX.dead&&!!S&&!pzOn()&&glInit();
+const glOn=()=>GLX.want&&!GLX.dead&&!!S&&true&&glInit();
 // Whether the card can draw the map, as far as is known without asking it: Settings says so without making a context
 // (on the title screen or in a puzzle that made the 64 MB atlas for a map drawn in 2D). A card not tried yet counts as able.
 const glCan=()=>!GLX.dead&&typeof WebGL2RenderingContext!=='undefined';
 // Switches the WebGL map on or off: the setting keeps the choice in this browser (keep), the GPU benchmark does not.
 // Chosen in Settings, Always 2D also lets the card's context go (glSleep()), and Auto takes it back.
-function mapGl(on,keep=true){GLX.want=!!on;if(keep)try{on?localStorage.removeItem('sot-map'):localStorage.setItem('sot-map','2d');}catch(e){}
+function mapGl(on,keep=true){GLX.want=!!on;if(keep)try{on?localStorage.removeItem('ww-map'):localStorage.setItem('ww-map','2d');}catch(e){}
   if(!on){glShow(false);if(keep)glSleep();}else if(GLX.sleep){GLX.sleep=false;
     // A context the browser will not give back would leave the map waiting for it all session: give the card up instead.
     try{GLX.lose.restoreContext();}catch(e){if(GLX.ctx&&GLX.ctx.isContextLost&&GLX.ctx.isContextLost()===false)GLX.lost=false;else glKill(e);}}

@@ -36,7 +36,7 @@ function caiModal(msg){if(!S)return;const M=caiM();
     h+=`<section><h3>${tr('cai.customers')}</h3><p class="meta">${tr('cai.cust_note',{cpg:fmt$(caiCpg())})}</p>`;
     if(!cs.length)h+=`<p class="empty">${tr('cai.no_cust')}</p>`;
     else{h+=`<div class="eyebrow">${tr('cai.best')}</div>${top.map(cRow).join('')}`;if(pits.length)h+=`<div class="eyebrow">${tr('cai.pits')}</div>${pits.map(cRow).join('')}`;}
-    h+=`</section><section><h3>${tr('cai.services')}</h3>`+(sv.length?sv.map(o=>`<div class="row"><div class="grow"><div class="nm">${esc(o.l)}</div><div class="meta">${o.k==='bb'?trn('cai.svc_pops',o.n):trn('cai.svc_n',o.n)} · ${fmtG(o.g)}</div></div><div class="${o.m<0?'why':'meta'}" style="text-align:right;max-width:48%">${tr('cai.svc_line',{rev:fmt$(o.rev),m:(o.m>=0?'+':'')+fmt$(o.m),p:o.rev>0?pct(o.m/o.rev):'—'})}</div></div>`).join(''):`<p class="empty">${tr('cai.no_cust')}</p>`)+`</section>`;}
+    h+=`</section><section><h3>${tr('cai.services')}</h3>`+(sv.length?sv.map(o=>`<div class="row"><div class="grow"><div class="nm">${esc(o.l)}</div><div class="meta">${o.k==='bb'?trn('cai.svc_pops',o.n):trn('cai.svc_n',o.n)} · ${fmtG(o.g)}</div></div><div class="${o.m<0?'why':'meta'}" style="text-align:right;max-width:48%">${tr('cai.svc_line',{rev:fmt$(o.rev),m:(o.m>=0?'+':'')+fmt$(o.m),p:o.rev>0?pct(o.m/o.rev):'-'})}</div></div>`).join(''):`<p class="empty">${tr('cai.no_cust')}</p>`)+`</section>`;}
   else h+=`<p class="note">${tr('cai.upsell')}</p>`;
   h+=`<section><h3>${tr('cai.models')}</h3>${caiModels(S.cai.m)}</section>`;
   h+=`<p class="note">${tr('cai.disclaimer')}</p>`;

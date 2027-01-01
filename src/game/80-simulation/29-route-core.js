@@ -8,7 +8,7 @@
 function routeCore(){
   // The day's state, set by nodes() and run(). (TR, base and eff, the ranks, are for the reference loop of the tests.)
   let NRES,NSEEN,NORD,NLOAD,EL,NKN,SEN,ACN,NC,SED,ACD,
-    E,HAS,PASS,R2,FREM,FNJ,FCI,FCA,FBZ,NF,CNB,NCN,ev,day,SRV,TNS,NN,TNK,TORD,TNA,snd,LATP,FARL,HOL,HOM,EVL,HBG,EGT,EGO,NEG,NEO,NEA,FGT,FTI,FGI,FII,FGH,FGP,
+    E,HAS,PASS,R2,FREM,FNJ,FCI,FCA,FBZ,NF,CNB,NCN,ev,day,SRV,TNS,NN,TNK,TORD,TNA,LATP,FARL,HOL,HOM,EVL,HBG,EGT,EGO,NEG,NEO,NEA,FGT,FTI,FGI,FII,FGH,FGP,
     TE,SPILL,TT,teCache,adj,CORE,OUT,REACH,DSEL,PREFC,BRJ,COMP,SDi,SPi,ALONE,TR,base,eff,
     NX=0,USED=null,CAPX=null,CIX=null,HPX=null,DTX=null,VISX=null,TEF=null,EP=0;
   // The flow being routed, and from its POP: distances, arriving edges and the paths walked so far, by city index.
@@ -88,12 +88,11 @@ function routeCore(){
       if(cf!==ce||(cf&&!cn)||(!cf&&cn&&e.k==='t')){const prem=(e.k==='t'&&e.prem)||(e.k==='p'&&e.pnc)||path.some(x=>x.links&&x.links.some(y=>y.premium));const loss=gfwLoss(prem,ev.gfw>day);R2.gfwLost+=amt*loss;R2.gfwCross+=amt;ok=amt*(1-loss);}
       SRV[ci]+=ok;R2.served+=ok;if(bz)R2.bizSrv[CITIES[ci].id]+=ok;if(e.rank<=2)R2.peered+=ok;if(e.k==='t'){const k=e.ts*NN+nr;if(!TNS[k]){TNS[k]=1;if(!TNK[e.ts]){TNK[e.ts]=[];TORD.push(e);}TNK[e.ts].push(nr);}TNA[k]+=ok;}
         // Backhaul to transit: users notice the round trip to the exit. Up to 20 ms (about 1,500 km) is free, then
-        // it gets worse, and past 50 ms broadband and internet services count as bad service (#…). Under sender pays,
-        // Korean users notice any exit far away, transit or not, and much sooner.
+        // it gets worse, and past 50 ms broadband and internet services count as bad service (#…).
         // Content bought through transit is fetched where the carrier hands it over (22-handoff.js): that leg has its own, bounded loss.
-        if(e.k==='t'||snd&&CITIES[ci].kr){const kl=snd&&CITIES[ci].kr,ho=e.ho===null?0:e.ho[nr];
-          if(path.length||ho>0){let ms=0;if(path.length){ms=P.ms;if(ms<0){ms=0;for(let k=0;k<PN;k++)ms+=path[k].lat;P.ms=ms;}}const rtt=2*ms,lim=kl?KR_LAT_OK:LAT_OK;
-            if(rtt>lim){LATP[ci]+=ok*(kl?krLatLoss(rtt):latLoss(rtt));if(!P.fg){P.fg=0;FARL.push(P,ci,e.ci);}P.fg+=ok;}
+        if(e.k==='t'){const ho=e.ho===null?0:e.ho[nr];
+          if(path.length||ho>0){let ms=0;if(path.length){ms=P.ms;if(ms<0){ms=0;for(let k=0;k<PN;k++)ms+=path[k].lat;P.ms=ms;}}const rtt=2*ms,lim=LAT_OK;
+            if(rtt>lim){LATP[ci]+=ok*latLoss(rtt);if(!P.fg){P.fg=0;FARL.push(P,ci,e.ci);}P.fg+=ok;}
             if(ho>0){HOL[ci]+=ok*e.hoL[nr];const all=rtt+2*ho;
               if(rtt<=lim&&all>lim){const to=e.hoC[nr],hk=ci*NC+to,o=HOM.get(hk);if(o){o.g+=ok;if(all>o.ms)o.ms=all;}else HOM.set(hk,{src:ci,to,g:ok,ms:all});}}}
           // Evening congestion on the carrier's ports to the big content networks.
@@ -239,7 +238,7 @@ function routeCore(){
     W.set(A,w);return w;};
   return {nodeTake,carry,drop,
     nodes(o){({NRES,NSEEN,NORD,NLOAD,EL,NKN,SEN,ACN,NC,SED,ACD}=o);},
-    run(o,PASSES,RANKS,RSET){({E,HAS,PASS,R2,FREM,FNJ,FCI,FCA,FBZ,NF,CNB,NCN,ev,day,SRV,TNS,NN,TNK,TORD,TNA,snd,LATP,FARL,HOL,HOM,EVL,HBG,EGT,EGO,NEG,NEO,NEA,FGT,FTI,FGI,FII,FGH,FGP,
+    run(o,PASSES,RANKS,RSET){({E,HAS,PASS,R2,FREM,FNJ,FCI,FCA,FBZ,NF,CNB,NCN,ev,day,SRV,TNS,NN,TNK,TORD,TNA,LATP,FARL,HOL,HOM,EVL,HBG,EGT,EGO,NEG,NEO,NEA,FGT,FTI,FGI,FII,FGH,FGP,
         TE,SPILL,TT,teCache,adj,CORE,OUT,REACH,DSEL,PREFC,BRJ,COMP,SDi,SPi,ALONE,TR,base,eff}=o);
       NX=E.length;USED=new Float64Array(NX);CAPX=new Float64Array(NX);CIX=new Int32Array(NX);HPX=new Uint8Array(NX);DTX=new Float64Array(NX);VISX=new Int32Array(NX);
       for(let x=0;x<NX;x++){const e=E[x];USED[x]=e.used;CAPX[x]=e.cap;CIX[x]=e.ci;HPX[x]=e.hp;DTX[x]=e.dt;}

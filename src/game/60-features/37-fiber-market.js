@@ -80,10 +80,9 @@ const cmTopW=r=>r.tw!==undefined?r.tw:(r.tw=(g=>CM_W.filter(p=>CM_G[p]<=g).at(-1
    eyeballs at both ends (brMarket(), as before) and growth; managed waves split by the sizes buyers want now, fast
    waves from latency, the big ones and dark pairs from data centers at either end; dark pairs are mostly bought for
    shorter hauls. */
-// Rival ISPs: rivals' glass on the route shares its buyers and its price (rvDemF, rvRtF in 38-rival-moves.js).
 function cmDem(r,p,d,fc){const ls=r.ls&&r.ls.length,t=ls&&p!=='iru'&&(p==='spec'?!cmLitR(r):cmTopW(r));
   if(t===true||t===''||t&&CM_G[p]>CM_G[t])return 0;
-  const M=brMarket(r.a,r.b)*rvDemF(r.a,r.b),H=cmHeat(r,p,d,fc),g=cmGrowth(d);
+  const M=brMarket(r.a,r.b)*1,H=cmHeat(r,p,d,fc),g=cmGrowth(d);
   if(p==='spec')return M*0.5*Math.pow(g,0.7)*H;
   if(p==='iru')return Math.min(2,M/12*(r.dc?2:1)*clamp(900/r.km,0.35,1.5))*Math.sqrt(g)*H;
   const dc=r.dc&&p!=='w100'?(p==='w400'?1.3:1.6):1;return M*160*Math.sqrt(r.lp)*g*(p===t?(p==='w100'?1:cmA(p,d)):cmShare(p,d))*dc*H/CM_G[p];}
@@ -97,8 +96,8 @@ function cmSold(rs){const m=new Map(),ids=new Map();for(const r of rs.values()){
    (as before, #203); a managed 100G wave 30% of that times the latency premium, bigger ones by CM_X; a dark pair two
    years of its lease up front, then 15% of it a month. */
 const cmF=r=>dfLeaseMo(r.km)+ampCount(r.km)*AMP_MO;
-function cmList(r,p){return rvRtF(r.a,r.b,p)*(p==='spec'?cmF(r)*WW_SHARE:p==='iru'?dfLeaseMo(r.km)*0.15:cmF(r)*WW_SHARE*0.3*r.lp*CM_X[p][r.sub?1:0]);}
-const cmUpList=r=>dfLeaseMo(r.km)*0.9*24*rvRtF(r.a,r.b,'iru');
+function cmList(r,p){return 1*(p==='spec'?cmF(r)*WW_SHARE:p==='iru'?dfLeaseMo(r.km)*0.15:cmF(r)*WW_SHARE*0.3*r.lp*CM_X[p][r.sub?1:0]);}
+const cmUpList=r=>dfLeaseMo(r.km)*0.9*24*1;
 /* The price of the i-th unit from now, as a share of list: heat pushes it up or down (hot routes pay off), and each
    unit sold on the route makes the next one cheaper, down to 40% once its market is full. */
 function cmIdx(r,p,s,i,d,fc){const D=cmDem(r,p,d,fc),H=cmHeat(r,p,d,fc);return clamp(Math.pow(H,0.6),0.7,1.35)*(1-WW_FALL*Math.min(1,D>0?(s+i)/D:1));}
@@ -106,19 +105,19 @@ function cmIdx(r,p,s,i,d,fc){const D=cmDem(r,p,d,fc),H=cmHeat(r,p,d,fc);return c
 // traffic gets (dfCap0()).
 let CM_MW=null,CM_V=0;
 function mwG(l){if(!S||!S.biz)return 0;if(!CM_MW||CM_MW.b!==S.biz||CM_MW.n!==S.biz.length||CM_MW.v!==CM_V){const m=new Map();
-    for(const b of S.biz)if(b.type==='mwave'&&b.link)m.set(b.link,(m.get(b.link)||0)+(b.slots||0)*(b.g||100));if(S.fed)fedWaveSold(m);CM_MW={b:S.biz,n:S.biz.length,v:CM_V,m};}
+    for(const b of S.biz)if(b.type==='mwave'&&b.link)m.set(b.link,(m.get(b.link)||0)+(b.slots||0)*(b.g||100));CM_MW={b:S.biz,n:S.biz.length,v:CM_V,m};}
   return CM_MW.m.get(l.id)||0;}
 // How much of a product a fiber has spare, after the share kept back for your own traffic (spectrum slots, or lit
 // capacity your traffic is not using). A wave rides one channel, so an 800G or 1.6T one needs an optic that big. A pair
 // is never kept back: it is glass you are not lighting.
 const cmFreeG=(l,hold=cmHoldL(l))=>dfCap0(l)-(R.load[l.id]||0)*1.05-hold/100*dfLit(l);
 // Real optics: a managed wave rides a transponder, never a pluggable in your router (waves sold on one before keep running).
-const cmTp=o=>!optRw()||!!OPT[o]&&OPT[o].sys==='roadm',cmTpG=l=>(l.ch||[]).reduce((a,c)=>a+(cmTp(c)?optG(c,l):0),0);
+const cmTp=o=>true;
 const cmOptG=l=>Math.max(0,...(l.ch||[]).filter(cmTp).map(c=>optG(c,l)));
 function cmSpare(l,p,hold=cmHoldL(l)){
   if(p==='spec')return Math.max(0,freeCh(l)-Math.ceil(hold/100*wwMax(l)));
   if(p==='iru')return l.own&&pairFree(l)&&!(l.cut>S.day)?1:0;
-  return cmOptG(l)<CM_G[p]?0:Math.max(0,Math.floor(Math.min(cmFreeG(l,hold),optRw()?cmTpG(l)-mwG(l):Infinity)/CM_G[p]));}
+  return cmOptG(l)<CM_G[p]?0:Math.max(0,Math.floor(Math.min(cmFreeG(l,hold),Infinity)/CM_G[p]));}
 const cmWhat=(l,p,n)=>p==='spec'?wwWhat(l,n):p==='iru'?tr('requirements.a_spare_fiber_pair_in_your',{a:CITY[l.a].name,b:CITY[l.b].name}):trn('market.n_g_wave_on',n,{g:fmtCap(CM_G[p]),a:CITY[l.a].name,b:CITY[l.b].name});
 // A sale: a new carrier on this fiber, or more of the same product for one that already rents here.
 function cmSell(l,p,n,rate,up){const t=p==='spec'?'wwave':p==='iru'?'dfpair':'mwave',T=BIZ_T[t];if(t==='wwave')rate=Math.round(rate*wwOpenX(l));const nm=()=>{const list=T.names.filter(x=>!S.usedNames.includes(x)),x=list.length?pick(list):pick(T.names);useName(x);return x;};
@@ -161,7 +160,7 @@ function cmList1(r,p,s,d){const c=S.cm.p[p],lk=CM_L[p];if(!cmOn(r.k,p)||S.cm.off
 // The listings as the thresholds want them right now (after you change a setting), without selling anything.
 function cmRelist(){const rs=cmRoutes(),sold=cmSold(rs);for(const r of rs.values())for(const p of CM_P)cmList1(r,p,sold.get(r.k)[p],S.day);cmTidy();}
 const cmTidy=()=>{for(const l of S.links)if(l.list){const L=osEnd(l)?null:cmClean(l.list);if(L)l.list=L;else delete l.list;}};
-function cmDay(d=S.day){if(hyper())return; // a Hyperscaler resells its own glass at its own desk (38-hyper-resale.js)
+function cmDay(d=S.day){
   const C=S.cm;cmShocks(d);const rs=cmRoutes(),sold=cmSold(rs);
   for(const r of rs.values()){const s=sold.get(r.k);
     for(const p of CM_P){const lk=CM_L[p];cmList1(r,p,s[p],d);

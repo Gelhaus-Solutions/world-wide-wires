@@ -13,8 +13,7 @@ function shipDij(src){const G=shipGraph(),dist=new Map(),prev=new Map(),h=[];for
   while(h.length){let b=0;for(let i=1;i<h.length;i++)if(h[i][0]<h[b][0])b=i;const [d,u]=h[b];h[b]=h[h.length-1];h.pop();if(d>dist.get(u))continue;
     for(const e of G.get(u)||[]){const nd=d+e.km;if(nd<(dist.get(e.to)??Infinity)){dist.set(e.to,nd);prev.set(e.to,{from:u,e});h.push([nd,e.to]);}}}
   return {dist,prev};}
-// A ship a rival ISP has booked (rvShipHeld, 38-rival-moves.js) takes no other job until then.
-const shipFree=s=>{const f=S.fleet[s.id];return (!f||S.day>=f.back)&&!rvShipHeld(s.id);};
+const shipFree=s=>{const f=S.fleet[s.id];return (!f||S.day>=f.back);};
 const shipLink=i=>S.links.find(x=>x.id===i.sl)||S.links.find(x=>cutHits(x,i.ref));
 const shipSea=i=>(i.type==='cut'||i.type==='bufault')&&(i.ship!=null||!!i.seaq);
 // Where on the cable the fault is (share of the way from l.a): mostly in shallow water near a shore, where anchors and
@@ -44,7 +43,7 @@ function shipWait(i,l,D){const z=shipZone(D);let best=Infinity;for(const s of SH
 // The quickest free ship from anywhere, if it would finish sooner than the plan (or than waiting): what a private charter offers.
 function shipQuote(i,l,D){D=D||shipFrom(i,l);let best=null;const cur=i.ship!=null&&S.fleet[i.ship]?S.fleet[i.ship].done:i.seaq?shipWait(i,l,D):Infinity;
   for(const s of SHIPS)if(shipFree(s)){const P=shipPlan(s,i,l,D);if(!best||P.done<best.done)best=P;}
-  if(best&&best.done<cur-1&&!modeOn('perseverance')){i.cost=Math.round(SHIP_FIX+best.km*SHIP_FIX_KM);i.fix=tr('cable_ships.charter_ship',{ship:best.s.n});}else{i.cost=0;delete i.fix;}return best;}
+  if(best&&best.done<cur-1){i.cost=Math.round(SHIP_FIX+best.km*SHIP_FIX_KM);i.fix=tr('cable_ships.charter_ship',{ship:best.s.n});}else{i.cost=0;delete i.fix;}return best;}
 // Send the zone's club ship that gets there first; with none free, the cut waits for one.
 function shipAssign(i,l){const D=shipFrom(i,l),z=shipZone(D);let best=null;
   for(const s of SHIPS)if(s.club===z&&shipFree(s)){const P=shipPlan(s,i,l,D);if(!best||P.done<best.done)best=P;}
@@ -56,7 +55,7 @@ function shipCut(i,l){if(!S.fleet)S.fleet={};i.sl=l.id;const g=shipSeg(i,l);let 
     if(Math.random()<0.75&&(g.c0||g.c1)){const d=Math.random()*n;u=g.c0&&g.c1?(Math.random()<0.5?0.03+d:0.97-d):g.c0?0.03+d:0.97-d;}else u=0.03+Math.random()*0.94;
     i.st=+(g.t0+(g.t1-g.t0)*u).toFixed(3);const s0=!!g.c0&&u*g.km<=SHIP_SHALLOW,s1=!!g.c1&&(1-u)*g.km<=SHIP_SHALLOW;sh=s0||s1;near=sh?(s0&&(!s1||u<0.5)?g.c0:g.c1):null;}
   else{i.st=+shipFaultT(l).toFixed(3);sh=shipShallow(l,i.st);near=CITY[i.st<0.5?l.a:l.b];}
-  i.sw=sh?rint(3,3):rint(6,7);const pm=sh&&SHIP_PERMIT[near.cc];i.sp=(pm?rint(pm[0],pm[1]-pm[0]+1):0)+geoPermitDays(l,i.ref);shipAssign(i,l);}
+  i.sw=sh?rint(3,3):rint(6,7);const pm=sh&&SHIP_PERMIT[near.cc];i.sp=(pm?rint(pm[0],pm[1]-pm[0]+1):0)+0;shipAssign(i,l);}
 // A cut on one segment of a branched cable: where that segment lies along the link (shares t0..t1 of the drawn line,
 // as linkGeom() measures it), its length, and the city at each of its ends in the link's direction (null at a BU).
 function shipSeg(i,l){if(l.cs&&!l.cable)return sysShipSeg(i,l);const s=CSEG.get(i.ref),p=s&&s.cid===l.cable&&cablePair(l.cable,l.a,l.b),k=p&&p.segs?p.segs.indexOf(s.i):-1;if(k<0)return null;
@@ -97,13 +96,7 @@ const layOwn=l=>l.kind==='df'&&l.own&&l.sub;
 // one name per cable system: all its routes are laid by the same ships
 const layName=(l,k=0)=>{let h=0;for(const ch of String(l.cs||l.id))h=(h*31+ch.charCodeAt(0))>>>0;return LAY_SHIPS[(h+k)%LAY_SHIPS.length];};
 function layQuote(l){if(!layOwn(l)||l.ship2||S.day>=layStart(l)||l.ready<=S.day+1)return null;const save=Math.floor(layDays(l)/2);if(save<1)return null;return {save,cost:SHIP_MOB+save*LAY_DAY};}
-// How much of the cable is on the seabed, 0 to 1.
-/* Money hurries the survey, the permits and the factory (#258), 30 days a step, but only so far: the cable still has to
-   be made, about two months plus a day for every 80 km of it, before the ships can sail and lay it. Under Geopolitics the
-   survey and permits in contested waters (geoSurveyDays()) wait on governments, and money does not hurry those (#557);
-   a build on your own system waits for its slowest route, as its quote did. */
-const prepGeo=l=>geoOn()?Math.max(0,...(l.cs?S.links.filter(x=>x.cs===l.cs&&x.ready===l.ready):[l]).map(x=>geoSurveyDays(x.a,x.b))):0;
-const PREP_STEP=30,prepMin=l=>leadDays(Math.round(60+layKm(l)*0.012))+prepGeo(l),prepCost=l=>Math.round((500000+layKm(l)*60)*hwMul('build')),
+const PREP_STEP=30,prepMin=l=>leadDays(Math.round(60+layKm(l)*0.012))+0,prepCost=l=>Math.round((500000+layKm(l)*60)*hwMul('build')),
   prepFloor=l=>Math.max(S.day+1,(l.day||0)+prepMin(l))+layLen(l),
   prepSteps=l=>layOwn(l)&&l.ready>S.day&&S.day<layStart(l)?Math.max(0,Math.ceil((l.ready-prepFloor(l))/PREP_STEP)):0;
 const layDone=(l,T)=>l.lay?l.lay.q+(1-l.lay.q)*clamp((T-l.lay.t)/Math.max(1,l.ready-l.lay.t),0,1):clamp((T-layStart(l))/layLen(l),0,1);

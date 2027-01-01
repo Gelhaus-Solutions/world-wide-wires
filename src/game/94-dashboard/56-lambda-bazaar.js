@@ -10,10 +10,10 @@ const bazIsOpen=()=>!$('modal').hidden&&$('modal').className==='baz';
 function bazRefresh(){if(S&&bazIsOpen())bazModal();}
 // The way in from the NOC tab: only once there is dark fiber to trade on, and never for a Hyperscaler (its own desk
 // resells its glass, 38-hyper-resale.js, and marketOpen stays shut).
-function bazNocBtn(){if(hyper()||!S.links.some(l=>l.kind==='df'))return '';return btn(`🛒 ${tr('market.open')}`,'marketOpen',{},'');}
+function bazNocBtn(){if(!S.links.some(l=>l.kind==='df'))return '';return btn(`🛒 ${tr('market.open')}`,'marketOpen',{},'');}
 const bazSel=(act,args,opts,cur,lab)=>`<select class="bz-s" data-chg="${act}" data-args="${esc(JSON.stringify(args))}" aria-label="${esc(lab)}">${opts.map(([v,l])=>`<option value="${v}"${v===cur?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const bazChips=(act,vals,cur,L)=>vals.map(v=>`<button class="bz-chip${v===cur?' on':''}" data-act="${act}" data-args='{"v":"${v}"}' aria-pressed="${v===cur}">${L[v]}</button>`).join('');
-function bazModal(){if(!S||pzOn())return;const card=$('modalCard'),was=bazIsOpen(),top=was?card.scrollTop:0,T=UI.bazTab=BAZ_TABS.includes(UI.bazTab)?UI.bazTab:'home',D=bazData();
+function bazModal(){if(!S)return;const card=$('modalCard'),was=bazIsOpen(),top=was?card.scrollTop:0,T=UI.bazTab=BAZ_TABS.includes(UI.bazTab)?UI.bazTab:'home',D=bazData();
   const L={home:tr('common.overview'),routes:tr('market.tab_routes'),prod:tr('market.tab_prod'),news:tr('market.tab_news'),scout:tr('market.tab_scout')};
   let h=`<div class="dtitle"><div class="eyebrow">${tr('market.tab')}</div><h2>${tr('market.title')}</h2></div><div class="dhead"><nav class="dtabs" role="tablist">${BAZ_TABS.map(k=>`<button class="${T===k?'on':''}" role="tab" aria-selected="${T===k}" data-act="bazTab" data-args='{"t":"${k}"}'>${L[k]}${k==='routes'&&D.bad?`<span class="cnt red">${D.bad}</span>`:k==='scout'&&!D.bk?' 🔒':''}</button>`).join('')}</nav><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div>`;
   h+=`<div class="bz-body">${bazTabHtml(T,D)}</div>`;

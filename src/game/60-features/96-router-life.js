@@ -16,7 +16,7 @@ const RLC_STEP=0.25,RLC_MAX=3,RLC_UNSUP=0.5,RLC_WARN=180,SPARE_MO=0.25;
 // them crashes USED_RISK more (by their share), a crashed one is a hardware fault that waits USED_DAYS more for an eBuy
 // part unless a spare is on the shelf, and one sells for USED_RESALE of the new price.
 const USED_RISK=1,USED_DAYS=2,USED_RESALE=0.1;
-const rlcOn=()=>!!(S&&S.rlc&&rule('market')&&!pzOn()&&!S.scn&&!S.ar);
+const rlcOn=()=>!!(S&&S.rlc&&rule('market')&&true&&true&&true);
 // The day model g reached you, and the days it is no longer sold new and no longer supported (Infinity: never).
 const rgSince=g=>S.rlc&&S.rlc.on[g]!==undefined?S.rlc.on[g]:null;
 const rgEnd=(g,k)=>{const L=RG[g]&&RG_LIFE[RG[g].v],o=rgSince(g);return L&&o!==null?o+Math.round((k?L[0]+L[1]:L[0])*365):Infinity;};
@@ -81,7 +81,7 @@ function rlcKv(c){const p=S.pops[c],g=p.rgen||0,y=rAge(c)/365,s=rgState(g),e0=rg
 // buttons to stock or sell spares. Spares cost a share of the model's monthly fee.
 function rlcBox(){const by={};for(const c in S.pops){const p=S.pops[c],g=p.rgen||0,o=by[g]=by[g]||{n:0,pops:0,age:0};o.n+=p.routers||1;o.pops++;o.age+=rAge(c)*(p.routers||1);}
   const gs=[...new Set([...Object.keys(by).map(Number),...Object.keys(S.rsp||{}).map(Number),...(S.rgFav||[])])].filter(g=>RG[g]).sort((a,b)=>RG[a].cls-RG[b].cls||RG[a].cap-RG[b].cap||a-b);
-  const row=g=>{const o=by[g],sh=shelfN(g),nw=rgNew(g),cn=rChassis(g,0),cu=rChassis(g,'used'),can=rgOpen(g)&&RG[g].cost>0&&!pzOn();
+  const row=g=>{const o=by[g],sh=shelfN(g),nw=rgNew(g),cn=rChassis(g,0),cu=rChassis(g,'used'),can=rgOpen(g)&&RG[g].cost>0&&true;
     const e1=rgEnd(g,1);return `<div class="row"><div class="grow"><div class="nm">${esc(RG[g].n)}${rgTag(g)}</div><div class="meta">${[rlcOn()&&e1<Infinity&&rgSup(g)?tr('router_life.sup_until',{date:dateStr(e1)}):'',o?trn('router_life.n_at_pops',o.pops,{r:o.n})+' · '+tr('router_life.x_years',{x:(o.age/o.n/365).toFixed(1)}):'',sh?trn('router_life.n_spares',sh)+(S.rsp[g].u?' '+tr('router_life.n_used',{n:S.rsp[g].u}):'')+' · '+tr('common.price_mo',{price:fmt$((sh-(S.rsp[g].u||0))*Math.round(RG[g].mo*SPARE_MO))}):''].filter(Boolean).join(' · ')}</div>
      <div class="btns">${favB(g)}${can&&nw?btn(tr('router_life.spare_new',{price:fmt$(cn)}),'spareBuy',{g},'ghost sm',S.cash<cn):''}${can?btn(tr('router_life.spare_used',{price:fmt$(cu)}),'spareBuy',{g,u:1},'ghost sm',S.cash<cu):''}${sh?btn(tr('router_life.sell_one',{price:fmt$(Math.round(RG[g].cost*(S.rsp[g].u?USED_RESALE:ROUTER_RESALE)))}),'spareSell',{g},'ghost sm'):''}</div></div></div>`;};
   return `<div class="panel2" id="rlcSec" style="margin-top:12px"><h3>${tr('router_life.fleet')}</h3><p class="meta">${rlcOn()?tr('router_life.fleet_lead_sup'):tr('router_life.fleet_lead_off')}</p>${gs.map(row).join('')}

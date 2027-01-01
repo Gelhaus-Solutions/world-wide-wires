@@ -9,8 +9,8 @@ const HW_SHOCK={opt:{mul:1.5,n:N_('common.optics'),msg:N_('supply_chain.laser_sh
  build:{mul:1.3,n:N_('supply_chain.new_fiber_and_cable_builds'),msg:N_('supply_chain.every_cable_ship_is_booked')}};
 const hwTrend=d=>Math.min(HW_CAP,1+HW_YR*Math.max(0,(d-HW_FREE)/365));
 const hwShock=()=>{const s=S&&S.hw&&S.hw.shock;return s&&s.until>S.day?s:null;},hwLock=()=>{const l=S&&S.hw&&S.hw.lock;return l&&l.until>S.day?l:null;};
-// A rival cornering a kind of hardware, or selling its surplus (rvHwMul, 38-rival-moves.js); a price lock covers both.
-function hwMul(k){if(!S||!rule('market'))return 1;const l=hwLock();if(l)return l.mul;const s=hwShock();return hwTrend(S.day)*(s&&s.k===k?s.mul:1)*rvHwMul(k);}
+// A rival cornering a kind of hardware, or selling its surplus (rvHwMul); a price lock covers both.
+function hwMul(k){if(!S||!rule('market'))return 1;const l=hwLock();if(l)return l.mul;const s=hwShock();return hwTrend(S.day)*(s&&s.k===k?s.mul:1)*1;}
 // A lock costs a little more for a bigger network, and twice as much in the middle of a shortage.
 const hwLockCost=()=>Math.round((80000+30000*Object.keys(S.pops).length)*(hwShock()?2:1)/1000)*1000;
 function hwShockStart(){const k=pick(Object.keys(HW_SHOCK)),n=45+Math.floor(Math.random()*31);S.hw=S.hw||{};S.hw.shock={k,until:S.day+n,mul:HW_SHOCK[k].mul};
@@ -34,9 +34,9 @@ const routerMo=g=>ROUTER_MO+RG[g].mo,cageMo=rt=>Math.max(0,(rt||1)-RCAGE)*CAGE_M
 // no longer sold new); the old ones are sold, or go on the shelf when the player keeps removed routers (S.rkeep, #339).
 // swapNet can be below zero (spares from the shelf, old routers sold): upRouter pays it out; swapCost shows at least 0.
 const ROUTER_RESALE=0.3,tradeIn=(g,n)=>Math.round(RG[g].cost*n*ROUTER_RESALE),swapBuy=(c,g,u,sh)=>{const rt=S.pops[c].routers||1,n=rt-Math.min(sh===undefined?shelfN(g):sh,rt);
-  return Math.round(RG[g].cost*n*usedK(buyUsed(g,u))*hwMul('rt')*techMul(RG[g].lvl));},swapNet=(c,g,u)=>swapBuy(c,g,u)-(S.rkeep&&!pzOn()?0:popResale(S.pops[c])),swapCost=(c,g,u)=>Math.max(0,swapNet(c,g,u));
+  return Math.round(RG[g].cost*n*usedK(buyUsed(g,u))*hwMul('rt')*techMul(RG[g].lvl));},swapNet=(c,g,u)=>swapBuy(c,g,u)-(S.rkeep?0:popResale(S.pops[c])),swapCost=(c,g,u)=>Math.max(0,swapNet(c,g,u));
 // Routers one building holds: a POP with more sites (siteN()) holds as many in each.
-const RMAX=16,rMax=c=>pzOn()?RMAX:RMAX*siteN(S.pops[c]);
+const RMAX=16,rMax=c=>RMAX*siteN(S.pops[c]);
 // The plain, badge-less model of each class is the default upgrade path; the others are side-grades.
 const mainRG=k=>RG.findIndex(r=>r.cls===k&&!r.badge);
 // Ports and waves beyond 1.6T / 6.4T only show once a router that takes them is unlocked, or already runs at a POP:

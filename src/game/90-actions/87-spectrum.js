@@ -19,4 +19,3 @@ Object.assign(ACT,{
   l.ch.splice(i,1);S.spares=S.spares||{};S.spares[a.o]=(S.spares[a.o]||0)+1;after();};}
 // Handed back before its term ends: the rest of the term is due, on the confirming click.
 {const f=ACT.rmLink;ACT.rmLink=a=>{const l=a&&S.links.find(x=>x.id===a.id);if(l&&l.kind==='spec'&&UI.confirm===l.id){const c=rsBreak(l);if(c>0&&!spend(c))return;}return f(a);};}
-FREEZE_ACTS.push('orderSpec');

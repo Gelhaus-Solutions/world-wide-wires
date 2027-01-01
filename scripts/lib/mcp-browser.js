@@ -26,14 +26,14 @@ function localSchema() {
 // changed arguments, domains or docs, so the comparison is deep.
 const drift = (live, local = localSchema()) => CONTRACT.filter((k) => JSON.stringify(live && live[k]) !== JSON.stringify(local[k]));
 
-// The relay's token: given (opts.token, SOT_RELAY_TOKEN), or read from the file the dev server for that port writes
+// The relay's token: given (opts.token, WW_RELAY_TOKEN), or read from the file the dev server for that port writes
 // (opts.tokenFile, --relay-token-file), again on every connect, so a restarted dev server's new token is picked up.
 function relayToken(opts) {
   const file = opts.tokenFile ? String(opts.tokenFile) : relayTokenFile(opts.port);
-  const token = opts.token || process.env.SOT_RELAY_TOKEN || '';
+  const token = opts.token || process.env.WW_RELAY_TOKEN || '';
   return {
     token: token ? () => token : () => readRelayToken(file),
-    tokenHint: token ? 'the token given does not match this dev server\'s run' : `npm run dev writes it to ${file} when it starts; or give --relay-token-file or SOT_RELAY_TOKEN`,
+    tokenHint: token ? 'the token given does not match this dev server\'s run' : `npm run dev writes it to ${file} when it starts; or give --relay-token-file or WW_RELAY_TOKEN`,
   };
 }
 

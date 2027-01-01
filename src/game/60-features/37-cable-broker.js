@@ -26,7 +26,7 @@ function showBaronWin(){openModal(`<h1 style="font-family:var(--display);font-si
 /* Carriers call the broker now and then (about three times a year, from day 60) with a capacity deal on a route the
    capacity conferences trade: the same deals at the same terms, without the trip. Picked by a hash of the day, so a
    broker's other dice roll as they would. */
-function brokerDay(d){if(d<BROKER_CALL_FROM||S.scn||hstr(S.asn+'|capcall|'+d)%BROKER_CALL!==0)return;
+function brokerDay(d){if(d<BROKER_CALL_FROM||hstr(S.asn+'|capcall|'+d)%BROKER_CALL!==0)return;
   const pool=Object.values(CAP_ROUTES).flat().filter(r=>isCity(r[0])&&isCity(r[1])&&!S.offers.some(o=>o.city===r[0]&&o.city2===r[1]&&o.type===r[2]));if(!pool.length)return;
   const [a,b,t]=pool[hstr(S.asn+'|caproute|'+d)%pool.length],T=BIZ_T[t];
   const nm=()=>{const list=T.names.filter(n=>!S.usedNames.includes(n)),n=list.length?pick(list):pick(T.names);useName(n);return n;};

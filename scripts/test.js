@@ -5,8 +5,8 @@
 //
 //   npm test                                   everything but the slow tier
 //   npm test -- --slow                         only the slow tier: tests/*.slow.test.js (long played games, fuzzing,
-//                                              routing equivalence, timing, the relay). CI runs it nightly and before
-//                                              every release; run it yourself when you touch what it covers
+//                                              routing equivalence, timing, the relay). CI does not run it: run it
+//                                              yourself when you touch what it covers
 //   npm test -- --all                          both
 //   npm test -- tests/peering-2.test.js          just these files (other arguments go to node --test)
 //   npm test -- --shard 2/4                    one of four parts of about equal time
@@ -18,9 +18,8 @@
 //   npm test -- --stress 8 tests/x.test.js     hunt a flaky test: 8 copies of these files at once, on a machine kept
 //                                              busier than CI ever is, and how many runs failed (and why)
 //
-// Parts are balanced by tests/durations.json, each file's typical seconds. CI keeps it fresh in its cache from every
-// run on main (.github/workflows/ci.yml); npm run test:timings rewrites the committed copy. A file missing from it
-// counts as a typical one, so a stale list only makes the parts a little uneven.
+// Parts are balanced by tests/durations.json, each file's typical seconds (CI runs four parts). npm run test:timings
+// rewrites it. A file missing from it counts as a typical one, so a stale list only makes the parts a little uneven.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');

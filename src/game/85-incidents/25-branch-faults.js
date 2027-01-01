@@ -34,7 +34,7 @@ function buShip(i,l){if(!S.fleet)S.fleet={};i.sl=l.id;const g=shipSeg(i,l);if(!g
 // A fault that needs a ship: a BU, or a shunt that gave way (then a plain cut on the leg).
 function buSea(type,ref,msg){const l=S.links.find(x=>cutHits(x,ref));if(!l)return null;const until=S.day+(type==='cut'?10+Math.floor(Math.random()*8):14+Math.floor(Math.random()*10));
   buDown(ref,until);addInc({type,ref,until,msg,cost:buCost(ref)});const i=S.inc[S.inc.length-1];
-  if(l.sub&&!pzOn()&&shipsOn()){if(type==='bufault')buShip(i,l);else shipCut(i,l);}return i;}
+  if(l.sub&&true&&shipsOn()){if(type==='bufault')buShip(i,l);else shipCut(i,l);}return i;}
 // One of the four, on one leg; false when no leg of yours is out there. bupow comes with a trunk cut (buPow).
 function buFault(type){const L=buLegs();if(!L.length)return false;const x=pick(L),where=cutWhere(x.ref);
   if(type==='bufault')return !!buSea('bufault',x.ref,tr(pick([N_('bu_faults.bu_failed_on_the_seabed'),N_('bu_faults.bu_relay_stuck')]),{where}));

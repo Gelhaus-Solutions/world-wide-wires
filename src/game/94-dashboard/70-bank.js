@@ -47,7 +47,7 @@ function renderBank(){
     h+=`<div class="loan boffer${o.id===best?' best':''}"><span class="logo" style="--c:${B.col}">${initials(B)}</span><div class="grow">
     <div class="bhd"><div class="nm">${esc(B.name)}</div><b class="bamt">${fmt$(o.amount)}</b></div>
     <div class="meta bblurb" title="${esc(B.blurb)}">${o.id===best?tag('★ '+tr('bank.best_deal'),'st on')+' ':''}${bad?tag('✗ '+trn('bank.n_broken_now',bad),'paid')+' ':''}${tr('bank.offer_ends_in_n_d',{n:o.exp-S.day})} · ${esc(B.blurb)}</div>
-    <div class="bfacts">${fact(tr('common.monthly'),mo)}${fact(tr('common.cost'),c===null?'∞':'+'+fmt$(c))}${fact(tr('bank.term'),B.equity?'∞':tr('bank.n_mo',{n:o.term}))}${B.equity?'':fact(tr('bank.rate'),o.model==='transit'?'—':(o.apr*100).toFixed(1)+'%')}</div>
+    <div class="bfacts">${fact(tr('common.monthly'),mo)}${fact(tr('common.cost'),c===null?'∞':'+'+fmt$(c))}${fact(tr('bank.term'),B.equity?'∞':tr('bank.n_mo',{n:o.term}))}${B.equity?'':fact(tr('bank.rate'),o.model==='transit'?'-':(o.apr*100).toFixed(1)+'%')}</div>
     ${covList({covs:o.covs,start:S.day,base:{sub:S.links.filter(x=>x.sub).length}})}
     <div class="bfoot">${catches(o)?`<div class="terms">${catches(o)}</div>`:''}<div class="btns">${btn(tr('bank.take_the_money'),'takeLoan',{id:o.id},'pink sm')}${btn(tr('common.no_thanks'),'declineLoan',{id:o.id},'ghost sm')}</div></div></div></div>`;}
   h+=`<h3 class="bh3">${tr('common.your_loans')}</h3>`;
@@ -57,6 +57,5 @@ function renderBank(){
     ${B.equity?`<div class="meta">${tr('bank.taking_pct_of_your_revenue_every',{pct:pct(l.share)})}</div>`:`<div class="bprog"><div class="bar me"><i style="width:${done}%"></i></div><span class="meta">${tr('bank.pct_repaid',{pct:Math.round(done)+'%'})}</span></div><div class="meta">${tr('common.still_owed')} ${fmt$(l.bal)} · ${loanLine(l)}</div>`}
     ${bad.length||!l.covs.length?'':`<button class="lnk bcovs" data-act="bankFold" data-args='${JSON.stringify({k})}' aria-expanded="${!!open}">${open?'▾':'▸'} ✓ ${trn('bank.n_conditions_kept',l.covs.length)}</button>`}${open?covList(l):''}${l.breach>=1?`<div class="why">${trn('bank.condition_broken_for_n_day',l.breach)} ${l.breach<10?tr('bank.penalty_in_n_days',{n:10-l.breach}):tr('bank.penalties_are_running')}</div>`:''}
     <div class="btns" style="margin-top:6px">${btn(UI.confirm===l.id?tr('bank.really_pay_price',{price:fmt$(cost)}):B.equity?tr('bank.buy_them_out_price',{price:fmt$(cost)}):tr('bank.repay_early_price_incl_2_fee',{price:fmt$(cost)}),'repayLoan',{id:l.id},UI.confirm===l.id?'red sm':'sm',S.cash<cost)}</div></div></div>`;}
-  h+=pieGovBank();
   if(h!==UI._bh){UI._bh=h;$('bankCard').innerHTML=h;}
 }

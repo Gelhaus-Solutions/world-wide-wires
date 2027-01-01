@@ -241,7 +241,7 @@ const CABLE_PAIRS=CABLES.flatMap(c=>{const whole=['cab:'+c.id];return c.pairs.ma
 // a cable of your own (seaPorts()) starts from those shores when no sea is close to the city itself.
 {const sh=(e,q)=>{const C=CITY[e];if(C)(C.shore||(C.shore=[])).push(q);};
  for(const c of CABLES)for(const [a,b,mid] of c.pairs.concat(c.segs||[]))if(mid&&mid.length){sh(a,mid[0]);sh(b,mid[mid.length-1]);}}
-function cablesOk(a,b){const ban=S&&S.ev&&S.ev.landban&&S.ev.landban.until>S.day&&[a,b].includes(S.ev.landban.city);if(ban)return [];const rl=S&&S.scn&&S.scn.rules,bp=rl&&rl.banPairs,bc=rl&&rl.banCities;return bp||bc?cablesFor(a,b).filter(c=>!(bp&&(bp.includes(c.cid+':'+c.a+'-'+c.b)||bp.includes(c.cid+':'+c.b+'-'+c.a)))&&!(bc&&(bc.includes(c.a)||bc.includes(c.b)))):cablesFor(a,b);}
+function cablesOk(a,b){const ban=S&&S.ev&&S.ev.landban&&S.ev.landban.until>S.day&&[a,b].includes(S.ev.landban.city);if(ban)return [];return cablesFor(a,b);}
 function cablesFor(a,b){return CABLE_PAIRS.filter(c=>(c.a===a&&c.b===b)||(c.a===b&&c.b===a));}
 // Cables that once landed in the wrong city and now land where they really do (Bogotá's: Cartagena and Barranquilla;
 // SAFE at Kochi for Bangalore, not Mumbai; EASSy ends at Port Sudan, Equiano never reached Spain, ACE never Angola).
@@ -262,7 +262,7 @@ const ALLC=CITIES.filter(c=>!c.cn&&!c.ru&&!c.ixOnly).map(c=>c.id);
 /* City density: a small city (P under 60) does not sit within 300 km of a bigger city in the same country, unless it
    is a cable landing or a capital (tests/regions.test.js enforces it). Cities retired by that rule are marked off:
    they stay in the data so old saves keep their POPs there, but new games never see them. */
-const cityOn=id=>{const c=CITY[id];return !!c&&(!(c.off||cnPark(c)&&!hyper())||!!(S&&(S.pops[id]||S.ixp[id]!==undefined)));};
+const cityOn=id=>{const c=CITY[id];return !!c&&(!(c.off||cnPark(c)&&true)||!!(S&&(S.pops[id]||S.ixp[id]!==undefined)));};
 // No customer of any kind calls from North Korea: sanctions, and the whole country moves well under 1 Gbps.
 const bizCity=c=>CITY[c].cc!=='KP';
 const OFFC=ALLC.filter(c=>!CITY[c].off&&bizCity(c));

@@ -15,18 +15,13 @@ function snubWhy(sn){const d=Math.max(1,sn.until-S.day);return sn.why+' '+trn('s
 const paidFree=n=>!!(n&&n.freeLv&&lvl()>=n.freeLv);
 function peerOk(id,via,city){
   const n=NET[id],dem=R.demTo[id]||0;
-  if(n.fed)return {ok:false,why:tr('fedplay.by_request')};
-  if(modeOn('outcast')&&via==='ix'&&!S.myIx[city])return {ok:false,why:tr('sold_out.outcast_blocks_public_ix_peering')};
   if(merged(id)){const m=MERGERS.find(x=>x.id===id);return {ok:false,why:tr('mergers.now_part_of_net',{net:esc(NET[m.into].name)})};}
   const sn=snub(id,city);if(sn&&(via==='ix'||sn.all))return {ok:false,snub:true,why:snubWhy(sn)};
   if(msfNope(id,city))return {ok:false,why:tr(MSF_NOPE[hstr(ixCity(city)+S.day)%MSF_NOPE.length])};
   if(via==='ix'&&city&&isRemote(city)&&noRemote(id))return {ok:false,remote:true,why:REMOTE_WHY[hstr(id)%REMOTE_WHY.length]};
-  if(txDark(id))return {ok:false,why:txDarkWhy(id)};// Wholesale: a dispute, or your depeer (48-peering-disputes.js)
-  // Wholesale: a customer buys rather than peers; the rest the policy refuses are turned away at exchanges only.
-  if(txOn()&&(via==='pni'?txCust(id):txRefuses(id,city)))return {ok:false,why:txCust(id)?tr('sold_out.they_buy_transit_from_you'):tr('sold_out.your_peering_policy_turns_them_away')};
   if(n.pol==='open')return {ok:true};
   // In the Cogentle Spat, Goggle's peering desk wants eight times the usual traffic first, so cheap Cogentle-only transit really costs you Goggle (playtest).
-  if(n.pol==='selective'){const need=Math.round((via==='pni'?n.minPni:n.minIx)*confBoost(id)*salesPeerMul()*(id==='ggl'&&scnRule('spat')?8:1));return dem>=need?{ok:true}:{ok:false,why:tr('sold_out.wants_need_gbps_of_traffic_from',{need,dem:dem.toFixed(1)})};}
+  if(n.pol==='selective'){const need=Math.round((via==='pni'?n.minPni:n.minIx)*confBoost(id)*salesPeerMul()*(1));return dem>=need?{ok:true}:{ok:false,why:tr('sold_out.wants_need_gbps_of_traffic_from',{need,dem:dem.toFixed(1)})};}
   if(n.pol==='paid'&&paidFree(n))return via==='pni'?{ok:true,free:true}:{ok:false,why:tr('sold_out.peers_with_you_for_free_now')};
   if(n.pol==='paid')return via==='pni'?{ok:true,fee:n.paidFee}:{ok:false,why:n.perG?tr('sold_out.sender_pays_a_paid_pni_only',{fee:fmt$(n.paidFee),g:fmt$(n.perG)}):tr('sold_out.paid_peering_only_over_a_pni')};
   if(n.type!=='t1'){if(via!=='pni')return {ok:false,why:tr('sold_out.only_peers_over_pnis_and_only')};const need=Math.round(60*confBoost(id));return dem>=need||isTier2()?{ok:true}:{ok:false,why:tr('sold_out.wants_you_to_be_a_tier',{need,dem:dem.toFixed(1)})};}

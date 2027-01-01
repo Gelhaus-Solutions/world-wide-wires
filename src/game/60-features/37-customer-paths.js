@@ -3,7 +3,7 @@
    no link of their own: routing picks their path every day. Moving one pins it to a list of cities, b.pin. While a link
    on the pin is down it follows routing, as a protected wave would, and it comes back by itself. */
 const PATH_ALT=3,PATH_FAR=1000;
-const pathKind=b=>{const T=BIZ_T[b.type];if(pzOn()||!T||capPend(b)||!b.city2)return '';return T.fiber?(b.link?'fiber':''):T.l2&&!b.sites?'circuit':'';};
+const pathKind=b=>{const T=BIZ_T[b.type];if(!T||capPend(b)||!b.city2)return '';return T.fiber?(b.link?'fiber':''):T.l2&&!b.sites?'circuit':'';};
 const pathCity=c=>CITY[c].name,pathStr=p=>p.map(pathCity).join(' → ');
 const samePair=(l,a,b)=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a);
 const fibLab=l=>tr('customer_paths.fiber_label',{name:l.cname?esc(l.cname):capName(l),km:Math.round(l.km).toLocaleString()});
@@ -16,7 +16,6 @@ function fiberNo(b,l){const n=b.slots||1,hold=cmHoldL(l);
     return free>=n*g?'':tr('customer_paths.not_enough_spare_capacity',{free:fmtCap(free),g:fmtCap(n*g),hold});}
   if(!l.own)return tr('customer_paths.only_your_own_fiber_rents_pairs');
   if(b.type==='dfpair')return pairFree(l)?'':tr('customer_paths.its_spare_pairs_are_taken');
-  if(trPart(l)&&(b.type==='pairs'||jnSpare(l)<n))return tr('customer_paths.its_spare_pairs_are_taken');
   return S.biz.some(x=>x!==b&&x.link===l.id&&['pairs','capfib','dfpair'].includes(x.type))?tr('customer_paths.its_spare_pairs_are_taken'):'';}
 // The working fibers it could go to, those on another trench first.
 function fiberTargets(b){const cur=S.links.find(l=>l.id===b.link),t=new Set(cur?srlgsOf(cur):[]);
@@ -58,24 +57,15 @@ function pathNow(b,G){if(b.pin&&pathHops(G,b.pin))return b.pin;
   return pathWalk(G,b.city,b.city2,e=>on(e)?1:Infinity)||pathWalk(G,b.city,b.city2,b.route==='fast'?e=>e.lat+0.05:e=>e.w);}
 // Paths that avoid what is in use: each one is priced as if every trench already used were nearly unusable, so the next
 // one is the most diverse there is, sharing a trench only if there is no way round it.
-// A circuit routing sent through orbit (R.pie.flows, kind 'c', #379): fiber paths between the same POPs only list the
-// cities, so the panels name the sky leg from the flow itself. Its fiber legs, for the diversity of the paths offered.
-const pathSky=b=>{const P=R&&R.pie;if(b.pin||!P||!P.flows)return null;const f=P.flows.find(x=>x.k==='c'&&x.id===b.id);return f&&f.hops.some(h=>h.k!=='f')?f:null;};
-function skyStr(f){const o=[pathCity(f.a)];let c=f.a,up=false;const to=x=>{if(x!==c){o.push(pathCity(x));c=x;}};
-  for(const h of f.hops){if(h.k==='f'||h.k==='down'){if(h.k==='down')up=false;to(h.city);}
-    else if(!up){up=true;c=null;o.push(h.cr&&CRUSTS[h.cr]?tr('customer_paths.through_crust',{crust:tr(CRUSTS[h.cr].n)}):tr('customer_paths.through_orbit'));}}
-  to(f.b);return o.join(' → ');}
-const skyLegs=f=>{const o=[];let c=f.a;for(const h of f.hops){if(h.k==='f'){o.push(hopKey(c,h.city));c=h.city;}else if(h.k==='down')c=h.city;}return o;};
 // Where a path loses bandwidth: each span, and each POP's routers, with less room than the customer wants, tightest first. Room is what is left
 // after everything else on it, plus what this customer already takes there (it goes with the customer). Paths are lists of cities, so span i joins p[i] and p[i+1].
 function pathBottleneck(b,p,hops,own,ownN,got){const out=[];
   hops.forEach((e,i)=>{const room=Math.max(0,e.cap-e.load+(own.has(e.k)?got:0));if(room<b.bw)out.push({a:p[i],z:p[i+1],room,cap:e.cap,link:e.link});});
   for(const c of p){const cap=R.nodeCap&&R.nodeCap[c];if(!(cap>0))continue;const room=Math.max(0,cap-((R.nodeLoad&&R.nodeLoad[c])||0)+(ownN.has(c)?got:0));if(room<b.bw)out.push({c,room,cap});}
   return out.sort((x,y)=>x.room-y.room);}
-function circuitTargets(b){const G=pathEdges(),sky=pathSky(b),now=pathNow(b,G);if(!now)return {now:null,sky,alts:[],bn:[]};
-  // Through orbit, the fiber path pathNow() names is not in use: it is offered like any other.
-  const hops=sky?skyLegs(sky).map(k=>G.E[k]).filter(Boolean):pathHops(G,now)||[],used=new Set(),seen=new Set(sky?[]:[now.join()]),own=new Set(hops.map(e=>e.k)),got=R.l2&&R.l2[b.id]||0,alts=[];
-  const nowT=new Set(),ownN=new Set(sky?[b.city,b.city2]:now),bn=sky?[]:pathBottleneck(b,now,hops,own,ownN,got);for(const e of hops)for(const t of e.ts){nowT.add(t);used.add(t);}
+function circuitTargets(b){const G=pathEdges(),now=pathNow(b,G);if(!now)return {now:null,alts:[],bn:[]};
+  const hops=pathHops(G,now)||[],used=new Set(),seen=new Set([now.join()]),own=new Set(hops.map(e=>e.k)),got=R.l2&&R.l2[b.id]||0,alts=[];
+  const nowT=new Set(),ownN=new Set(now),bn=pathBottleneck(b,now,hops,own,ownN,got);for(const e of hops)for(const t of e.ts){nowT.add(t);used.add(t);}
   for(let i=0;i<PATH_ALT+1&&alts.length<PATH_ALT;i++){const p=pathWalk(G,b.city,b.city2,e=>{for(const t of e.ts)if(used.has(t))return (e.w+1)*PATH_FAR;return e.w+1;});if(!p)break;
     const h=pathHops(G,p);for(const e of h)for(const t of e.ts)used.add(t);if(seen.has(p.join()))continue;seen.add(p.join());
     // Full routers stop a circuit as surely as a full span (compute() reserves both), so they count in its room too.
@@ -84,11 +74,11 @@ function circuitTargets(b){const G=pathEdges(),sky=pathSky(b),now=pathNow(b,G);i
     // Over its limit there: routing lets it ride standby links if that is enough (l2Standby()).
     if(l2Budget(b)<Infinity&&!latOk(lat,b.latMax)&&room>=b.bw-1e-6){const m=l2Mix(h,e=>at.get(e),b.latMax+0.049);if(m&&m.sb.size)lat=m.ms;}
     alts.push({p,shared:h.filter(e=>[...e.ts].some(t=>nowT.has(t))).length,km:h.reduce((a,e)=>a+e.km,0),lat,room,bn});}
-  // Today's latency is routing's own figure, the one contracts are held to and the panels show. Through orbit, or split
+  // Today's latency is routing's own figure, the one contracts are held to and the panels show. Split
   // over several paths (the circuit is as slow as its slowest one), there is no single path to give the km of.
-  const split=!sky&&R.l2split&&R.l2split[b.id]>1?R.l2split[b.id]:0,mine=sky||split,rl=R.l2lat&&R.l2lat[b.id];
+  const split=R.l2split&&R.l2split[b.id]>1?R.l2split[b.id]:0,mine=split,rl=R.l2lat&&R.l2lat[b.id];
   const km=mine?null:hops.reduce((a,e)=>a+e.km,0),lat=mine||isFinite(rl)?rl:hops.reduce((a,e)=>a+e.lat+0.05,0);
-  alts.sort((x,y)=>x.shared-y.shared||x.lat-y.lat);return {now,sky,alts,bn,km,lat,split};}
+  alts.sort((x,y)=>x.shared-y.shared||x.lat-y.lat);return {now,alts,bn,km,lat,split};}
 // Why a circuit runs over several paths, as its Route line says it (routeCtl()): Auto-TE spreads it, a scenic one takes two.
 const splitWhy=(b,n)=>S.te&&S.te.on&&S.te.l2&&coreTE()?tr('routing.l2_split_paths',{n}):b.route==='scenic'?tr('sites_and_service.split_over_two_equally_quiet_paths'):'';
 // A bottleneck in words: the span (or the POP's routers) and how much of it is free. Today's path lists the three tightest;
@@ -101,8 +91,7 @@ function pinRoute(p,edges){const path=[];for(let i=1;i<p.length;i++){const e=edg
 // Under a customer in the panels.
 function pathCtl(b){if(!pathKind(b))return '';
   const pin=b.pin?`<div class="meta">${tr('customer_paths.pinned_to_path',{path:esc(pathStr(b.pin))})}${pinUp(b)?'':` · <b style="color:var(--bad)">${tr('customer_paths.that_path_is_down')}</b>`}</div>`:'';
-  const sky=pathSky(b),orb=sky?`<div class="meta">${tr('customer_paths.rides_orbit',{path:esc(skyStr(sky))})}</div>`:'';
-  return `${pin}${orb}<div class="btns">${btn(tr('customer_paths.move_to_another_path'),'pathOpen',{id:b.id},'ghost sm')}</div>`;}
+  return `${pin}<div class="btns">${btn(tr('customer_paths.move_to_another_path'),'pathOpen',{id:b.id},'ghost sm')}</div>`;}
 function pathModal(b){const a=pathCity(b.city),z=pathCity(b.city2),k=pathKind(b);let h=`<div style="display:flex;align-items:center"><h2 style="font-size:24px">${tr('customer_paths.move_name',{name:esc(b.name)})}</h2><button class="x" data-act="closeModal" aria-label="${tr('common.close')}">×</button></div>`;
   const row=(nm,meta,tag,button)=>`<div class="row"><div class="grow"><div class="nm">${nm}${tag?` <span class="tag st">${tag}</span>`:''}</div>${meta?`<div class="meta">${meta}</div>`:''}</div>${button}</div>`;
   if(k==='fiber'){const cur=S.links.find(l=>l.id===b.link),T=fiberTargets(b);
@@ -110,10 +99,9 @@ function pathModal(b){const a=pathCity(b.city),z=pathCity(b.city2),k=pathKind(b)
     if(cur)h+=`<div class="kv"><span>${tr('customer_paths.now_on')}</span><b>${fibLab(cur)}</b></div>`;
     if(!T.length)h+=`<p class="empty">${tr('customer_paths.no_other_working_fiber',{a,b:z})}</p>`;
     for(const t of T)h+=row(fibLab(t.l),t.no,t.diverse?tr('customer_paths.fully_diverse'):tr('customer_paths.same_trench'),btn(tr('customer_paths.move'),'pathMove',{id:b.id,link:t.l.id},'sm',!!t.no));}
-  else{const {now,sky,alts,bn,km,lat,split}=circuitTargets(b);
+  else{const {now,alts,bn,km,lat,split}=circuitTargets(b);
     h+=`<p class="lead" style="margin-top:6px">${tr('customer_paths.routing_chooses_this_circuit',{a,b:z})}</p>`;
-    if(sky)h+=`<div class="kv"><span>${tr('customer_paths.now_on')}</span><b>${esc(skyStr(sky))}</b></div>${isFinite(lat)?`<p class="meta">${tr('common.ms_ms_one_way',{ms:lat.toFixed(1)})}</p>`:''}<p class="meta">${tr('customer_paths.orbit_is_faster')}</p>`;
-    else if(now)h+=`<div class="kv"><span>${tr('customer_paths.now_on')}</span><b>${esc(pathStr(now))}</b></div><p class="meta">${split?[isFinite(lat)?tr('common.ms_ms_one_way',{ms:lat.toFixed(1)}):'',splitWhy(b,split)].filter(Boolean).join(' · '):tr('customer_paths.path_facts',{km:Math.round(km).toLocaleString(),ms:lat.toFixed(1)})}</p>`;
+    if(now)h+=`<div class="kv"><span>${tr('customer_paths.now_on')}</span><b>${esc(pathStr(now))}</b></div><p class="meta">${split?[isFinite(lat)?tr('common.ms_ms_one_way',{ms:lat.toFixed(1)}):'',splitWhy(b,split)].filter(Boolean).join(' · '):tr('customer_paths.path_facts',{km:Math.round(km).toLocaleString(),ms:lat.toFixed(1)})}</p>`;
     // Where today's path is short of what the customer pays for: the tightest spans and routers, each with a way to open it.
     if(bn.length){h+=`<p class="meta" style="margin:10px 0 0"><b>${tr('customer_paths.bottlenecks')}</b></p>`;
       for(const x of bn.slice(0,BN_SHOWN))h+=row(`<b style="color:var(--bad)">${bnTxt(x)}</b>`,'','',bnBtn(x));}

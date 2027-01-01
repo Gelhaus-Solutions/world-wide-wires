@@ -24,7 +24,7 @@
    reach  a POP served at QX_OK in each of the QX_BIG biggest cities you may open one in.
    cable  QL_G carried between two continents on an ocean cable of your own (S.cabsys: a route with cs, lit). Orbit was
           the first idea, but a constellation costs billions before its first customer; a cable costs tens of millions
-          and two years at sea. Level 28 still opens the rocket company to anyone, Tier 1 or not (pieCanBuild()).
+          and two years at sea. 
    dsn    the Deep Space Network: well-served POPs where Mars missions reach Earth (QX_DSN: near Goldstone, Madrid and
           Canberra, a third of the world apart), and two separate paths between every two of them. Mars customers were
           the first idea, but their offers are rare and their latency budgets rarely buildable: it was luck.
@@ -47,7 +47,7 @@ const QX_KINDS=['flood','sea','land','drill','two','tidy','watts','port','cache'
 // network is (watts, caches, paths, cities, orbit, zones) holds for QX_HOLD days, so none is met the day its level opens.
 const QX_HOLD=7,QX_RUNS={tidy:QX_TIDY,port:QX_PORT_D,dsn:QX_HOLD,watts:QX_HOLD,cache:QX_HOLD,mesh:QX_HOLD,reach:QX_HOLD,cable:QX_HOLD,tz:QX_HOLD};
 const qxNew=()=>({lv:0,at:0,m:{},dr:{},st:{},ln:null,lnd:0,y:null,yd:0,last:null});
-const qxOn=()=>qlOn()&&!!S.qx&&!S.scn;
+const qxOn=()=>qlOn()&&!!S.qx&&true;
 // --- paper tests of cuts. A key: a city (a metro, as level 14), 'sea:'+unit, 'land:'+unit, 'two:'+city+'|'+unit.
 function qxSplit(k){const i=k.indexOf(':');if(i<0)return {c:k,u:null,keep:QL_KEEP};const t=k.slice(0,i),r=k.slice(i+1);
   if(t!=='two')return {c:null,u:r,keep:QL_KEEP};const j=r.indexOf('|');return {c:r.slice(0,j),u:r.slice(j+1)||null,keep:QX_TWO_KEEP};}
@@ -114,7 +114,7 @@ const qxMeshOk=()=>{const L=qxMesh();return L.length===QX_RING.length&&L.every(x
 const qxOpen=()=>CITIES.filter(c=>cityOn(c.id)&&!qlShut(c));
 const qxGood=c=>!!S.pops[c]&&popUp(c)&&(R.cityDem[c]||0)>1&&qlShare(c)>=QX_OK;
 const QX_BG={k:'',L:[]};
-const qxBig=()=>{const k=S.asn+'|'+geoOn()+'|'+modeOn('autarky')+'|'+S.day;if(QX_BG.k!==k){QX_BG.k=k;QX_BG.L=qxOpen().sort((a,b)=>b.P-a.P||(a.id<b.id?-1:1)).slice(0,QX_BIG).map(c=>c.id);}return QX_BG.L;};
+const qxBig=()=>{const k=S.asn+'|'+false+'|'+false+'|'+S.day;if(QX_BG.k!==k){QX_BG.k=k;QX_BG.L=qxOpen().sort((a,b)=>b.P-a.P||(a.id<b.id?-1:1)).slice(0,QX_BIG).map(c=>c.id);}return QX_BG.L;};
 // Served well: what was ordered arrives, and every promise holds (a Mars link over its latency budget does not count).
 const qxBizOk=b=>bizSf(b)>=QX_OK&&reqOk(b);
 // What your own ocean cables carry between two continents today.
@@ -127,7 +127,7 @@ function qxDsn(){const g=divGraph(),L=[];for(let i=0;i<3;i++)for(let j=i+1;j<3;j
 const qxZone=c=>{const z=Math.round(CITY_LL[c][0]/15);return z<-11?12:z;};
 const qxZones=()=>new Set(Object.keys(S.pops).filter(c=>CITY_LL[c]&&qxGood(c)).map(qxZone));
 // --- the last year: as level 16's, stricter, and the cables really break too
-const qxBad=()=>QX_BAD+(rule('chaos')==='spicy'?QX_BAD_HARD:0)+(modeOn('perseverance')?QX_BAD_HARD:0);
+const qxBad=()=>QX_BAD+(rule('chaos')==='spicy'?QX_BAD_HARD:0)+0;
 const qxYearCan=()=>qlKind()==='last'&&!S.qx.y&&!S.qx.yd&&!S.lost;
 const qxDay=(y,k,t)=>y.s+Math.floor(QL_YEAR/QX_Q)*k+15+hstr(S.asn+'|qx'+t+'|'+y.s+'|'+k)%60;
 function qxBadDay(y,d){const x=y.cd===d-1?y.c:null,o=x&&R.cityDem[x]||0,s=R.served+(R.gfwLost||0)-(x&&R.citySrv[x]||0),n=R.demand-o;
@@ -147,8 +147,6 @@ function* qxDayRun(d){if(!qxOn())return;const Q=S.qx,k=qlKind();
   if(y.k<QX_Q&&d>=qxDay(y,y.k,'k')){y.k++;yield* failureRun('cut');}}
 function qxMorning(d){const Q=S&&S.qx;if(!Q||!qxOn())return;
   if(Q.lv!==S.lvl){Q.lv=S.lvl;Q.at=d;Q.st={};Q.ln=null;}
-  // Level 28 opens orbit to a save from before it (99-pie-in-the-sky.js), so level 29 can be reached.
-  if(S.lvl>=28&&!S.pie&&S.mode==='normal'){S.pieV=1;pieInit();track('pie_unlock');toast(`<b>🥧 ${tr('pie.unlocked_title')}</b><br>${tr('trials.pie_unlocked')}`,'goal',[{l:tr('pie.open_pie_control'),act:'pieOpen',args:{}}]);}
   const k=qlKind();if(!k||!QX_KINDS.includes(k))return;
   // A run: the first day of an unbroken stretch of good days, judged on yesterday's routing.
   if(QX_RUNS[k]){if(!(qlBig()&&qxNow(k)))delete Q.st[k];else if(Q.st[k]===undefined)Q.st[k]=d;}

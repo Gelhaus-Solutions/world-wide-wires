@@ -16,7 +16,7 @@ function mkSane(m,o,s){o.lv=int(m.lv,1,MK_LV.length-1,clamp(1+(s.stats.mkSurv|0)
   const r=m.dr;if(!o.on&&r&&typeof r==='object'&&isCity(r.c)&&Array.isArray(r.q)){const q=[...new Set(r.q)].filter(k=>MK_KINDS.some(x=>x[0]===k));o.dr={c:r.c,q,n:int(r.n,q.length,MK_KINDS.length,q.length),log:mkLogOk(r.log,s.day)};o.c=r.c;}}
 const mkDrillCost=()=>Math.round(Math.min(250000,Math.max(5000,(R.revMo||0)*0.05))/1000)*1000;
 // Where drills exist at all: any game with days, except scenarios (their failures are set) and a Hyperscaler (it drains regions, hsDrill).
-const mkDrillOn=()=>!!S&&!!S.monkey&&!S.lost&&!!rule('clock')&&!pzOn()&&!S.scn&&!hyper();
+const mkDrillOn=()=>!!S&&!!S.monkey&&!S.lost&&!!rule('clock');
 const mkDrillKinds=c=>MK_KINDS.map(x=>x[0]).filter(k=>mkAims(k,c).length);
 // Why no drill can start in this city now, or nothing.
 function mkDrillWhy(c){const M=S.monkey;return mkOn()?tr('chaos_monkey.drill_not_visit'):M.dr?tr('chaos_monkey.drill_busy',{city:CITY[M.dr.c].name}):!popUp(c)?tr('chaos_monkey.drill_down',{city:CITY[c].name}):'';}

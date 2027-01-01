@@ -36,52 +36,37 @@ const API_DOMAINS={
   step:{kind:'enum',values:[1,-1]},
   connKind:{kind:'enum',values:['t','p','ix','c','nni']},
   egressKind:{kind:'enum',values:['t','p','ix','c','nni','l2']},
-  // A Wholesale game has Only on my exchange too (mine).
-  peerPolicy:{kind:'enum',values:()=>(S&&txOn()?PPOL_TX:PPOL).slice()},
-  // Wholesale: a setting of the policy card (txPol, TX_POL in 49-paid-peering.js) and its value (a string or an index).
-  txPolKey:{kind:'enum',values:()=>Object.keys(TX_POL).filter(k=>TX_POL[k].vals)},
-  txPolVal:{kind:'fn',ok:v=>typeof v==='string'||Number.isInteger(v)},
-  // Wholesale: the wholesale rule (txCut).
-  txCut:{table:'TX_CUT',kind:'index'},
-  // Wholesale: the Selective bar, an index into TX_BAR.
-  txBar:{table:'TX_BAR',kind:'index'},
+  peerPolicy:{kind:'enum',values:()=>PPOL.slice()},
   // The intern, their orders and the new-POP template (opsHire, opsToggle, opsParam…).
   internId:{table:'INTERNS',kind:'key'},
   opsKey:{table:'OPSK',kind:'key'},
   // The optical engineering team (optxHire, optxMode…).
   optxSize:{table:'OPTX',kind:'key'},
   optxMode:{kind:'enum',values:['ask','auto']},
-  // Pie staff (pstHire, pstSwap).
-  pstWho:{table:'PST',kind:'key'},
   opsPopKind:{kind:'enum',values:()=>OPS_POP.slice()},
   opsTplKey:{kind:'enum',values:()=>OPS_TPL.slice()},
   // The three POP standards (#315).
   popTier:{kind:'enum',values:()=>POP_TIERS.slice()},
   // The specialist's offers: a seat on a consortium cable, the charter, a vendor demo.
   seatPairs:{kind:'enum',values:()=>SEAT_N.slice()},
-  hsGenKey:{kind:'enum',values:()=>Object.keys(HS_GEN)},
   callAmount:{kind:'enum',values:()=>CALL_AMTS.slice()},
   charterKey:{table:'CHARTERS',kind:'key'},
   // The link metric editor: a factor or an exact weight (metricMode, metricSet).
   metricKind:{kind:'enum',values:['f','w']},
   // The NOC's auto-mitigation switches (ddosAuto).
   ddosKey:{kind:'enum',values:['rtbh','scrub']},
-  // Puzzle and architect builds: the tiers a puzzle may light, the router models it offers.
-  pztTier:{kind:'fn',ok:v=>PZ_TIERS.includes(+v)||AR_TIERS.includes(+v)},
-  pzRouterModel:{table:'PZ_RG',kind:'index'},
-  pzRouteMode:{kind:'enum',values:['normal','fast']},
   // The bulk PNI order takes one network or null for every network at every shared POP (ACT.pniAll).
   pniAllNet:{kind:'fn',ok:v=>v===null||(typeof v==='string'&&!!NET[v])},
-  dashTab:{kind:'enum',values:()=>{hsDtabSync();return DTABS.filter(k=>k!=='lease'||!dtabOff(k));}},
+  dashTab:{kind:'enum',values:()=>DTABS.slice()},
   dashSortKey:{kind:'enum',values:['name','asn','type','traffic','cost','lost']},
   leftTab:{kind:'enum',values:['goals','deals','noc','nets']},
   dealsFilter:{kind:'enum',values:['all','ready','work']},
   logKind:{kind:'enum',values:['all','bad','good','goal','info']},
-  leftFold:{kind:'enum',values:['done','badges','hot','slow','starve','ports','hsal','hsmore','hsoff']},
+  leftFold:{kind:'enum',values:['done','badges','hot','slow','starve','ports']},
   netFilter:{kind:'enum',values:['all','out']},
   pniFilter:{kind:'enum',values:['all','t','worth','pni']},
   listPage:{kind:'enum',values:['traffic','lease','conn','cust','nets','pni','pops','bb','links','routers','ddos']},
-  pmFilter:{kind:'enum',values:['all','up','ready','no','fed']},
+  pmFilter:{kind:'enum',values:['all','up','ready','no']},
   caiKind:{kind:'enum',values:['l','t','ix','p','r']},
   caiModel:{kind:'enum',values:['nano','pro','max']},
   infraList:{kind:'enum',values:['links','routers']},
@@ -103,18 +88,8 @@ const API_DOMAINS={
   // traceroute goes to your own POPs and to networks; traceModal parses a net:/city: prefix.
   traceTo:{kind:'fn',ok:v=>typeof v==='string'&&(NET[v]||isCity(v))},
   // Entity ids (uid()) cannot be validated against a table: shape only. A wrong id is the game's
-  // to answer, honestly, with no_effect — never a refusal invented on this side of the wall.
+  // to answer, honestly, with no_effect, never a refusal invented on this side of the wall.
   entityId:{kind:'string'},
-  // Pie in the Sky (the rocket company, unlocked by a Tier 1 win in a new game or from day 0 in a sandbox).
-  rocketId:{table:'ROCKETS',kind:'key'},
-  crustId:{table:'CRUSTS',kind:'key'},
-  pieRdId:{table:'PIE_RD',kind:'key'},
-  pieTab:{kind:'enum',values:()=>PIE_TABS.slice()},
-  pieBidShare:{kind:'enum',values:()=>PIE_RDF_BIDS.slice()},
-  pieSpatId:{table:'PIE_SPAT_DEF',kind:'key'},
-  pieSpatChoice:{kind:'enum',values:[0,1]},
-  countryCode:{kind:'enum',values:()=>[...new Set(CITIES.map(c=>c.cc))].sort()},
-  scnId:{table:'SCN',kind:'id'},
   // A traceroute target in the modal's own terms.
 };
 

@@ -1,5 +1,5 @@
 // Shrinks the finished page's inline scripts and styles for players (about a quarter less to download on a phone).
-// Whitespace and redundant syntax only: names stay, because the route and federation workers re-run the page's own
+// Whitespace and redundant syntax only: names stay, because the route worker re-runs the page's own
 // script text, and the sea survey worker is built from function names (src/game/95-modals/80-own-cable.js).
 // Runs after the release notes are filled in (their placeholders are comments) and before the CSP hashes the scripts.
 const esbuild = require('esbuild');

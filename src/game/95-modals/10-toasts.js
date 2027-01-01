@@ -14,8 +14,6 @@ function toast(html,kind='',actions=[],open=null){
   if(c&&kind==='bad'&&ncPause(c)&&autoPause()){paused=true;html+=`<br><b>${tr('common.game_paused')}</b>`;actions=actions.concat([resumeAct()]);}
   const e=S?logNote(html,kind,actions,open):null;
   if(c&&!paused){const lv=ncLevel(c);if(lv===0||(lv===1&&kind!=='bad'&&kind!=='goal'))return null;}
-  // A Hyperscaler's day pops up only decisions (a button) and milestones (38-hyper-director.js).
-  if(kind!=='goal'&&!actions.length&&hsQuiet())return null;
   // The answer to the player's own tap (a full port, no money) shows at once, ahead of the day's queue (#505).
   return toastShow(html,kind,actions,e,0,c,paused||(!c&&!!UI.tap));}
 // Runs what a tap, a typed value or a picked option asked for, so its toasts know they answer the player (#505).
@@ -23,7 +21,7 @@ function tapRun(fn){const was=UI.tap;UI.tap=true;try{return fn();}finally{UI.tap
 // Once you have made Tier 1, conference news (#101) and de-peerings are routine: they are kept in the NOC log like any
 // notice, and nothing pops up. Says whether it popped up, for the sound that goes with it.
 const t1Quiet=()=>!!(S&&S.done&&S.done.t1!==undefined);
-function toastT1(html,kind='',actions=[],open=null){if(!t1Quiet()&&!hsQuiet())return !!toast(html,kind,actions,open);if(S)logNote(html,kind,actions,open);return false;}
+function toastT1(html,kind='',actions=[],open=null){if(!t1Quiet())return !!toast(html,kind,actions,open);if(S)logNote(html,kind,actions,open);return false;}
 const toastCur=(box=$('toasts'))=>box?box.querySelector('.toast:not(.tq)'):null;
 const toastWaiting=(box=$('toasts'))=>box?[...box.querySelectorAll('.toast.tq')]:[];
 // The toast itself, for a notice already in the log (e) or one that is not logged at all (Undo). ms: a toast that

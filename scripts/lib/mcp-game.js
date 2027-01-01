@@ -11,10 +11,10 @@ const path = require('node:path');
 const { load } = require('../../tests/harness');
 
 const HEADLESS_JS = fs.readFileSync(path.join(__dirname, 'mcp-headless.js'), 'utf8');
-const ACT_DIRS = ['90-actions', '94-dashboard', '96-map'].map((d) => path.join(__dirname, '..', '..', 'src', 'game', d)).concat([path.join(__dirname, '..', '..', 'src', 'agent')]);  // agent-only actions (apiFedDeclare)
+const ACT_DIRS = ['90-actions', '94-dashboard', '96-map'].map((d) => path.join(__dirname, '..', '..', 'src', 'game', d));
 
 // The arguments of the actions the command tables do not type (the drafts), read from their source
-// (`dfSrc:({v})=>`): in the page the actions are wrapped for puzzle mode, so their own parameter lists are not visible.
+// (`dfSrc:({v})=>`): the page does not keep their parameter lists readable.
 let ACT_ARGS = null;
 function actArgs() {
   if (ACT_ARGS) return ACT_ARGS;
@@ -57,7 +57,7 @@ function savePath(s, p, write) {
 function createSession(opts = {}) {
   const clock = CLOCKS.includes(opts.clock) ? opts.clock : 'agent';
   const paceMs = Math.max(10, Math.floor(+opts.paceMs) || DEFAULT_PACE_MS);
-  let game = null, timer = null, wrTimer = null;
+  let game = null, timer = null;
   const boot = () => {
     const g = load({ seed: opts.seed || 12345, file: opts.file, agent: true });
     g.ev(HEADLESS_JS);
@@ -68,9 +68,6 @@ function createSession(opts = {}) {
     if (clock === 'realtime') {
       timer = setInterval(() => { try { g.ev('apiTick()'); } catch (e) { g.errors.push(String(e && e.message || e)); } }, paceMs);
       if (timer.unref) timer.unref();
-      // Scrub Shift: while a fight holds the days, the War Room runs in real time, whatever the pace of the days.
-      wrTimer = setInterval(() => { try { g.ev('apiWrClock()'); } catch (e) { g.errors.push(String(e && e.message || e)); } }, 250);
-      if (wrTimer.unref) wrTimer.unref();
     }
     return g;
   };
@@ -85,7 +82,7 @@ function createSession(opts = {}) {
     loadSave(txt) { session.game.dom.window.__mcpSave = txt; return JSON.parse(session.game.ev('JSON.stringify(__mcpHeadless.loadSave(window.__mcpSave))')); },
     info() { return { transport: 'jsdom', clock, ...(clock === 'realtime' ? { paceMs } : {}) }; },
     errors() { return game ? game.errors.slice() : []; },
-    close() { if (timer) clearInterval(timer); if (wrTimer) clearInterval(wrTimer); timer = wrTimer = null; },
+    close() { if (timer) clearInterval(timer); timer = null; },
   };
   return session;
 }
@@ -99,7 +96,7 @@ const num = (description, extra = {}) => ({ type: 'number', description, ...extr
 const bool = (description) => ({ type: 'boolean', description });
 const obj = (properties = {}, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const SECTIONS = ['mode', 'clock', 'commands', 'view', 'session', 'drafts', 'denied', 'domains', 'state', 'results'];
-const WHERE = ['modal', 'bank', 'dash', 'panel', 'left', 'puzzle'];
+const WHERE = ['modal', 'bank', 'dash', 'panel', 'left'];
 const BOTH = ['headless', 'browser'], HEADLESS = ['headless'];
 // A page tool, passed straight through: the MCP tool's arguments are the facade's.
 const page = (name) => (s, a) => s.tool(name, a);
@@ -111,15 +108,13 @@ async function waitDays(s, a) {
   if (c0.mode !== 'realtime') throw new Error('The clock here is yours and stands still between calls: use advance to move it.');
   const t0 = Date.now(), poll = Math.max(10, Math.min(250, (c0.paceMs || 1000) / 4));
   let c = c0, stop = null;
-  const fights = (x) => (x.warRoom ? x.warRoom.fights.map((f) => f.id) : []), f0 = fights(c0);
-  if (!c0.running) stop = 'the clock is not running (no game, a puzzle, or the network is bankrupt)';
+  if (!c0.running) stop = 'the clock is not running (no game, or the network is bankrupt)';
   while (!stop) {
     await sleep(poll);
     c = await s.tool('clock', {});
     if (c.day >= c0.day + days) break;
     if (c.lost) stop = 'bankrupt';
     else if (c.question && !c0.question) stop = 'a window opened';
-    else if (fights(c).some((id) => !f0.includes(id))) stop = 'a DDoS fight opened in the War Room';
     else if (Date.now() - t0 >= maxMs) stop = 'maxSeconds passed';
   }
   const since = await s.tool('since', { day: c0.day, cash: c0.cash, inc: c0.incidents });
@@ -129,16 +124,15 @@ async function waitDays(s, a) {
 const TOOLS = [
   {
     name: 'new_game', modes: HEADLESS,
-    description: 'Start a new network, replacing the current one. Presets: soft (Best Effort, the gentlest: no DDoS, no cable ships, no conferences, instant PNIs, patient customers, a rescue loan instead of game over), freeze (Change Freeze, gentle), oncall (On-call, the classic game), bgp (BGP at 3 a.m., harsh), sandbox (endless money, every level; chaos sets how often things break, default none). Seeded, so the same seed and the same moves give the same game. Scenarios, puzzles and architect runs start with act (startScn, pzStart, pzArStart).',
+    description: 'Start a new network, replacing the current one. Presets: soft (Best Effort, the gentlest: no DDoS, no cable ships, no conferences, instant PNIs, patient customers, a rescue loan instead of game over), freeze (Change Freeze, gentle), oncall (On-call, the classic game), bgp (BGP at 3 a.m., harsh), sandbox (endless money, every level; chaos sets how often things break, default none). Seeded, so the same seed and the same moves give the same game.',
     inputSchema: obj({ city: str('Home city: id (fra) or name (Frankfurt). Default Frankfurt.'), name: str('Network name (24 characters at most). Default: a random pun.'),
       preset: str('Rules preset', { enum: ['soft', 'freeze', 'oncall', 'bgp', 'sandbox'] }), seed: num('Random seed, default 12345.'),
-      asn: num('Your own AS number, as the title screen takes it. Default: a free one.'), chaos: str('Sandbox only: how often things break. Default none.', { enum: ['none', 'calm', 'normal', 'spicy'] }),
-      mods: { type: 'array', items: { type: 'string', enum: ['autarky', 'contracts', 'economics', 'geopolitics', 'gov', 'lifeline', 'optics', 'outcast', 'perseverance', 'rivals', 'scrubshift', 'wholesale'] }, description: 'Challenge options of a normal game, as the title screen offers them: wholesale (named networks buy transit from you, and the transit market), optics (Real optics), lifeline, outcast, autarky, geopolitics, perseverance. Not with sandbox.' } }),
+      asn: num('Your own AS number, as the title screen takes it. Default: a free one.'), chaos: str('Sandbox only: how often things break. Default none.', { enum: ['none', 'calm', 'normal', 'spicy'] }), }),
     run: (s, a) => s.headless('newGame', a),
   },
   {
     name: 'load_save', modes: HEADLESS,
-    description: 'Load a saved game: a file exported from the game (Menu → Export save, the series-of-tubes-*.json from a bug report) or a raw save, as a path or as JSON text. Old saves are migrated exactly as the game does.',
+    description: 'Load a saved game: a file exported from the game (Menu → Export save, world-wide-wires-*.json), as a path or as JSON text. It is checked exactly as the game does.',
     inputSchema: obj({ path: str('Path to a .json save file.'), json: str('The save itself, as JSON text.') }),
     run: (s, a) => {
       if (!a.path === !a.json) throw new Error('Give either path or json.');
@@ -171,23 +165,9 @@ const TOOLS = [
   },
   {
     name: 'wait', modes: BOTH,
-    description: 'With a running clock (schema mode.clock "realtime"): days pass on their own at a fixed pace and nobody can stop them. wait returns once that many have passed, or earlier when a window asks a question, a DDoS fight opens in the War Room (Scrub Shift: the days hold while it runs, a war-room second per second of real time), the network goes bankrupt or maxSeconds of real time are up. Returns what happened meanwhile: log, new incidents, cash. With the agent\'s clock it is an error: use advance.',
+    description: 'With a running clock (schema mode.clock "realtime"): days pass on their own at a fixed pace and nobody can stop them. wait returns once that many have passed, or earlier when a window asks a question, the network goes bankrupt or maxSeconds of real time are up. Returns what happened meanwhile: log, new incidents, cash. With the agent\'s clock it is an error: use advance.',
     inputSchema: obj({ days: num('Days to wait for, 1 to 365. Default 1.'), maxSeconds: num('Give up after this much real time, 1 to 600. Default 120.') }),
     run: (s, a) => waitDays(s, a),
-  },
-  {
-    name: 'war_room', modes: BOTH,
-    description: 'Scrub Shift games only: the War Room, where a DDoS is fought by hand while the day clock holds. Without a fight open: your standing filter rules and recent grades. With one: the fight (target, vector, seconds left, what share of the target\'s users are served now, collateral, grade so far, the attacker\'s mood), the top values of traffic fields at a point (net, an exit like fra-t1, a city\'s edge, scrub or target) with the match each value makes, a tcpdump-like packet sample, the points with their ports and Flowspec/ticket options, rule budgets, every rule with what it drops of the attack and of real users (falsePositives lists the ones hurting real users), and the chat log. Fight with act wrAddRule, wrCmd, wrRtbh, wrDivert, wrKnob; run the clock with war_room_run.',
-    inputSchema: obj({ fight: str('An open fight\'s id; default the one shown.'), at: str('Where to break traffic down: net, scrub, target (default), an exit name or a city.'),
-      field: str('Fields to break down, comma-separated (proto, sport, dport, len, flags, frag, dst, src, geo, fp, path, ua, rate). Default proto,sport,len.'),
-      unit: str('bps (default) or pps', { enum: ['bps', 'pps'] }), dump: num('Packets to sample, 0 to 30. Default 8.') }),
-    run: page('war_room'),
-  },
-  {
-    name: 'war_room_run', modes: BOTH,
-    description: 'Scrub Shift games, with the agent\'s clock: run the War Room clock by some war-room seconds (the attacker checks every 20 to 40 s and changes tactics; rules go live after their delay). Stops early when a fight ends. Returns the fight after: share served, collateral, flood size, seconds left, grade so far, the attacker\'s mood, chat lines new since the last read, and every rule\'s hits and false positives; for a fight that ended, its grade (and the postmortem\'s text). Deterministic with the game\'s seed. advance, in days, would hand every open fight to the night shift instead.',
-    inputSchema: obj({ seconds: num('War-room seconds to run, a whole number from 1; at most 120 a call (more is cut to 120, and the answer says so). Default 1.'), fight: str('Which fight to report on; default the one shown. Every open fight runs.') }),
-    run: page('war_room_run'),
   },
   {
     name: 'network', modes: BOTH,
@@ -227,13 +207,13 @@ const TOOLS = [
   },
   {
     name: 'schema', modes: BOTH,
-    description: 'The typed contract act checks against: which session this is (mode: headless or the player\'s browser, and whose clock), every game command with its arguments, their domains and a description, which ones dry-run, decide or confirm; view commands; session actions (scenarios, puzzles, runs); drafts (inputs another command reads); what is not available and why; the argument domains; and a field-by-field reference of state and results. Give section for one part.',
+    description: 'The typed contract act checks against: which session this is (mode: headless or the player\'s browser, and whose clock), every game command with its arguments, their domains and a description, which ones dry-run, decide or confirm; view commands; session actions; drafts (inputs another command reads); what is not available and why; the argument domains; and a field-by-field reference of state and results. Give section for one part.',
     inputSchema: obj({ section: str('One part only', { enum: SECTIONS }) }),
     run: (s, a) => then(s.tool('schema', a), (v) => (!a.section ? { ...v, mode: { ...v.mode, ...s.info() } } : a.section === 'mode' ? { ...v, ...s.info() } : v)),
   },
   {
     name: 'catalog', modes: BOTH,
-    description: 'The game\'s reference tables, which the argument domains point at: CITIES, NETS, CABLES, PORT, LT, OPT, DF_SYS, FAB, INTERNS, OPSK, CHARTERS, SCN, BANKS… plus four made for you: conferences (the upcoming calendar with the keys confGo and confSponsor take), TE_RECIPES (each RouteScript recipe with its script, ready for teDeploy), BADGES (as the badge wall shows them) and rivals (Rival ISPs games: shares, rival forms and runways, bids with who fits better, rival price cuts on your routes). Omit name for the list of tables with their sizes.',
+    description: 'The game\'s reference tables, which the argument domains point at: CITIES, NETS, CABLES, PORT, LT, OPT, DF_SYS, FAB, INTERNS, OPSK, CHARTERS, BANKS… plus three made for you: conferences (the upcoming calendar with the keys confGo and confSponsor take), TE_RECIPES (each RouteScript recipe with its script, ready for teDeploy) and BADGES (as the badge wall shows them). Omit name for the list of tables with their sizes.',
     inputSchema: obj({ name: str('One table; omit for the list.') }),
     run: page('catalog'),
   },
@@ -273,7 +253,7 @@ const TOOLS = [
   },
   {
     name: 'screen', modes: BOTH,
-    description: 'What the player sees, as text with numbered buttons for click: the open window, else the bank or the NOC dashboard when open, else the side panel, else the puzzle box. where picks one: modal, bank, dash, panel, left (the left drawer: goals, deals, noc or nets) or puzzle. open lists what is showing. Long text comes in pages: textMore says the offset of the next one. Lists the game acts on when they change come with their options; click them with a value.',
+    description: 'What the player sees, as text with numbered buttons for click: the open window, else the bank or the NOC dashboard when open, else the side panel. where picks one: modal, bank, dash, panel or left (the left drawer: goals, deals, noc or nets). open lists what is showing. Long text comes in pages: textMore says the offset of the next one. Lists the game acts on when they change come with their options; click them with a value.',
     inputSchema: obj({ where: str('Which surface', { enum: WHERE }), offset: num('Start the text here (from textMore).') }),
     run: page('screen'),
   },

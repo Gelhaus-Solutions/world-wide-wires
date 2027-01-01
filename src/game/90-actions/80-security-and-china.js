@@ -1,6 +1,6 @@
 Object.assign(ACT,{
  applyCn:()=>{if(S.cnLic.state!=='none')return;if(!spend(CN_LIC))return;S.cnLic={state:'pending',ready:S.day+leadDays(CN_LIC_DAYS)};toast(tr('security_and_china.application_filed_n_days',{n:leadDays(CN_LIC_DAYS)}),'goal');after();},
- togglePrem:({id,ok})=>{const t=S.transit.find(x=>x.id===id);if(!t||!premCity(NET[t.net],t.city)||premOnlyAt(NET[t.net],t.city))return;const fee=etfPrem(t);
+ togglePrem:({id,ok})=>{const t=S.transit.find(x=>x.id===id);if(!t||!premCity(NET[t.net],t.city)||premOnlyAt(NET[t.net],t.city))return;const fee=0;
   // A fee is never owed on one tap.
   if(fee>0&&!ok&&UI.confirm!=='prem:'+id){UI.confirm='prem:'+id;renderAll();return;}if(!etfPay(fee))return;UI.confirm=null;t.premium=!t.premium;sfx('click');after();},
  buildScrub:({city,tier})=>{if(!S.pops[city]||S.scrubs.some(x=>x.city===city))return;const T=SCRUB_TIERS[tier||0];if(!T)return;if((lvl()||1)<T.lvl){toast(tr('security_and_china.tier_scrubbing_unlocks_at_customer',{tier:T.n,lv:T.lvl}),'bad');sfx('err');return;}if(!spend(T.cost))return;if(!hasScrub())S.scrubMode='always';S.scrubs.push({city,tier:tier||0});toast(tr('security_and_china.tier_scrubbing_center_online_in_city',{tier:T.n,city:CITY[city].name,g:fmtG(T.g)}),'good');after();},

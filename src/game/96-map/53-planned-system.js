@@ -7,7 +7,7 @@ let SPM=null;
 const spSet=m=>{SPM=m;FRAME.length=0;};
 // A plan is on the map; its planner waits behind a phone's list or the War Room; and the planner is the panel in front,
 // so taps on the map pick its cities (85-plan-picks.js).
-const spOn=()=>!!SPM&&SPM.s===S&&!pzOn(),spWait=()=>isPhone()&&!!UI.leftOpen||!!UI.wrOpen&&wrActive();
+const spOn=()=>!!SPM&&SPM.s===S,spWait=()=>isPhone()&&!!UI.leftOpen||false;
 const spPick=()=>spOn()&&!!UI.sel&&UI.sel.type==='plan'&&!spWait();
 // The planner steps aside for what covers it, and is back once nothing stands in front of it: whether that changed the panel.
 function spTurn(){if(!spOn()||UI.sel&&UI.sel.type!=='plan')return false;const was=!!UI.sel,wait=spWait();if(was===wait)UI.sel=wait?null:{type:'plan'};return was===wait;}

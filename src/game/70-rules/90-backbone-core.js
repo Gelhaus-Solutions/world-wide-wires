@@ -13,7 +13,7 @@ const CORE_CPU=[0,.10,.08,.05,.03],CORE_PASS=[1,.6,.6,.6,.6],CORE_TE=[0,0,1.5,2,
 // Can model g run level L? Every model runs everything up to its top, except noMpls boxes (SRv6 natively, no labels).
 const rgCore=(g,L)=>{const G=RG[g];return !!G&&L<=G.cr&&!(G.noMpls&&L>=1&&L<=3);};
 // Do the core rules apply to this game at all?
-const coreOn=()=>!!(S&&S.core&&!S.core.legacy&&S.mode!=='puzzle'&&!S.pz&&!S.ar&&!S.scn);
+const coreOn=()=>!!(S&&S.core);
 const coreRun=()=>coreOn()?S.core.run:0;
 const inCore=c=>{const p=S.pops[c];return !!p&&rgCore(p.rgen||0,coreRun());};
 // May Auto-TE and RouteScript run? Legacy saves, puzzles and scenarios: as before.

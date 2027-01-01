@@ -32,8 +32,6 @@ function teFind(word,list,label){const w=slug(word);if(!w)return {err:tr('routes
   if(pre.length>1&&list===CITIES&&S)pre=pre.filter(x=>S.pops[x.id]);if(pre.length===1)return {v:pre[0].id};
   const best=list.map(x=>({x,d:Math.min(lev(w,slug(x.name)),lev(w,x.id))})).sort((a,b)=>a.d-b.d)[0];
   return {err:tr('routescript.unknown_what_word',{what:label,word})+(best&&best.d<=3?tr('routescript.did_you_mean_name',{name:best.x.name}):'')};}
-// City names in scripts deployed before the map grew to 521 cities (saves without te.at): what each of these meant then.
-const TE_WAS={bat:'btr',banj:'bjl',campi:'cpq',campin:'cpq',campina:'cpq',charlo:'yyg',charlot:'yyg',charlott:'yyg',charlotte:'yyg',chen:'maa',geor:'geo',georg:'geo',george:'geo',gui:'gya',jac:'jan',jack:'jan',jacks:'jan',jackso:'jan',kha:'krt',mac:'mcp',mar:'mrs',med:'mde',nan:'nte',pale:'pmo',pon:'pdl',pont:'pdl',ros:'dom','saint-p':'stp',santa:'saf',tai:'tpe',val:'mla'};
 // at: the city each name in a deployed script stands for (S.te.at), so a new POP or a new city never changes a running script.
 function teParse(src,at){const out={at:{},spill:null,tiers:[],cap:{},net:{},up:{},prep:{},protect:false,drain:new Set(),avoid:new Set(),blackhole:false,errors:[],n:0};
   const city=w=>{const k=slug(w),r=at&&own(at,k)&&CITY[at[k]]?{v:at[k]}:teFind(w,CITIES,tr('common.city'));if(r.v)out.at[k]=r.v;return r;};
@@ -63,7 +61,7 @@ function teOptimize(){const L=[tr('routescript.suggested_by_the_optimizer_from_l
   if(ups.length>1){L.push('prefer transit '+NET[ups[0].n].name.toLowerCase());L.push('avoid transit '+NET[ups[ups.length-1].n].name.toLowerCase());}
   const tips=[];
   for(const n of NETS){const g=(R.netEg[n.id]||{}).t||0;if(g<1)continue;// The exchange where it is a member and you have no port yet, in a city where you have a POP.
-    let at=null;if(!modeOn('outcast'))for(const c of Object.keys(S.pops)){at=ixIdsIn(c).find(x=>S.ixp[x]===undefined&&ixMembers(x).includes(n.id));if(at)break;}
+    let at=null;for(const c of Object.keys(S.pops)){at=ixIdsIn(c).find(x=>S.ixp[x]===undefined&&ixMembers(x).includes(n.id));if(at)break;}
     if(at){const v={net:n.name,g:fmtG(g),ix:ixName(at),city:CITY[ixCity(at)].name};tips.push([g,ixNamesCity(at)?tr('routescript.net_g_over_transit_but_it',v):tr('routescript.net_g_over_transit_but_it_e707',v)]);}}
   for(const n of NETS){const g=(R.netEg[n.id]||{}).ix||0;if(g>=50&&!S.pni.some(p=>p.net===n.id))tips.push([g,tr('routescript.net_g_over_the_ix_a',{net:n.name,g:fmtG(g)})]);}
   tips.sort((a,b)=>b[0]-a[0]).slice(0,5).forEach(x=>L.push(x[1]));
@@ -82,7 +80,7 @@ const TE_RECIPES=[
    for(const p of S.pni)if(!seen.has(p.net)){seen.add(p.net);L.push('prefer pni for '+teNm(p.net));}
    for(const c in S.ixp)for(const n of ixSessions(c))ix.add(n);
    NETS.filter(n=>!seen.has(n.id)&&ix.has(n.id)&&eg(n.id)>=1).sort((a,b)=>eg(b.id)-eg(a.id)).slice(0,4).forEach(n=>L.push('prefer ix for '+teNm(n.id)));
-   if(L.length===2)L.push(modeOn('outcast')?tr('routescript.outcast_nothing_to_move_yet'):tr('routescript.nothing_to_move_yet_get_an'));return L.slice(0,12);}},
+   if(L.length===2)L.push(tr('routescript.nothing_to_move_yet_get_an'));return L.slice(0,12);}},
  {id:'pinch',n:N_('common.penny_pincher'),d:N_('routescript.cheapest_upstream_first_priciest'),fit:()=>teUps().length>1?2+(R.cost.transit||0)/1e5:0,
   src:()=>{const u=teUps(),L=[tr('routescript.penny_pincher_cheapest_upstream'),'spill at 85%'];
    if(u.length>1)L.push('prefer transit '+teNm(u[0].n),'avoid transit '+teNm(u[u.length-1].n));else L.push(tr('routescript.buy_transit_from_a_second_upstream'));return L;}},

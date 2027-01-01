@@ -40,8 +40,8 @@ function hostOk(h) {
 // The run's token: random, URL-safe (it travels in a link's #fragment).
 const newRelayToken = () => crypto.randomBytes(24).toString('base64url');
 // Where the dev server serving `port` keeps its token for the MCP server: one file per port, so several dev servers
-// can run. SOT_RELAY_TOKEN_DIR moves the folder (the container's checkout is read-only).
-const relayTokenFile = (port, dir = process.env.SOT_RELAY_TOKEN_DIR) => path.join(dir || path.join(__dirname, '..', '..', '.dev-agent'), `relay-${+port || 8080}.token`);
+// can run. WW_RELAY_TOKEN_DIR moves the folder (the container's checkout is read-only).
+const relayTokenFile = (port, dir = process.env.WW_RELAY_TOKEN_DIR) => path.join(dir || path.join(__dirname, '..', '..', '.dev-agent'), `relay-${+port || 8080}.token`);
 function writeRelayToken(file, token) {
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   try { fs.unlinkSync(file); } catch {}                // a fresh file, so the mode below is the one it gets
@@ -63,7 +63,7 @@ function createRelay({ server, token } = {}) {
 
   const send = (ws, o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
   // Presence goes both ways: tools learn whether a page is connected, the page learns how many
-  // tools are — agent mode holds the game's clock while none are (src/agent/80-relay.js).
+  // tools are: agent mode holds the game's clock while none are (src/agent/80-relay.js).
   const presence = () => {
     const p = !!(page && page.readyState === 1);
     const n = [...tools].filter((t) => t.readyState === 1).length;
@@ -74,7 +74,7 @@ function createRelay({ server, token } = {}) {
   wss.on('connection', (ws, req) => {
     // Browsers send Origin on every WebSocket handshake, Node clients (our tools) never do.
     // Same-origin only, host against Host: a foreign site must not dial the loopback relay
-    // and drive (or replace) the game — this closes that hole at no cost to either side.
+    // and drive (or replace) the game. This closes that hole at no cost to either side.
     if (!hostOk(req.headers.host)) { ws.close(4004, 'bad host'); return; }
     const origin = req.headers.origin;
     if (origin) {
@@ -89,7 +89,7 @@ function createRelay({ server, token } = {}) {
       if (ws === page) {
         page = null;
         // Answer the calls this page was sent with, so no tool waits out its timeout: the
-        // call is lost (reload, tab closed, replaced), not pending — say so, at once.
+        // call is lost (reload, tab closed, replaced), not pending: say so, at once.
         for (const [id, p] of [...pending]) if (p.page === ws) {
           pending.delete(id);
           send(p.tool, { kind: 'result', id: p.id, error: 'the game page disconnected before answering (reload or another tab took over)' });

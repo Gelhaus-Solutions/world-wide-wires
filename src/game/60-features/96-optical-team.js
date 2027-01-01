@@ -40,14 +40,14 @@ function optxQuote(a,b){if(noTalk(a,b))return null;const sub=isSub(a,b),k=a<b?a+
     cost=digCost(km)+sysCost(sys)+ampCount(km)*ampUp(true);days=dfBuildDays(km);up0=Math.round(km*0.15);}
   // Only what the cable can carry: managed waves no optic lights this far are never sold there (#424).
   const r=cmRoute(a,b),sell=cmBuildVal(r,cmBuildG(km,sub,u))*mkt()*cmCut();
-  const lease=S.links.filter(l=>l.kind==='wave'&&!l.fwv&&edgeKey(l)===k).reduce((s,l)=>s+(l.mo||0),0);
+  const lease=S.links.filter(l=>l.kind==='wave'&&edgeKey(l)===k).reduce((s,l)=>s+(l.mo||0),0);
   const mo=Math.round(sell+lease-up0);if(!(mo>0))return null;
   return {k,a,b,sub,km:Math.round(km),cost:Math.round(cost),days,mo,pb:Math.ceil(cost/mo)};}
 /* The week's plan: every pair of your POPs without dark fiber between them yet, the most wanted first (a quick look at
    the Bazaar's demand and your leased waves), the best dozen priced, the ones that pay back within your limit kept,
    quickest payback first. */
 function optxPlan(){const T=S.optx,ps=Object.keys(S.pops).sort(),have=new Set(S.links.filter(l=>l.kind==='df').map(edgeKey)),lease=new Map(),d=S.day,c=[];
-  for(const l of S.links)if(l.kind==='wave'&&!l.fwv){const k=edgeKey(l);lease.set(k,(lease.get(k)||0)+(l.mo||0));}
+  for(const l of S.links)if(l.kind==='wave'){const k=edgeKey(l);lease.set(k,(lease.get(k)||0)+(l.mo||0));}
   for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j],k=a+'|'+b;if(have.has(k))continue;
     if(!isSub(a,b)&&landKm(a,b)>1500)continue;const r=cmRoute(a,b);c.push({a,b,v:CM_P.reduce((s,p)=>s+cmDem(r,p,d)*cmList(r,p),0)+(lease.get(k)||0)});}
   c.sort((x,y)=>y.v-x.v||(x.a+x.b<y.a+y.b?-1:1));
@@ -59,11 +59,11 @@ function optxPlan(){const T=S.optx,ps=Object.keys(S.pops).sort(),have=new Set(S.
   return out.sort((x,y)=>x.pb-y.pb||y.mo-x.mo);}
 // The build itself: the player's own order (orderDf / orderCable), muted, so it costs what the click costs. true if laid.
 function optxBuild(q){const n0=S.links.length,c0=S.cash;
-  opsQuiet(()=>{const ui={p:UI.pending,m:UI.lmode,s:UI.dfSrc,y:UI.dfSys,d:UI.seaDesign,t:UI.seaterminal,e:UI.seaengineering,r:UI.dfStr,h:UI.dfHc};UI.dfStr=UI.dfHc=false;
+  opsQuiet(()=>{const ui={p:UI.pending,m:UI.lmode,s:UI.dfSrc,y:UI.dfSys,d:UI.seaDesign,t:UI.seaterminal,e:UI.seaengineering};
     try{UI.pending={a:q.a,b:q.b};UI.lmode='df';
       if(q.sub){const u=optxUps(seaQuote(q.a,q.b,'standard').km);if(!u)return;UI.dfSrc='cable';UI.seaDesign='standard';UI.seaterminal=u.terminal;UI.seaengineering=u.engineering;ACT.orderCable();}
       else{UI.dfSrc='build';UI.dfSys=techOk('sys','roadm',DF_SYS.roadm.lvl)?'roadm':'lite';ACT.orderDf();}}
-    finally{UI.pending=ui.p;UI.lmode=ui.m;UI.dfSrc=ui.s;UI.dfSys=ui.y;UI.seaDesign=ui.d;UI.seaterminal=ui.t;UI.seaengineering=ui.e;UI.dfStr=ui.r;UI.dfHc=ui.h;}});
+    finally{UI.pending=ui.p;UI.lmode=ui.m;UI.dfSrc=ui.s;UI.dfSys=ui.y;UI.seaDesign=ui.d;UI.seaterminal=ui.t;UI.seaengineering=ui.e;}});
   if(S.links.length<=n0)return false;const l=S.links.at(-1),T=S.optx;T.jobs.push(l.id);T.spent+=Math.max(0,c0-S.cash);T.prop=T.prop.filter(p=>p.k!==q.k);return true;}
 /* A mistake, now and then (one day in 90 for a small team, 360 for a large one): a fat-fingered config darkens a lit
    fiber until tomorrow (only one with another way around it), a build slips one to four weeks, or costs 5 to 15% more.

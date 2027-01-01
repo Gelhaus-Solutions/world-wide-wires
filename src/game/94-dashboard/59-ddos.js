@@ -18,7 +18,7 @@ function ddosTab(){const live=ddosLive(),L=S.ddosLog||[],F=DDOS_O.includes(UI.dd
   const set=`<div class="btns">${btn(`⚙️ ${tr('routing.routing_and_ddos')}`,'routingOpen',{},'ghost sm')}</div>`;
   let h=`<div class="panel2 ddlive" id="ddosLive" style="margin-top:12px"><h3>${tr('progress.under_attack_now')}</h3>`;
   h+=live.length?live.map(a=>ddosOne(a,true)).join(''):`<p class="empty">${tr('ddos_dash.none_live')}</p>`;
-  h+=set+`</div>`+ddosTiles()+wrDashHtml();
+  h+=set+`</div>`+ddosTiles();
   h+=`<div class="panel2" id="ddosSec" style="margin-top:12px"><h3>${tr('ddos_dash.past_attacks')}${L.length?` <span class="meta">${rows.length} / ${L.length}</span>`:''}</h3>`;
   if(!L.length)return h+`<p class="empty">${(S.stats.ddosHeld||S.stats.ddosOk||S.stats.ddosSac||S.stats.ddosLost)?tr('ddos_dash.history_starts'):tr('ddos_dash.never')}</p></div>`;
   const cnt=o=>L.filter(e=>e.o===o).length;
@@ -26,5 +26,5 @@ function ddosTab(){const live=ddosLive(),L=S.ddosLog||[],F=DDOS_O.includes(UI.dd
   const page=rows.slice(0,listN('ddos'));
   if(ph)h+=`<div class="ilist">`+page.map(e=>`<div class="row ddrow"><div class="grow"><div class="nm">${ddLogNm(e)} ${ddoTag(e)}</div><div class="meta">${esc(ddLogWhat(e))}</div><div class="meta"><b>${fmtG(e.g)}</b> ${esc(DDOS_VEC[e.v].n)} · ${dateStr(e.d)}</div><div class="meta">${ddLogRes(e)}</div>${ddLogHow(e)?`<div class="ddhow">${ddLogHow(e)}</div>`:''}</div></div>`).join('')+`</div>`;
   else h+=`<div class="tscroll"><table class="tbl ddtbl"><thead><tr><th>${tr('ddos_dash.h_ended')}</th><th>${tr('ddos_dash.h_target')}</th><th class="r">${tr('ddos_dash.h_size')}</th><th>${tr('ddos_dash.h_vector')}</th><th>${tr('ddos_dash.h_outcome')}</th><th>${tr('ddos_dash.h_result')}</th><th>${tr('ddos_dash.h_how')}</th></tr></thead><tbody>`+
-    page.map(e=>`<tr><td class="nw">${dateStr(e.d)}</td><td><b>${ddLogNm(e)}</b> <span class="meta">${esc(ddLogWhat(e))}</span></td><td class="r nw"><b>${fmtG(e.g)}</b></td><td>${esc(DDOS_VEC[e.v].n)}</td><td>${ddoTag(e)}</td><td>${ddLogRes(e)}</td><td><div class="ddhow">${ddLogHow(e)||'—'}</div></td></tr>`).join('')+`</tbody></table></div>`;
+    page.map(e=>`<tr><td class="nw">${dateStr(e.d)}</td><td><b>${ddLogNm(e)}</b> <span class="meta">${esc(ddLogWhat(e))}</span></td><td class="r nw"><b>${fmtG(e.g)}</b></td><td>${esc(DDOS_VEC[e.v].n)}</td><td>${ddoTag(e)}</td><td>${ddLogRes(e)}</td><td><div class="ddhow">${ddLogHow(e)||'-'}</div></td></tr>`).join('')+`</tbody></table></div>`;
   return h+listMore('ddos',rows.length,n=>trn('ddos_dash.n_more',n))+`</div>`;}

@@ -481,7 +481,7 @@ const CITIES=[
  {id:'kzn',name:'Kazan',x:0,y:0,land:'eu',reg:'EU',cc:'RU',capital:true,P:130,ru:true,arpu:0.5,ix:'Chak-Chak-IX',dc:'Kremlin Minaret DC'},
  {id:'vog',name:'Volgograd',x:0,y:0,land:'eu',reg:'EU',cc:'RU',capital:true,P:102,ru:true,arpu:0.5,ix:'',dc:'Motherland Hill DC'},
  {id:'voz',name:'Voronezh',x:0,y:0,land:'eu',reg:'EU',cc:'RU',capital:true,P:105,ru:true,arpu:0.5,ix:'',dc:'Flagship Shipyard DC'},
- // Data-center campus towns: power, land and fiber, few people (37-hyper-sites.js).
+ // Data-center campus towns: power, land and fiber, few people.
  {id:'abi',name:'Abilene',x:0,y:0,land:'am',reg:'AM',cc:'US',P:12,ix:'',dc:'Stargazer Ranch',campus:true,note:tr('cities.west_texas_plains_cheap_land_and')},
  {id:'bdm',name:'Boardman',x:0,y:0,land:'am',reg:'AM',cc:'US',P:1,ix:'',dc:'Morrow County Server Ranch',campus:true,note:tr('cities.a_farming_town_on_the_columbia')},
  {id:'cbf',name:'Council Bluffs',x:0,y:0,land:'am',reg:'AM',cc:'US',P:6,ix:'',dc:'Cornfield Cloud Campus',campus:true,note:tr('cities.wind_power_cheap_land_and_the')},

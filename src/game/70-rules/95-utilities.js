@@ -45,7 +45,7 @@ function utilityKit(city){const p=S&&S.pops[city];if(!p)return null;
     mo:(gen?GEN_MO:0)+(site?SITE2_MO:0)+(router?routerMo(g):0)};}
 // The kit at every POP that lacks part of it (#317): one quote, one button. From customer level 2, like the intern: early
 // on, every generator is a choice about money.
-const utilityKitAllOn=()=>!!S&&opsCanHire()&&!pzOn();
+const utilityKitAllOn=()=>!!S&&opsCanHire()&&true;
 function utilityKitAll(){if(!utilityKitAllOn())return null;const cities=[];let cost=0,mo=0,moves=0;
   for(const c of Object.keys(S.pops)){const q=utilityKit(c);if(!q||(!q.cost&&!q.moves.length))continue;cities.push(c);cost+=q.cost;mo+=q.mo;moves+=q.moves.length;}
   return {cities,cost,mo,moves};}
@@ -71,7 +71,7 @@ function lagSplitAll(){if(!utilityKitAllOn())return null;const free=[],add=[],fu
   const site=S.ixSite||{},ixn=S.ixn||{};
   for(const x of Object.keys(S.ixp)){if(S.ixp[x]===undefined||S.myIx[x]||!isIx(x)||!two(ixCity(x))||(site[x]||'').length>1)continue;
     if((ixn[x]||1)>=2)free.push({k:'ix',id:x,s:all(ixCity(x),ixn[x])});
-    else if(!modeOn('outcast')){const m=ixPortMo(x,S.ixp[x]);want({k:'ix',id:x,s:one(ixCity(x),site[x])},ixCity(x),S.ixp[x],m,m);}}
+    else {const m=ixPortMo(x,S.ixp[x]);want({k:'ix',id:x,s:one(ixCity(x),site[x])},ixCity(x),S.ixp[x],m,m);}}
   return {free,add,full,cost:Math.round(cost),mo:Math.round(mo)};}
 function utilityPeers(){if(!S)return [];return Object.keys(S.ixp).filter(isIx).map(ix=>{
   const sessions=ixSessions(ix),requests=[],blocked=[];let existing=0;

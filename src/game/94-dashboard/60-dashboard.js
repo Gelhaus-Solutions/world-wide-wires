@@ -1,8 +1,6 @@
-// A tab this game cannot use: the Bazaar for a Hyperscaler, and Leased lines under Autarky, which leases nothing (#554).
-function dtabOff(k){return k==='market'&&hyper()||k==='lease'&&modeOn('autarky');}
-function dashTabs(){hsDtabSync();const u=custStats().unhappy,dd=ddosLive().length,cur=UI.dtab||'overview',L={overview:tr('common.overview'),money:tr('money.tab'),cust:tr('common.customers'),conn:tr('common.connections'),traffic:tr('common.traffic'),ddos:tr('ddos_dash.tab'),links:tr('common.links'),routers:tr('common.routers'),pops:tr('unbuilt_pops.tab'),lease:tr('common.leased_lines'),market:tr('market.tab'),cloud:tr('hyper_noc.tab')};
-  return `<nav class="dtabs" role="tablist">${DTABS.filter(k=>!dtabOff(k)).map(k=>`<button class="${cur===k?'on':''}" role="tab" aria-selected="${cur===k}" data-act="dashTab" data-args='{"k":"${k}"}'>${L[k]}${k==='cust'&&u?`<span class="cnt red">${u}</span>`:''}${k==='ddos'&&dd?`<span class="cnt red">${dd}</span>`:''}</button>`).join('')}</nav>`;}
-function renderDash(){checkLayer();if(dtabOff(UI.dtab))UI.dtab='overview';
+function dashTabs(){const u=custStats().unhappy,dd=ddosLive().length,cur=UI.dtab||'overview',L={overview:tr('common.overview'),money:tr('money.tab'),cust:tr('common.customers'),conn:tr('common.connections'),traffic:tr('common.traffic'),ddos:tr('ddos_dash.tab'),links:tr('common.links'),routers:tr('common.routers'),pops:tr('unbuilt_pops.tab'),lease:tr('common.leased_lines'),market:tr('market.tab'),cloud:tr('hyper_noc.tab')};
+  return `<nav class="dtabs" role="tablist">${DTABS.filter(k=>true).map(k=>`<button class="${cur===k?'on':''}" role="tab" aria-selected="${cur===k}" data-act="dashTab" data-args='{"k":"${k}"}'>${L[k]}${k==='cust'&&u?`<span class="cnt red">${u}</span>`:''}${k==='ddos'&&dd?`<span class="cnt red">${dd}</span>`:''}</button>`).join('')}</nav>`;}
+function renderDash(){checkLayer();
   const H=S.hist||[],rows=H.slice(-90),last30=H.slice(-30);
   const up=last30.length?last30.reduce((a,r)=>a+(r.dem?Math.min(1,r.srv/r.dem):1),0)/last30.length:1;
   const net=R.revMo-R.costMo,tot=Object.values(R.egT).reduce((a,b)=>a+b,0)||1;
@@ -12,8 +10,7 @@ function renderDash(){checkLayer();if(dtabOff(UI.dtab))UI.dtab='overview';
   <div class="dgrid">${tile(tr('common.traffic_now'),fmtG(R.served),tr('dashboard.of_g_wanted',{g:fmtG(R.demand)}))}${tile(tr('common.peak'),fmtG(S.stats.peak))}${tile(tr('dashboard.carried'),fmtVol(S.vol||0),tr('dashboard.carried_sub'))}${tile(tr('dashboard.delivered_30_days'),(up*100).toFixed(1)+'%',up>=0.999?tr('dashboard.five_nines_ish'):up>=0.99?tr('dashboard.two_nines_and_change'):tr('dashboard.customers_are_upset'))}${tile(tr('common.peering_ratio'),pct(R.peerShare||0),tr('dashboard.caches_pnis_and_ix'))}${tile(tr('dashboard.monthly_p_l'),`<span style="color:${net>=0?'var(--eye)':'var(--bad)'}">${net>=0?'+':''}${fmt$(net)}</span>`,tr('dashboard.in_in_out_out',{in:fmt$(R.revMo),out:fmt$(R.costMo)}))}${tile(tr('common.incidents'),S.stats.incidents,tr('dashboard.n_shrugged_off',{n:S.stats.survived}))}</div>
   <div class="dcols"><div class="panel2"><h3>${tr('dashboard.traffic_by_way_out')}</h3>${svgChart(rows,['c','p','ix','t','l2'],[{k:'dem',col:'#1E2640',dash:true}],v=>fmtCap(Math.round(v)),'traffic')}${chartLegend('traffic',k=>k==='dem'?'':' '+pct((R.egT[k]||0)/tot))}</div>
   <div class="panel2"><h3>${tr('dashboard.money_per_month')}</h3>${svgChart(rows,[],[{k:'rev',col:'#16A866'},{k:'cost',col:'#FF4D5E'}],v=>fmt$(v),'money')}${chartLegend('money')}
-  ${dashRev()}<div class="btns" style="margin-top:8px">${btn(tr('money.see_where_it_goes'),'dashTab',{k:'money'},'ghost sm')}</div></div></div>`;
-  if(DT==='overview'&&S.fed)h+=fedPlayDash();
+  <div class="btns" style="margin-top:8px">${btn(tr('money.see_where_it_goes'),'dashTab',{k:'money'},'ghost sm')}</div></div></div>`;
   const tT=(R.egT.t||0)||1;
   if(DT==='money')h+=moneyTab();
   if(DT==='cust')h+=custSection()+clPanel();
@@ -27,7 +24,6 @@ function renderDash(){checkLayer();if(dtabOff(UI.dtab))UI.dtab='overview';
   if(DT==='pops')h+=bbSection()+popsSection();
   if(DT==='lease')h+=leaseTab();
   if(DT==='market')h+=marketTab();
-  if(DT==='cloud')h+=hsNocTab();
   if(h!==UI._dh){UI._dh=h;morph($('dashCard'),h);if(DT==='links'||DT==='routers')fitList();}
   // Where the tabs are one scrolling line (a phone on its side), a newly opened tab is brought into view; once per switch.
   if(UI._dt!==DT){UI._dt=DT;const nav=$('dashCard').querySelector('.dhead .dtabs'),on=nav&&nav.querySelector('.on');if(on&&nav.scrollWidth>nav.clientWidth)nav.scrollLeft=on.offsetLeft-nav.offsetLeft-24;}

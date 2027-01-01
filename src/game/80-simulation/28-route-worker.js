@@ -1,5 +1,5 @@
 /* Routing off the main thread. The worker is this page's own game script run a second time
-   from a Blob URL: nothing is fetched, so GitHub Pages still serves one page. In the worker, DOM globals are inert
+   from a Blob URL: nothing is fetched, so the game is still one page. In the worker, DOM globals are inert
    stand-ins and boot() never runs; the catalogs (cities, networks, cones) are rebuilt from the same code.
    Only the day uses it: the day is a generator (dayRun(), 10-day-tick.js) whose every yield is a routing it needs.
    Each one goes to the worker with S, the day waits (no next day starts) and goes on when R is back, so a day sees
@@ -14,14 +14,13 @@ const RW_SLOW=20;
 const RW={w:null,dead:false,sync:false,seq:0,gap:0,gz:0,gzq:new Map(),svq:new Map(),gen:0,job:null,desc:null,wR:null,wseq:0,last:null,budget:8,later:f=>rwLater(f),stat:{n:0,post:0,de:0,apply:0,wait:0,work:0}};
 function rwOn(){return !RW_IN&&!RW.dead&&!window.__TUBES_TEST__&&!window.__TUBES_SYNC__&&typeof Worker==='function'&&!!RW_EL;}
 /* A worker running this page's own script (no request, no file served): DOM globals are inert stand-ins, and tail
-   wires its messages. The federation worker (88-fed-worker.js) is made the same way. */
-function rwWorker(tail){const L=LANG,dict=L!=='en'&&window.I18N[L]?JSON.stringify(window.I18N[L]):'null';
+   wires its messages. */
+function rwWorker(tail){
   const pre=`'use strict';self.__TUBES_WORKER__=1;self.window=self;
 const _n=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k==='then'?undefined:_n,apply:()=>_n,construct:()=>_n,set:()=>true});
 const _st={getItem:()=>null,setItem(){},removeItem(){},key:()=>null,length:0};
 Object.assign(self,{document:_n,localStorage:_st,sessionStorage:_st,requestAnimationFrame:()=>0,cancelAnimationFrame(){},innerWidth:1280,innerHeight:800,devicePixelRatio:1,
-  matchMedia:()=>({matches:false,addEventListener(){},addListener(){}}),Image:_n,Audio:_n,screen:_n,visualViewport:_n,history:_n,getComputedStyle:_n,ResizeObserver:_n,MutationObserver:_n,IntersectionObserver:_n,Path2D:_n,scrollTo(){},SOT_LANG:${JSON.stringify(L)},SOT_LANGS:{},I18N:{}});
-if(${dict})self.I18N[${JSON.stringify(L)}]=${dict};
+  matchMedia:()=>({matches:false,addEventListener(){},addListener(){}}),Image:_n,Audio:_n,screen:_n,visualViewport:_n,history:_n,getComputedStyle:_n,ResizeObserver:_n,MutationObserver:_n,IntersectionObserver:_n,Path2D:_n,scrollTo(){},I18N:{}});
 `;
   const url=URL.createObjectURL(new Blob([pre,RW_EL.textContent,tail],{type:'text/javascript'}));
   const w=new Worker(url);URL.revokeObjectURL(url);return w;}
@@ -93,17 +92,17 @@ function rwDone(m,t0){const j=RW.job;if(!j||m.seq!==j.seq)return;RW.job=null;con
   if(t0!==undefined&&t1-t0>RW.budget/2)rwRest(j.g,v,j.fin);else rwGo(j.g,v,j.fin);}
 function rwDayDone(){paceEnd(performance.now());UI.ticking=true;renderHUD();UI.ticking=false;UI.panelsDue=true;if(UI.saveDue){UI.saveDue=false;save();}rwOffDue();}
 const rwEnd=fin=>{if(fin)fin();else rwDayDone();};
-/* A routing for a change that did not come from the player's hands (multiplayer's snapshot of other networks, rebuilt
-   after a sync): in the worker like a day's, so a big network's routing does not hold the page. It runs as a day of one
+/* A routing for a change that did not come from the player's hands (anything rebuilt
+   in the background): in the worker like a day's, so a big network's routing does not hold the page. It runs as a day of one
    routing, so no day starts meanwhile and an action in between routes on the page as always (its R stands, RW.gen).
    A day in flight goes first; then fin. False when there is no worker: route on the page then. */
 function rwRouteOff(fin){if(!rwOn()||RW.sync||!rwStart())return false;
   if(RW.job){(RW.off||(RW.off=[])).push(fin);return true;}
   /* The game as posted, and what routes it: when the worker's R is the one that stands (nothing routed here meanwhile),
-     after() finds the routing done. The page's network list follows the snapshot only with that R (fedNetsSync), so
+     after() finds the routing done, so
      the two always match. */
   const k=routeKey(),R0=R;
-  rwGo((function*(){yield;})(),undefined,()=>{if(R!==R0&&R===RW.wR){fedNetsSync();UI.rk=k;UI.rkR=R;}fin();});
+  rwGo((function*(){yield;})(),undefined,()=>{if(R!==R0&&R===RW.wR){UI.rk=k;UI.rkR=R;}fin();});
   // off: no day is half done, so a save need not wait for it or finish it on the page (91-save.js).
   if(RW.job)RW.job.off=true;return true;}
 // What waited for a day: the first routing goes now (the others it covers, being of the same game).

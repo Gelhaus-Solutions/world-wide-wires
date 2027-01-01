@@ -43,7 +43,7 @@ function sysPlanPanel(){const P=UI.sp,L=P.lands,n=L.length,q=sysQuote(P),nm=c=>e
   h+='</section>';
   h+=`<section><h3>${tr('common.cable_design')}</h3><div class="btns">${Object.entries(SEA_DESIGNS).map(([v,D])=>segB(tr(D.n),'spDesign',{v},P.design===v)).join('')}</div></section>`;
   // each segment's pairs as the routes over it are given them (sysQuote's used), shown even when too many are asked for
-  if(q.segs&&q.segs.length)h+=`<section><h3>${tr('own_sys.segments_and_fiber_pairs')}</h3>`+q.segs.map(g=>`<div class="kv"><span>${sysNode(g.a)} – ${sysNode(g.b)}</span><b${g.used>g.cap?' style="color:var(--bad)"':''}>${g.km.toLocaleString()} km · ${tr('own_sys.n_of_cap_pairs',{n:g.used|0,cap:g.cap})}</b></div>`).join('')+'</section>';
+  if(q.segs&&q.segs.length)h+=`<section><h3>${tr('own_sys.segments_and_fiber_pairs')}</h3>`+q.segs.map(g=>`<div class="kv"><span>${sysNode(g.a)} ↔ ${sysNode(g.b)}</span><b${g.used>g.cap?' style="color:var(--bad)"':''}>${g.km.toLocaleString()} km · ${tr('own_sys.n_of_cap_pairs',{n:g.used|0,cap:g.cap})}</b></div>`).join('')+'</section>';
   if(q.why)h+=`<p class="why">${esc(q.why)}</p>`;
   else{const ups=Object.keys(SUB_UPGRADES).filter(k=>q.up[k]).map(k=>tr(SUB_UPGRADES[k].n));
     h+=`<div class="kv"><span>${tr('common.route')}</span><b>${tr('own_cable.km_km_of_seabed',{km:q.km.toLocaleString()})}</b></div>${ups.length?`<div class="kv"><span>${tr('common.submarine_transmission')}</span><b>${ups.join(', ')}</b></div>`:''}
@@ -54,7 +54,7 @@ function spInsertAt(L,c){if(L.length<2)return L.length;let bi=L.length,bd=kmBetw
   for(let i=1;i<L.length;i++){const d=kmBetween(L[i-1],c)+kmBetween(c,L[i])-kmBetween(L[i-1],L[i]);if(d<bd){bd=d;bi=i;}}return bi;}
 
 /* ---------- a route's link panel: its system ---------- */
-function sysPanel(l){const s=sysOf(l);if(!s||!l.own||!l.sub||pzOn())return '';const id=s.id,q=sysPairsQuote(l.id,1);
+function sysPanel(l){const s=sysOf(l);if(!s||!l.own||!l.sub)return '';const id=s.id,q=sysPairsQuote(l.id,1);
   const list=s.lands.map((c,i)=>s.kinds[i]==='br'?tr('own_sys.city_on_a_branch',{city:CITY[c].name}):CITY[c].name),stubs=s.bus.filter(b=>!b.c).length;
   const lit=new Set(S.links.filter(x=>x.cs===id).map(x=>[x.a,x.b].sort().join('|'))),more=s.lands.length*(s.lands.length-1)/2>lit.size;
   return `<section><h3>${esc(s.name||tr('common.your_cable'))}</h3><div class="kv"><span>${tr('common.landing_stations')}</span><b>${esc(sysListFmt(list))}</b></div>${sysViaNote(l)}

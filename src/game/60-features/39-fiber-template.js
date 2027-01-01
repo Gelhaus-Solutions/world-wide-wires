@@ -9,7 +9,7 @@ const TPL_MAX=64,tplSame=(a,b)=>!!a&&!!b&&a.sys===b.sys&&a.o===b.o&&a.n===b.n&&a
 const tplSys=()=>{const t=S.fibTpl;return t&&techOk('sys',t.sys,DF_SYS[t.sys].lvl)?t.sys:'lite';};
 // A fiber just ordered: its spares kit, and as many of the template's optics as fit and you can pay for (as if clicked).
 function tplApply(l){const t=S.fibTpl;if(!t)return;l.spares=!!t.spares;if(!t.o||!t.n||chWhy(l,t.o))return;
-  const n=Math.min(t.n,optRw()?ghzFit(l,t.o):chMax(l));if(n>0)ACT.setChCount({id:l.id,o:t.o,n});}
+  const n=Math.min(t.n,chMax(l));if(n>0)ACT.setChCount({id:l.id,o:t.o,n});}
 // The order screen's line about it, with a way to drop it.
 const tplNote=()=>S.fibTpl?`<div class="btns" style="align-items:center"><span class="meta">${tr('fiber_template.new_fibers_start_as',{what:esc(tplWhat(S.fibTpl))})}</span>${btn(tr('fiber_template.clear'),'fibTplClear',{},'ghost sm')}</div>`:'';
 // The fiber panel's button: make this fiber the template, or say it is one.

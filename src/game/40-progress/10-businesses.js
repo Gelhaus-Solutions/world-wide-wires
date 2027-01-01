@@ -40,19 +40,11 @@ const BIZ_T={
  // with it; a live orchestra across continents holds you to QL_LAT of the fastest path there is.
  emerg:{l:tr('quality.biz_emerg'),opts:[200,400,800],rate:150,must:'metros',lv:14,names:['Nine-One-Fun Dispatch','One One Two Many Calls','Triple Zero Downtime','Hold the Line Emergency','Dial-a-Rescue','Siren Song Networks','Blue Light Special','Please State Your Latency']},
  orch:{l:tr('quality.biz_orch'),opts:[800,1600],max:1600,rate:0,l2:true,lat:true,sla:true,strict:true,km:1.5,lv:15,names:['Lag-io Philharmonic','Bach to Bach Circuits','The Jitter Quartet','Beethoven’s Ninth Hop','Orchestra of the Seven Layers','Synchronised Cellos Worldwide']},
- // Orbit terminals (35-pie-paths.js): no POP of theirs, landed on a pie dish. Priced per Gbps of busy-hour capacity, which a
- // satellite operator oversubscribes two hundredfold (two hundred homes at $100 a month share one Gbps). The prices set
- // the payback of a full crust (rule O7: never under 5 years, 6 to 10 for a strong network).
- // share: the most of the sky's market (pieMarket()) that kind may hold; there are only so many airlines.
- pizza:{l:tr('businesses.pizza_homes_and_boats_on_orbit'),opts:[50,100,200,400],rate:25000,orbit:true,lv:1,names:['Deep Dish Rural Broadband','Crust Mile Connect','Topping Off Telecom','Extra Cheese Islands Net','Slice of Life Homesteads','Calzone Ranch Wi-Fi','Thin Crust Tundra Net','Margherita Marina Moorings','Anchovy Atoll Online','Stuffed Crust Station Hands']},
- flywifi:{l:tr('businesses.flywifi_airline_wi_fi'),opts:[20,50,100,200],rate:36000,orbit:true,las:true,share:0.2,lv:1,names:['Jet Lag Wi-Fi','Wi-Fly Away','Seatback Streaming Co.','Tray Table Upright Telecom','Cabin Pressure Networks','Mile High Megabits','Overhead Bin Broadband','Turbulence Tolerant Transit']},
- boat:{l:tr('businesses.cruise_ship_connectivity'),opts:[100,200,400,800],rate:27500,orbit:true,lv:1,names:['Buffet Overboard Cruises','The Love Bandwidth','Poop Deck Packets','Midnight Buffet Mbps','Shuffleboard Shipping Lines','All-You-Can-Stream Cruises','Iceberg Ahead Voyages']},
- marsorb:{l:tr('businesses.mars_mission_over_your_pies'),opts:[50,100,200],rate:44000,orbit:true,las:true,share:0.05,lv:13,names:['Red Planet Relay (Orbital)','Olympus Mons Uplink (Orbital)','Light-Minute Logistics (Orbital)','Interplanetary Ping Society (Orbital)','Rover Over Pies']},
  provedor:{l:tr('businesses.provedor_small_regional_isp'),opts:[5,10,20,40],rate:20,br:true,names:['Provedor Capivara Net','Fibra do Sertão','Rapidinho Telecom','Net Jabuticaba','Caipirinha Online','Wi-Fi do Zé','Pão de Queijo Fibra','Açaí Net','Tucano Telecom','Forró Fibra','Saci Net','Brigadeiro Banda Larga','Mandioca Online','Churrasco Connect']},
 };
 // Real economics: transit costs more, so whoever buys traffic by the Gbps from you pays more for it, resold transit most.
 const ECO_RATE={cgame:80,edu:120,game:150,gpu:100,host:90,isp:100,metav:70,provedor:120,stream:110};
-for(const k in ECO_RATE){const r=BIZ_T[k].rate;Object.defineProperty(BIZ_T[k],'rate',{get:()=>realEco()?ECO_RATE[k]:r,enumerable:true});}
+for(const k in ECO_RATE){const r=BIZ_T[k].rate;Object.defineProperty(BIZ_T[k],'rate',{get:()=>r,enumerable:true});}
 const LEVELS=[
  {n:tr('common.local_isp'),q:tr('businesses.your_network_diagram_is_a_photo'),req:tr('common.start_here'),unlock:tr('businesses.enterprises_game_servers_hosting')},
  {n:tr('common.regional_player'),q:tr('businesses.you_now_have_a_change_freeze'),req:tr('businesses.ip_peak_200_gbps_and_3_pops'),unlock:tr('businesses.downstream_isps_streaming_startups')},
@@ -99,7 +91,7 @@ const lc1=t=>/^[A-Z][a-z]/.test(t)?t[0].toLowerCase()+t.slice(1):t;
 // A peak within half a gigabit of the mark counts: a network capped exactly at it (origins of 6 Tbps for a 6 Tbps level)
 // peaks a hair below it, and the card would read 6.00 / 6.00 Tbps and never move.
 const LV_EPS=0.5;
-function custLevel(){const pops=lvPlaces(),pk=S.stats.peak+LV_EPS,rc=lvRegions(),ai=lvAi()+LV_EPS;let lv=1;for(let i=1;i<LV_REQ.length;i++){const q=lvNeed(i);if(pk>=q.pk&&pops>=q.pops&&rc>=q.reg&&!(q.ai>ai)&&(lvX()||qlOk(i)))lv=i+1;else break;}return lv;}
+function custLevel(){const pops=lvPlaces(),pk=S.stats.peak+LV_EPS,rc=lvRegions();let lv=1;for(let i=1;i<LV_REQ.length;i++){const q=lvNeed(i);if(pk>=q.pk&&pops>=q.pops&&rc>=q.reg&&(qlOk(i)))lv=i+1;else break;}return lv;}
 // Traffic eras: some levels bring a new reason to watch more video, and every city's eyeballs grow toward more.
 const eraMul=()=>LEVELS.slice(0,lvl()).reduce((a,L)=>a*(L.era||1),1);
 const eyeP=c=>CITY[c].P*eraMul();

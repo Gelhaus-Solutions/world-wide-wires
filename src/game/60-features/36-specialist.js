@@ -13,7 +13,7 @@ let BIGEYE=null;const bigEye=()=>BIGEYE||(BIGEYE=CITIES.slice().sort((x,y)=>y.P-
 // Worked out at most once a day (and again when the network changes shape): offers spawn far less often than that.
 let SPOTC=null;
 function spots(){const lv=lvl(),k=S.day+'|'+lv+'|'+S.links.length+'|'+Object.keys(S.pops).length+'|'+charter();if(SPOTC&&SPOTC.s===S&&SPOTC.k===k)return SPOTC.v;const v=spots0(lv);SPOTC={s:S,k,v};return v;}
-function spots0(lv){const out=[];if(gatesOpen()||S.scn)return out;const up=t=>BIZ_T[t].lv>lv,mine=Object.keys(S.pops).filter(bizCity);
+function spots0(lv){const out=[];if(gatesOpen())return out;const up=t=>BIZ_T[t].lv>lv,mine=Object.keys(S.pops).filter(bizCity);
   if(up('hft'))for(const [a,b,ms] of latPairs(FIN.filter(c=>S.pops[c])))if(ms<=latMaxOf(a,b))out.push({t:'hft',a,b,k:'lat',n:+ms.toFixed(1)});
   const dci=['onramp','ai','hyper'].filter(up);
   if(dci.length)for(const l of S.links){if(l.kind!=='df'||l.sub||l.ready>S.day||linkDown(l))continue;const g=dfCap(l);
@@ -59,26 +59,23 @@ const seatRoute=name=>Object.values(SEAT_ROUTES).flat().find(r=>r[2]===name);
 // by the dice, so the rest of the game rolls exactly as before.
 function seatOffer(c,d){const rs=(c?SEAT_ROUTES[c]||[]:Object.values(SEAT_ROUTES).flat()).filter(r=>isCity(r[0])&&isCity(r[1])&&(c||S.pops[r[0]]||S.pops[r[1]])&&!S.links.some(l=>l.seat&&l.cname===r[2]));
   if(!rs.length)return null;const r=rs[hstr(S.asn+'|seat|'+d)%rs.length];return {a:r[0],b:r[1],name:r[2],km:seatKm(r[0],r[1]),exp:d+SEAT_EXP};}
-function seatConf(c){if(S.seatOff||lvl()<SEAT_LV||S.scn)return;S.seatOff=seatOffer(c,S.day);if(S.seatOff)toast(tr('specialist.a_consortium_is_selling_seats_on',{name:esc(S.seatOff.name),a:CITY[S.seatOff.a].name,b:CITY[S.seatOff.b].name}),'goal',[{l:tr('common.show_me'),act:'dealsFold',args:{k:'seat',o:1}}]);}
+function seatConf(c){if(S.seatOff||lvl()<SEAT_LV)return;S.seatOff=seatOffer(c,S.day);if(S.seatOff)toast(tr('specialist.a_consortium_is_selling_seats_on',{name:esc(S.seatOff.name),a:CITY[S.seatOff.a].name,b:CITY[S.seatOff.b].name}),'goal',[{l:tr('common.show_me'),act:'dealsFold',args:{k:'seat',o:1}}]);}
 function seatSection(){const o=S.seatOff;if(!o||o.exp<=S.day)return '';const pop=[o.a,o.b].filter(c=>!S.pops[c]).reduce((x,c)=>x+newPopCost(c),0);
   return `<div class="inc" style="background:#E6F4FF"><div class="nm">🚢 ${tr('specialist.consortium_seat_name',{name:esc(o.name)})}</div><div class="meta">${tr('specialist.a_b_km_km_ready_in',{a:CITY[o.a].name,b:CITY[o.b].name,km:o.km.toLocaleString(),n:seatDays(o.km),ms:linkLat({kind:'df',own:true,sub:true,km:o.km,seaDesign:'standard'}).toFixed(1)})} · ${tr('ui.n_d_left',{n:o.exp-S.day})}</div>
-  <div class="meta">${tr('specialist.your_own_fiber_pairs_on_a')}${optRw()?' · '+tr('specialist.up_to_t_per_pair',{t:fmtCap(Math.round(subPwrKm(o.km)))}):''}${pop?' '+tr('specialist.includes_pops_at_the_landings_price',{price:fmt$(pop)}):''}</div>
+  <div class="meta">${tr('specialist.your_own_fiber_pairs_on_a')}${pop?' '+tr('specialist.includes_pops_at_the_landings_price',{price:fmt$(pop)}):''}</div>
   <div class="btns">${SEAT_N.map(n=>{const c=seatCost(o.km,n)+pop;return btn(`${trn('specialist.n_fiber_pairs',n)} <small>${fmt$(c)} · ${tr('common.price_mo',{price:fmt$(seatMo(o.km,n))})}</small>`,'seatBuy',{n},'sm',S.cash<c);}).join('')}${btn(tr('common.decline'),'seatNo',{},'ghost sm')}</div></div>`;}
-function seatPanel(l){if(!l.seat)return '';return `<div class="kv"><span>${tr('specialist.consortium_seat')}</span><b>${esc(l.cname||'')} · ${trn('specialist.n_fiber_pairs',Math.max(1,l.pairs|0))}${pwrOn(l)?' · '+tr('specialist.up_to_t_per_pair',{t:fmtCap(subPairCap(l))}):''}</b></div><p class="note">${tr('specialist.the_consortium_runs_the_cable_your')}</p>`;}
+function seatPanel(l){if(!l.seat)return '';return `<div class="kv"><span>${tr('specialist.consortium_seat')}</span><b>${esc(l.cname||'')} · ${trn('specialist.n_fiber_pairs',Math.max(1,l.pairs|0))}</b></div><p class="note">${tr('specialist.the_consortium_runs_the_cable_your')}</p>`;}
 
 /* Charters: what the network sets out to be, picked once when a Normal game starts, in a popup that waits for an
    answer. Global backbone is the game as it always was; the Low-latency boutique sells speed to traders and has its own
    win, Speed of Light; the Cable broker (#300) lays and lights glass on land and under the sea from day one, at the
-   usual prices, sells it, and has its own goals and win, Glass Baron (37-cable-broker.js). The Hyperscaler (37-hyper.js)
-   builds a cloud: users by country, regions, front doors and its own backbone; it sells cloud, never transit. */
-const CHARTERS={global:{i:'🌐',n:N_('specialist.global_backbone'),d:N_('specialist.the_classic_game_grow_everywhere_and')},boutique:{i:'⚡',n:N_('specialist.low_latency_boutique'),d:N_('specialist.trading_firms_and_other_latency_customers')},broker:{i:'🚢',n:N_('specialist.cable_broker'),d:N_('specialist.cable_broker_desc')},hyper:{i:'☁️',n:N_('hyper.hyperscaler'),d:N_('hyper_story.charter_desc')}};
+   usual prices, sells it, and has its own goals and win, Glass Baron (37-cable-broker.js). */
+const CHARTERS={global:{i:'🌐',n:N_('specialist.global_backbone'),d:N_('specialist.the_classic_game_grow_everywhere_and')},boutique:{i:'⚡',n:N_('specialist.low_latency_boutique'),d:N_('specialist.trading_firms_and_other_latency_customers')},broker:{i:'🚢',n:N_('specialist.cable_broker'),d:N_('specialist.cable_broker_desc')}};
 // The picker's order: the newest charter first, the classic game right after it.
-const CHARTER_ORDER=['hyper','global','boutique','broker'];
+const CHARTER_ORDER=['global','boutique','broker'];
 const CHARTER_DAYS=30,LAT_PAY=1.4,SOL_ROUTES=3,SOL_CUST=2;
-const charter=()=>S&&!S.scn&&S.mode==='normal'&&(S.charter==='boutique'||S.charter==='broker'||S.charter==='hyper')?S.charter:'global';
+const charter=()=>S&&S.mode==='normal'&&(S.charter==='boutique'||S.charter==='broker')?S.charter:'global';
 const broker=()=>charter()==='broker';
-// The Hyperscaler (37-hyper.js): users, regions and front doors; S.hs exists only for it.
-const hyper=()=>charter()==='hyper';
 // The level glass is judged at: fiber, line systems, optics, pairs and subsea gear. A broker has all of it from day one.
 const glassLvl=()=>broker()?LEVELS.length:lvl();
 // The router class the fastest optics need: a broker may buy every router up to it, so all its optics can be lit.
@@ -93,32 +90,29 @@ function solRoutes(){const k=S.day+'|'+S.links.length+'|'+S.links.reduce((n,l)=>
   SOLC={s:S,k,v};return v;}
 const solCust=()=>S.biz.filter(b=>BIZ_T[b.type]&&BIZ_T[b.type].lat&&b.mood>=50&&reqOk(b)).length;
 // What each charter promises, as the picker and the agent's docs say it.
-// C.v(): a charter's own numbers (the Hyperscaler's Cloud Nine, 39-hyper-story.js).
-const charterDesc=C=>tr(C.d,{p:Math.round((LAT_PAY-1)*100),r:SOL_ROUTES,c:SOL_CUST,n:BARON_CONT,m:fmt$(BARON_MO),...(C.v?C.v():{})});
+const charterDesc=C=>tr(C.d,{p:Math.round((LAT_PAY-1)*100),r:SOL_ROUTES,c:SOL_CUST,n:BARON_CONT,m:fmt$(BARON_MO)});
 /* The picker: when a Normal game starts (and when a save that never picked loads), before anything else. It pauses the
    clock like any open window and cannot be closed without a choice; the tutorial waits for it. Seeded tests skip it unless
    they ask (window.__TUBES_CHARTER__), as they skip the tutorial: they sign a charter with ACT.charter when they need one. */
-const charterDue=()=>!!(S&&UI.started&&!S.lost&&!S.scn&&S.mode==='normal'&&!S.chartSet&&!pzOn());
+const charterDue=()=>!!(S&&UI.started&&!S.lost&&S.mode==='normal'&&!S.chartSet);
 function charterPickHtml(){return `<div class="chpick"><div class="eyebrow">${esc(S.name)} · AS${S.asn}</div><h2 style="font-size:26px">${tr('specialist.what_are_you_building')}</h2><p class="tagline">${tr('specialist.your_charter_sets_your_goals')}</p><div class="chopts">`
   +CHARTER_ORDER.map(k=>[k,CHARTERS[k]]).map(([k,C])=>`<button class="chopt" data-act="charter" data-args='${JSON.stringify({k})}'><span class="chi" aria-hidden="true">${C.i}</span><span class="cht"><b>${tr(C.n)}</b><span>${charterDesc(C)}</span></span></button>`).join('')+`</div></div>`;}
 // Signs the charter: at the start, picked on the title (beginGame o.charter), or in the picker an older save still owes.
-function charterSign(k){S.charter=k;S.chartSet=true;startCharter(k);if(k==='hyper'){S.hs=hsNew();S.rv=null;}}
+function charterSign(k){S.charter=k;S.chartSet=true;}
 function charterAsk(){if(!charterDue()||!$('modal').hidden||window.__TUBES_TEST__&&!window.__TUBES_CHARTER__)return;openModal(charterPickHtml(),'charter');}
-function charterCard(){if(S.scn||S.mode!=='normal')return '';
+function charterCard(){if(S.mode!=='normal')return '';
   if(broker())return baronCard();
-  if(hyper())return hsCard();
   if(charter()!=='boutique')return '';
   if(S.solWon)return `<div class="inc" style="background:#EAF7EE"><div class="nm">⚡ ${tr('specialist.speed_of_light')}</div><div class="meta">${tr('specialist.won_on_date_your_own_glass',{date:dateStr(S.solWon)})}</div></div>`;
   const r=solRoutes();return `<div class="inc" style="background:#EEF0FF"><div class="nm">⚡ ${tr('specialist.speed_of_light')}</div><div class="meta">${tr('specialist.routes_r_of_n_beat_the',{r:Math.min(r.length,SOL_ROUTES),n:SOL_ROUTES,c:Math.min(solCust(),SOL_CUST),m:SOL_CUST})}</div>${r.slice(0,SOL_ROUTES).map(x=>`<div class="meta">✓ ${CITY[x.a].name} ⇄ ${CITY[x.b].name}: ${tr('common.ms_ms_one_way',{ms:x.o.toFixed(1)})} &lt; ${x.l.toFixed(1)}</div>`).join('')}</div>`;}
 // Once a day: seats expire or call, the boutique checks its win and carriers call the broker.
-function specDay(d){if(broker())brokerDay(d);if(hyper())hsDay(d);if(S.seatOff&&S.seatOff.exp<=d)S.seatOff=null;
-  if(!S.seatOff&&!S.scn&&S.mode!=='puzzle'&&lvl()>=SEAT_LV&&hstr(S.asn+'|seatcall|'+d)%SEAT_ODDS===0)seatConf(null);
-  if(charter()==='boutique'&&!S.solWon&&solRoutes().length>=SOL_ROUTES&&solCust()>=SOL_CUST){S.solWon=Math.max(1,d);track('win_sol');toast(`<b>⚡ ${tr('specialist.speed_of_light')}</b><br>${tr('specialist.your_own_glass_beats_every_leased')}`,'goal');sfx('coin');checkBadges();}}
+function specDay(d){if(broker())brokerDay(d);if(S.seatOff&&S.seatOff.exp<=d)S.seatOff=null;
+  if(!S.seatOff&&lvl()>=SEAT_LV&&hstr(S.asn+'|seatcall|'+d)%SEAT_ODDS===0)seatConf(null);
+  if(charter()==='boutique'&&!S.solWon&&solRoutes().length>=SOL_ROUTES&&solCust()>=SOL_CUST){S.solWon=Math.max(1,d);toast(`<b>⚡ ${tr('specialist.speed_of_light')}</b><br>${tr('specialist.your_own_glass_beats_every_leased')}`,'goal');sfx('coin');checkBadges();}}
 // Saves: the charter, demo orders, a seat on offer and the boutique's and the broker's wins. Old saves are Global
 // backbone, picked; one still in its first month that never picked is asked again.
-function specSanitize(s){s.charter=(s.charter==='boutique'||s.charter==='broker'||s.charter==='hyper')&&s.mode==='normal'&&!s.scn?s.charter:'global';
-  // The Streaming service charter is gone: a save that signed it plays on as Global backbone, without its state.
-  delete s.cnt;hsSanitize(s);s.chartSet=s.chartSet===false&&s.day<=CHARTER_DAYS?false:true;
+function specSanitize(s){s.charter=(s.charter==='boutique'||s.charter==='broker')&&s.mode==='normal'?s.charter:'global';
+  s.chartSet=s.chartSet===false&&s.day<=CHARTER_DAYS?false:true;
   const dm={};if(s.demo&&typeof s.demo==='object'&&!Array.isArray(s.demo))for(const key of Object.keys(s.demo).slice(0,64)){const [k,id]=key.split(':');if(demoItem(k,id)&&Number.isFinite(+s.demo[key]))dm[key]=Math.round(+s.demo[key]);}s.demo=dm;
   const o=s.seatOff;s.seatOff=o&&typeof o==='object'&&typeof o.name==='string'&&seatRoute(o.name)&&seatRoute(o.name)[0]===o.a&&seatRoute(o.name)[1]===o.b?{a:o.a,b:o.b,name:o.name,km:seatKm(o.a,o.b),exp:num(o.exp,0)}:null;
   s.solWon=Number.isFinite(+s.solWon)&&+s.solWon>0?Math.round(+s.solWon):0;s.baronWon=Number.isFinite(+s.baronWon)&&+s.baronWon>0?Math.round(+s.baronWon):0;

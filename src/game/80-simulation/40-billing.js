@@ -25,21 +25,19 @@ const txDeal=t=>(R&&R.txc&&R.txc[txKey(t)])||null;
    change re-prices the whole contract, and transitMo() alone would keep this month's price. A longer term is cheaper a month (tmX, 60-features/37-supplier-terms.js), on the port and the traffic, not the add-ons. */
 function transitMo(t,q,c=txDeal(t)){const n=t.n||1;let b=q,vd;
   if(c&&t.id in c.qs){vd=c.vd;if(c.big===t.id)b=Math.max(q,c.cm-(c.q-c.qs[t.id]));}else{b=Math.max(q,PORT[t.tier].g*n*0.2);vd=txVol(b);}
-  return (b*vd*transitPerG(NET[t.net],t.city,premOn(t))*S.priceMul+PORT[t.tier].tmo*n)*tmX(t)+(t.clean?cleanMo(t):0)+krFee(t,q);}
+  return (b*vd*transitPerG(NET[t.net],t.city,premOn(t))*S.priceMul+PORT[t.tier].tmo*n)*tmX(t)+(t.clean?cleanMo(t):0)+0;}
 // Real economics: what these ports would bill together at 95th percentiles q, with their contracts priced afresh; without
 // q, their committed bill, before any traffic.
 const txBill=(ts,q={})=>{const K=txDeals(q,ts);return ts.reduce((a,t)=>a+transitMo(t,q[t.id]||0,K[txKey(t)]),0);};
 /* What the transit bill drops by when ports lose traffic, all at once: L lists [port, its 95th percentile now, Gbps less].
    In Real economics less volume makes the rest of the contract dearer, so the contracts touched are priced before and after. */
-function txSaved(L){if(!realEco()){let v=0;for(const [t,q,x] of L)v+=transitMo(t,q)-transitMo(t,Math.max(0,q-x));return v;}
+function txSaved(L){{let v=0;for(const [t,q,x] of L)v+=transitMo(t,q)-transitMo(t,Math.max(0,q-x));return v;}
   if(!L.length)return 0;const K=new Set(L.map(([t])=>txKey(t))),ts=S.transit.filter(t=>K.has(txKey(t))),a={},b={};
   for(const t of ts)a[t.id]=b[t.id]=R.p95[t.id]||0;for(const [t,q,x] of L){a[t.id]=q;b[t.id]=Math.max(0,q-x);}
   return txBill(ts,a)-txBill(ts,b);}
-// Sender pays (Gangnam Style Peering): on top of the price, every Gbps delivered into Korea (95th percentile).
-const krFee=(t,q)=>CITY[t.city].kr&&scnRule('sender')?Math.round(q*KR_FEE):0;
-function pniMo(p,use){if(!pniOn(p)||txDark(p.net))return 0;// dark in a Wholesale dispute: not billed (48-peering-disputes.js)
+function pniMo(p,use){if(!pniOn(p))return 0;
   const m=(p.g1?Math.round(PORT[0].pni/2):PORT[p.tier].pni)*(p.n||1)+(NET[p.net].pol==='paid'&&!paidFree(NET[p.net])?NET[p.net].paidFee:0)+(NET[p.net].perG?Math.round(NET[p.net].perG*use):0);
-  return p.sh&&txOn()?Math.round(m*(1-p.sh)):m;}// Wholesale: the network that asked for it pays its share (46-net-asks.js)
+  return m;}
 function ixMo(c){return S.myIx[c]?Math.round(myFab(c).mo*(0.5+0.5*((S.ixSite||{})[c]||'a').length)):ixPortMo(c,S.ixp[c])*((S.ixn||{})[c]||1)+dkAddonMo(c);}
 function nniPort(c,prov){return (S.nni||[]).find(x=>x.city===c&&x.prov===prov);}
 // What a fabric port can book: its speed times its members, a LAG at 95% like every bundle (lagCap).

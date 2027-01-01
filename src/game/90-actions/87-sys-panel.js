@@ -3,7 +3,7 @@
 Object.assign(ACT,{
   /* seg: any segment of a stretch, to pick it (sysPicked()): the panel lists its routes only and shows the first, with their heading.
      Picked in the panel itself, a sheet pulled up stays up. UI.panelAt: when a tap last put something else under the finger (tapOk()). */
-  sysOpen:({id,seg})=>{const s=sysGet(id);if(pzOn()||!s)return;const x=s.segs.length>1&&Number.isInteger(seg)?sysStretch(s,seg):null,was=UI.sel&&UI.sel.type==='sys'&&UI.sel.id===id;
+  sysOpen:({id,seg})=>{const s=sysGet(id);if(!s)return;const x=s.segs.length>1&&Number.isInteger(seg)?sysStretch(s,seg):null,was=UI.sel&&UI.sel.type==='sys'&&UI.sel.id===id;
     const P=$('panelBody'),top=()=>P.querySelector('.scroll').scrollTop,y=was?top():-1;
     UI.sel=x?{type:'sys',id,seg:x.segs[0],n:s.segs.length}:{type:'sys',id};UI.sysL=null;UI.confirm=null;if(isTablet()||isPhone())UI.leftOpen=false;if(!was)$('panel').classList.remove('full');renderPanel();renderLeft();
     if(x)for(const q of ['.syr .row','.syr h3']){const e=P.querySelector(q);if(e&&e.scrollIntoView)e.scrollIntoView({block:'nearest'});}
